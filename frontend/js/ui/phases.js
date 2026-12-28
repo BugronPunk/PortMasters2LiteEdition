@@ -2,42 +2,84 @@
 
 function getStageGuide() {
   switch (game.phase) {
-    case "sea_lane": return "Sets the winds, fees, and risks for this leg.";
-    case 5: return `Pairs with ${game.selectedLane?.name || "your route"} until you reach port.`;
-    case 1: return "Stock your hold before the fleet sails for market.";
-    case "worker_mgmt": return "Materials leave the hold now; crafted goods arrive at dock.";
-    case "event": return "One choice on the open water. Choose your course.";
-    case 2: return "Deliver ready orders before the tide turns for dock.";
-    case 3: return game.maintenancePaid ? "Harbor dues are settled." : "Review this voyage’s harbor dues before paying.";
-    case 4: return game.currentRound >= game.maxRounds
-      ? "Final refit before closing the ledger and tallying tax."
-      : "Invest in the vessel or carry gold into the next voyage.";
-    case "module_draft": return "Every module brings a lasting strength or tradeoff.";
-    case "module_swap": return "Choose which installed module to replace.";
-    default: return "";
+    case "sea_lane":
+      return t("guide_sea_lane");
+    case 5: {
+      const lane = game.selectedLane
+        ? tLane(game.selectedLane).name
+        : isZh()
+          ? "所选航道"
+          : "your Sea Lane";
+      return t("guide_boon", { lane });
+    }
+    case 1:
+      return t("guide_market");
+    case "worker_mgmt":
+      return t("guide_artisans");
+    case "event":
+      return t(game.eventOutcome ? "guide_event_out" : "guide_event_choose");
+    case 2:
+      return t("guide_orders");
+    case 3:
+      return t(game.maintenancePaid ? "guide_maint_paid" : "guide_maint_due");
+    case 4:
+      return t(
+        game.currentRound >= game.maxRounds ? "guide_yard_final" : "guide_yard",
+      );
+    case "module_draft":
+      return t("guide_mod_draft");
+    case "module_swap":
+      return t("guide_mod_swap");
+    default:
+      return "";
   }
 }
 
 function getStageEmblemKey() {
   switch (game.phase) {
-    case "sea_lane": return game.selectedLane?.id || "tradewind";
-    case 5: return game.currentBoonChoices?.[0]?.id || "golden_manifest";
-    case 1: return game.surgeItem || "Silk";
-    case "worker_mgmt": return "crew_master";
-    case "event": return game.currentEvent?.id || "floating_wreck";
-    case 2: return "golden_manifest";
-    case 3: return game.shipTypeId || "merchant_junk";
-    case 4: return game.shipTypeId || "merchant_junk";
-    case "module_draft": return "artisans_workshop";
-    case "module_swap": return game._newModule?.id || "artisans_workshop";
-    default: return "fleet_commander";
+    case "sea_lane":
+      return game.selectedLane?.id || "tradewind";
+    case 5:
+      return game.currentBoonChoices?.[0]?.id || "golden_manifest";
+    case 1:
+      return game.surgeItem || "Silk";
+    case "worker_mgmt":
+      return "crew_master";
+    case "event":
+      return game.currentEvent?.id || "floating_wreck";
+    case 2:
+      return "golden_manifest";
+    case 3:
+      return game.shipTypeId || "merchant_junk";
+    case 4:
+      return game.shipTypeId || "merchant_junk";
+    case "module_draft":
+      return "artisans_workshop";
+    case "module_swap":
+      return game._newModule?.id || "artisans_workshop";
+    default:
+      return "fallback";
   }
 }
 
 function stageHeader(title, rightHtml = "") {
   const idx = getStageIndex();
-  const stageName = idx >= 0 ? STAGES[idx].label : "Voyage";
-  const overline = `Voyage ${game.currentRound} of ${game.maxRounds} · Step ${Math.max(1, idx + 1)} of ${STAGES.length} · ${stageName}`;
+  const stageName =
+    idx >= 0 ? t(STAGES[idx].labelKey) : t("stage_voyage_fallback");
+  const overline = t("voyage_overline", {
+    cur: game.currentRound,
+    max: game.maxRounds,
+    step: Math.max(1, idx + 1),
+    total: STAGES.length,
+    stage: stageName,
+  });
+  const codexTab = [5, 4, "module_draft", "module_swap", "event"].includes(
+    game.phase,
+  )
+    ? "modifiers"
+    : game.phase === "worker_mgmt"
+      ? "recipes"
+      : "flow";
   return `
     ${renderFolioRouteHTML()}
     <header class="stage-head">
@@ -53,9 +95,11 @@ function stageHeader(title, rightHtml = "") {
       </div>
       <div class="stage-head-right">
         ${rightHtml}
-        <button type="button" class="tip-btn" onclick="showTipModal()" title="First Mate notes" aria-label="First Mate notes">${uiIcon("lightbulb")}<span>Guide</span></button>
+        <button type="button" class="tip-btn" onclick="showCodex('${codexTab}')" title="${t("btn_manual_tip")}" aria-label="${t("menu_manual")}">${uiIcon("book")}<span>${t("btn_manual")}</span></button>
+        <button type="button" class="tip-btn" onclick="showTipModal()" title="${t("btn_tips_tip")}" aria-label="${t("tips_eyebrow")}">${uiIcon("lightbulb")}<span>${t("btn_tips")}</span></button>
       </div>
     </header>
+    ${renderCoachStripHTML()}
   `;
 }
 
@@ -73,47 +117,88 @@ function orderCanFulfill(o) {
 
 let _phaseMotionKey = "";
 let _phaseMotionTimer = null;
+let _phaseStatusLang = null;
+let _phaseAnnounceTimer = null;
 function phaseAnnouncement() {
-  const lead = `Voyage ${game.currentRound} of ${game.maxRounds}.`;
-  if (PM.mpResult) return "Match complete. Review the standings.";
+  const zh = isZh();
+  const lead = zh
+    ? `第${game.currentRound}回合（共${game.maxRounds}回合）。`
+    : `Round ${game.currentRound} of ${game.maxRounds}.`;
+  if (PM.mpResult)
+    return zh
+      ? "对局已结束，请查看最终排行。"
+      : "Match complete. Review the standings.";
   if (game.phase === 0) {
-    if (PM.hubTab === "multi") return "Chart Room. Multiplayer.";
-    if (PM.hubTab === "history") return "Chart Room. Match archive.";
-    return "Chart Room. Solo setup.";
+    if (PM.hubTab === "multi")
+      return zh ? "港口大厅，多人联机。" : "Harbor Hub. Co-op.";
+    if (PM.hubTab === "history")
+      return zh ? "港口大厅，战绩档案。" : "Harbor Hub. Match record.";
+    return zh ? "港口大厅，单人启航准备。" : "Harbor Hub. Solo setup.";
   }
   if (game.phase === "sea_lane")
-    return `${lead} Step 1 of 4, Route. Choose a sea lane.`;
+    return zh
+      ? `${lead}第1步，航线。请选择航道。`
+      : `${lead} Step 1 of 4, Route. Choose a Sea Lane.`;
   if (game.phase === 5)
-    return `${lead} Step 1 of 4, Route. Pick a voyage boon.`;
+    return zh
+      ? `${lead}第1步，航线。请选择福缘。`
+      : `${lead} Step 1 of 4, Route. Pick a Fortune.`;
   if (game.phase === 1)
-    return `${lead} Step 2 of 4, Cargo. Stock your cargo hold.`;
+    return zh
+      ? `${lead}第2步，备货。在货物市场采买货物。`
+      : `${lead} Step 2 of 4, Cargo. Buy goods in the Cargo Market.`;
   if (game.phase === "worker_mgmt")
-    return `${lead} Step 2 of 4, Cargo. Craft goods with artisans.`;
+    return zh
+      ? `${lead}第2步，备货。指派工匠制作成品。`
+      : `${lead} Step 2 of 4, Cargo. Assign Artisans to craft goods.`;
   if (game.phase === "event")
-    return `${lead} Step 3 of 4, Orders. Maritime encounter.`;
+    return zh
+      ? `${lead}第3步，订单。海上奇遇。`
+      : `${lead} Step 3 of 4, Orders. Maritime Encounter.`;
   if (game.phase === 2)
-    return `${lead} Step 3 of 4, Orders. Fill port orders.`;
+    return zh
+      ? `${lead}第3步，订单。交付港口订单。`
+      : `${lead} Step 3 of 4, Orders. Ship Port Orders.`;
   if (game.phase === 3)
-    return `${lead} Step 4 of 4, Dock. Settle voyage costs.`;
+    return zh
+      ? `${lead}第4步，进港。进港结算维护开支。`
+      : `${lead} Step 4 of 4, Dock. Settle Upkeep.`;
   if (game.phase === 4)
-    return `${lead} Step 4 of 4, Dock. Prepare your ship.`;
+    return zh
+      ? `${lead}第4步，进港。进入船坞整备升级。`
+      : `${lead} Step 4 of 4, Dock. Upgrade your Flagship at the Shipyard.`;
   if (game.phase === "module_draft")
-    return `${lead} Step 4 of 4, Dock. Draft a ship module.`;
+    return zh
+      ? `${lead}第4步，进港。免费抽取船舶模块。`
+      : `${lead} Step 4 of 4, Dock. Draft a free Ship Module.`;
   if (game.phase === "module_swap")
-    return `${lead} Step 4 of 4, Dock. Choose a module to replace.`;
-  if (game.phase === "bankruptcy") return "Fleet bankrupt.";
-  if (game.phase === "endgame") return "Grand voyage complete.";
+    return zh
+      ? `${lead}第4步，进港。选择要替换的船舶模块。`
+      : `${lead} Step 4 of 4, Dock. Choose a Ship Module to replace.`;
+  if (game.phase === "bankruptcy")
+    return zh ? "船队宣告破产。" : "Fleet bankrupt.";
+  if (game.phase === "endgame")
+    return zh ? "八海凯旋，全部回合已完成。" : "Grand voyage complete.";
   return "";
 }
 function announcePhase() {
   const el = document.getElementById("phase-status");
   if (!el) return;
+  _phaseStatusLang = getLang();
+  clearTimeout(_phaseAnnounceTimer);
   const text = phaseAnnouncement();
   el.textContent = "";
   if (!text) return;
-  setTimeout(() => {
+  _phaseAnnounceTimer = setTimeout(() => {
     if (document.body.contains(el)) el.textContent = text;
   }, 60);
+}
+function resetPhaseAnnouncement() {
+  const el = document.getElementById("phase-status");
+  clearTimeout(_phaseAnnounceTimer);
+  if (el) el.textContent = "";
+  _phaseMotionKey = "";
+  _phaseStatusLang = null;
 }
 function renderPhase() {
   const p = document.getElementById("phase-panel");
@@ -122,8 +207,7 @@ function renderPhase() {
   const prevFocus = document.activeElement;
   const focusKey =
     prevFocus && prevFocus.dataset ? prevFocus.dataset.focusKey : null;
-  const hubKey =
-    game.phase === 0 && !PM.mpResult ? PM.hubTab || "solo" : "";
+  const hubKey = game.phase === 0 && !PM.mpResult ? PM.hubTab || "solo" : "";
   const motionKey = [
     game.phase,
     game.currentRound,
@@ -161,6 +245,8 @@ function renderPhase() {
       320,
     );
     announcePhase();
+  } else if (_phaseStatusLang !== getLang()) {
+    announcePhase();
   }
   if (
     focusKey &&
@@ -170,9 +256,7 @@ function renderPhase() {
     const candidates = [...p.querySelectorAll("[data-focus-key]")].filter(
       (el) => !el.disabled && el.offsetParent !== null,
     );
-    const exact = candidates.find(
-      (el) => el.dataset.focusKey === focusKey,
-    );
+    const exact = candidates.find((el) => el.dataset.focusKey === focusKey);
     const prefix = focusKey.split("-")[0] + "-";
     const nextEl =
       exact ||
@@ -183,7 +267,10 @@ function renderPhase() {
 }
 
 function renderWelcome(p) {
-  if (PM.mpResult) { renderMpResult(p); return; }
+  if (PM.mpResult) {
+    renderMpResult(p);
+    return;
+  }
   const rankInfo = getRankInfo();
   const next = getNextUnlock(rankInfo.rank);
   const tab = PM.hubTab || "solo";
@@ -194,31 +281,31 @@ function renderWelcome(p) {
 
   p.innerHTML = `
     <div class="hub-wrap">
-      <section class="hub-shell" aria-label="Harbor Hub">
+      <section class="hub-shell" aria-label="${t("aria_harbor_hub")}">
         <header class="hub-bar card">
           <div class="hub-identity">
-            ${captainMedallion(game.selectedCaptainId || "fleet_commander", { rank: rankInfo.rank, size: "md" })}
+            ${captainMedallion("player_avatar", { rank: rankInfo.rank, size: "md" })}
             <div class="hub-identity-copy">
               <div class="hub-name-line">
-                <strong>${escapeHtml(PM.user?.username || "Captain")}</strong>
-                <span>Rank ${rankInfo.rank} · ${PM.user?.best_score || 0} best</span>
+                <strong>${escapeHtml(PM.user?.username || t("captain_fallback"))}</strong>
+                <span>${tRank(rankInfo.rank)} · ${t("hub_best", { score: PM.user?.best_score || 0 })}</span>
               </div>
               <div class="hub-xp-line">
                 <div class="progress-track"><div class="progress-fill" style="width:${rankInfo.pct}%"></div></div>
-                <small>${next ? `Next R${next.rank}` : "All unlocked"}</small>
+                <small>${next ? t("hub_next_rank", { rank: next.rank }) : t("hub_all_unlocked")}</small>
               </div>
             </div>
           </div>
-          <div class="seg-tabs" role="tablist" aria-label="Game mode">
-            <button type="button" class="seg-tab${tab === "solo" ? " is-active" : ""}" role="tab" aria-selected="${tab === "solo"}" data-focus-key="hub-tab-solo" onclick="setHubTab('solo')">${uiIcon("ship")}<span>Solo</span></button>
-            <button type="button" class="seg-tab${tab === "multi" ? " is-active" : ""}" role="tab" aria-selected="${tab === "multi"}" data-focus-key="hub-tab-multi" onclick="setHubTab('multi')">${uiIcon("users")}<span>Multiplayer</span></button>
-            <button type="button" class="seg-tab${tab === "history" ? " is-active" : ""}" role="tab" aria-selected="${tab === "history"}" data-focus-key="hub-tab-history" onclick="setHubTab('history')">${uiIcon("history")}<span>Archive</span></button>
+          <div class="seg-tabs" role="tablist" aria-label="${t("aria_game_mode")}">
+            <button type="button" class="seg-tab${tab === "solo" ? " is-active" : ""}" role="tab" aria-selected="${tab === "solo"}" data-focus-key="hub-tab-solo" onclick="setHubTab('solo')">${uiIcon("ship")}<span>${t("hub_tab_solo")}</span></button>
+            <button type="button" class="seg-tab${tab === "multi" ? " is-active" : ""}" role="tab" aria-selected="${tab === "multi"}" data-focus-key="hub-tab-multi" onclick="setHubTab('multi')">${uiIcon("users")}<span>${t("hub_tab_multi")}</span></button>
+            <button type="button" class="seg-tab${tab === "history" ? " is-active" : ""}" role="tab" aria-selected="${tab === "history"}" data-focus-key="hub-tab-history" onclick="setHubTab('history')">${uiIcon("history")}<span>${t("hub_tab_record")}</span></button>
           </div>
           <div class="hub-bar-actions">
-            <button type="button" class="btn-lacquer-ghost" onclick="showInstructions()">${uiIcon("book")}<span>Guide</span></button>
-            <button type="button" class="btn-lacquer-ghost" onclick="showTutorial(0)">${uiIcon("map")}<span>Tour</span></button>
-            <button type="button" class="btn-lacquer-ghost" onclick="showAchievementsModal()">${uiIcon("trophy")}<span>Trophies</span></button>
-            <button type="button" class="btn-lacquer-ghost" onclick="pmLogout()">${uiIcon("logout")}<span>Sign out</span></button>
+            <button type="button" class="btn-lacquer-ghost" onclick="showCodex('flow')">${uiIcon("book")}<span>${t("hub_manual")}</span></button>
+            <button type="button" class="btn-lacquer-ghost" onclick="showTutorial(0)">${uiIcon("map")}<span>${t("hub_tour")}</span></button>
+            <button type="button" class="btn-lacquer-ghost" onclick="showAchievementsModal()">${uiIcon("trophy")}<span>${t("hub_trophies")}</span></button>
+            <button type="button" class="btn-lacquer-ghost" onclick="pmLogout()">${uiIcon("logout")}<span>${t("hub_sign_out")}</span></button>
           </div>
         </header>
         <div class="hub-pane" id="hub-right-pane" role="tabpanel">${paneHtml}</div>
@@ -229,55 +316,46 @@ function renderWelcome(p) {
 
 function renderSeaLaneChoice(p) {
   const lanes = game._laneChoices || SEA_LANES.slice(0, 3);
-  const selId = _draftSelection.sea_lane && lanes.some((l) => l.id === _draftSelection.sea_lane)
-    ? _draftSelection.sea_lane : lanes[0].id;
-  const romans = ["I", "II", "III"];
-  const fxMap = {
-    tradewind: [
-      { t: "Standard market prices and order payouts", con: false },
-      { t: "Calmer channel with fewer encounters", con: false },
-    ],
-    monsoon: [
-      { t: "Freight fees cut in half on every order", con: false },
-      { t: "+5% bonus gold on completed orders", con: false },
-      { t: "Rougher seas with frequent encounters", con: true },
-    ],
-    imperial: [
-      { t: "+20% Reputation earned on orders", con: false },
-      { t: "+3g imperial tariff on market lots", con: true },
-      { t: "Patrolled waters with more encounters", con: true },
-    ],
-    black_tide: [
-      { t: "+20% order gold across all ports", con: false },
-      { t: "Crafted goods stock more frequently", con: false },
-      { t: "Treacherous waters along the strait", con: true },
-    ],
-  };
+  const selId =
+    _draftSelection.sea_lane &&
+    lanes.some((l) => l.id === _draftSelection.sea_lane)
+      ? _draftSelection.sea_lane
+      : lanes[0].id;
+  const romans = isZh() ? ["一", "二", "三"] : ["I", "II", "III"];
   const surgeChip = game.surgePort
-    ? `<span class="chip chip-gilt">${uiIcon("sparkle")} ${game.surgePort.replace(" Port", "")} · ${rawName(game.surgeItem)} +25%</span>`
+    ? `<button type="button" class="chip chip-gilt chip-btn" onclick="showGlossaryModal('surge')" title="${t("surge_tip")}">${uiIcon("sparkle")} ${tPortShort(game.surgePort)} · ${tGoodShort(game.surgeItem)} +25%</button>`
     : "";
   p.innerHTML = `
-    ${stageHeader("Choose a sea lane", surgeChip)}
+    ${stageHeader(t("h_sea_lane"), surgeChip)}
     <div class="stage-body">
-      <div class="draft-grid" role="radiogroup" aria-label="Sea lanes">
-        ${lanes.map((l, idx) => {
-          const active = l.id === selId;
-          const rec = l.id === "tradewind" && game.currentRound === 1;
-          const fx = fxMap[l.id] || [];
-          return `<button type="button" class="draft-card${active ? " is-selected" : ""}" role="radio" aria-checked="${active}" data-focus-key="draft-lane-${l.id}" onclick="pickDraft('sea_lane','${l.id}')">
+      <div class="draft-grid" role="radiogroup" aria-label="${t("aria_sea_lanes")}">
+        ${lanes
+          .map((raw, idx) => {
+            const l = tLane(raw);
+            const active = l.id === selId;
+            const rec = l.id === "tradewind" && game.currentRound === 1;
+            const fx = [
+              ...(l.pros || []).map((txt) => ({ txt, con: false })),
+              ...(l.cons || []).map((txt) => ({ txt, con: true })),
+            ];
+            return `<button type="button" class="draft-card${active ? " is-selected" : ""}" role="radio" aria-checked="${active}" data-focus-key="draft-lane-${l.id}" onclick="pickDraft('sea_lane','${l.id}')">
             <div class="draft-head">
               <span class="draft-num">${romans[idx] || idx + 1}</span>
-              ${rec ? `<span class="chip chip-jade">Suggested</span>` : `<span class="chip">${l.tag}</span>`}
+              ${rec ? `<span class="chip chip-jade">${t("best_v1")}</span>` : `<span class="chip">${l.tag}</span>`}
               <span class="draft-radio">${uiIcon("check")}</span>
             </div>
             <div class="draft-art-plate">${gameIcon(l.id, "art-xl")}</div>
-            <span class="draft-title">${l.name}</span>
-            <div class="draft-body-wrap">
-              <ul class="effect-list">${fx.map((x) => `<li class="effect-item${x.con ? " is-con" : ""}"><span class="effect-dot"></span><span>${x.t}</span></li>`).join("")}</ul>
+            <div class="draft-title-block">
+              <span class="draft-title">${l.name}</span>
+              <span class="fit-pill is-${l.modifiers.event_chance <= 0.55 ? "jade" : "warn"}">${t("one_voyage_risk", { risk: l.riskLabel })}</span>
             </div>
-            <div class="draft-state-bar">${active ? "Selected course" : "Select this lane"}</div>
+            <div class="draft-body-wrap">
+              <ul class="effect-list">${fx.map((x) => `<li class="effect-item${x.con ? " is-con" : ""}"><span class="effect-dot"></span><span>${x.txt}</span></li>`).join("")}</ul>
+            </div>
+            <div class="draft-state-bar">${active ? t("lane_selected") : t("lane_select")}</div>
           </button>`;
-        }).join("")}
+          })
+          .join("")}
       </div>
     </div>
   `;
@@ -285,31 +363,43 @@ function renderSeaLaneChoice(p) {
 
 function renderBoonDraft(p) {
   const picks = game.currentBoonChoices || [];
-  const selId = _draftSelection.boon && picks.some((b) => b.id === _draftSelection.boon)
-    ? _draftSelection.boon : picks[0]?.id;
-  const romans = ["I", "II", "III"];
+  const selId =
+    _draftSelection.boon && picks.some((b) => b.id === _draftSelection.boon)
+      ? _draftSelection.boon
+      : picks[0]?.id;
+  const romans = isZh() ? ["一", "二", "三"] : ["I", "II", "III"];
   const freeSpin = hasRelic("lucky_dice") && !game.boonRerollUsed;
-  const rerollBtn = `<button type="button" class="btn btn-brass btn-sm" onclick="rerollBoons()">${uiIcon("refresh")}<span>${freeSpin ? "Free reroll" : "Reroll · 5g"}</span></button>`;
+  const rerollBtn = `<button type="button" class="btn btn-brass btn-sm" onclick="rerollBoons()">${uiIcon("refresh")}<span>${freeSpin ? t("reroll_free") : t("reroll_cost", { gold: tGold(5) })}</span></button>`;
   p.innerHTML = `
-    ${stageHeader("Pick a voyage boon", rerollBtn)}
+    ${stageHeader(t("h_boon"), rerollBtn)}
     <div class="stage-body">
-      <div class="draft-grid" role="radiogroup" aria-label="Voyage boons">
-        ${picks.map((b, idx) => {
-          const active = b.id === selId;
-          return `<button type="button" class="draft-card${active ? " is-selected" : ""}" role="radio" aria-checked="${active}" data-focus-key="draft-boon-${b.id}" onclick="pickDraft('boon','${b.id}')">
+      <div class="draft-grid" role="radiogroup" aria-label="${t("aria_voyage_boons")}">
+        ${picks
+          .map((raw, idx) => {
+            const b = tBoon(raw);
+            const active = b.id === selId;
+            const fit = getBoonFit(raw);
+            return `<button type="button" class="draft-card${active ? " is-selected" : ""}" role="radio" aria-checked="${active}" data-focus-key="draft-boon-${b.id}" onclick="pickDraft('boon','${b.id}')">
             <div class="draft-head">
               <span class="draft-num">${romans[idx] || idx + 1}</span>
-              <span class="chip chip-jade">One voyage</span>
+              <span class="chip chip-jade">${t("one_voyage_free")}</span>
               <span class="draft-radio">${uiIcon("check")}</span>
             </div>
             <div class="draft-art-plate">${gameIcon(b.id, "art-xl")}</div>
-            <span class="draft-title">${b.name}</span>
-            <div class="draft-body-wrap">
-              <p class="draft-desc">${b.desc}</p>
+            <div class="draft-title-block">
+              <span class="draft-title">${b.name}</span>
+              <span class="fit-pill is-${fit.tone}">${fit.label}</span>
             </div>
-            <div class="draft-state-bar">${active ? "Chosen favor" : "Select this boon"}</div>
+            <div class="draft-body-wrap">
+              <ul class="effect-list">
+                <li class="effect-item"><span class="effect-dot"></span><span>${b.gain || b.desc}</span></li>
+                <li class="effect-item is-note"><span class="effect-dot"></span><span>${t("no_downside_dock")}</span></li>
+              </ul>
+            </div>
+            <div class="draft-state-bar">${active ? t("boon_selected") : t("boon_select")}</div>
           </button>`;
-        }).join("")}
+          })
+          .join("")}
       </div>
     </div>
   `;
@@ -320,10 +410,11 @@ function renderPurchase(p) {
   const pending = getPendingObligations();
   const rumorCost = getEffectiveIntelCost();
   const surgeChip = game.surgePort
-    ? `<span class="chip chip-gilt">${uiIcon("sparkle")} ${game.surgePort.replace(" Port", "")} · ${rawName(game.surgeItem)} +25%</span>`
+    ? `<button type="button" class="chip chip-gilt chip-btn" onclick="showGlossaryModal('surge')" title="${t("surge_tip")}">${uiIcon("sparkle")} ${tPortShort(game.surgePort)} · ${tGoodShort(game.surgeItem)} +25%</button>`
     : "";
-  const activeLane = game.selectedLane;
-  const activeBoon = BOONS.find((b) => b.id === game.activeBoonId);
+  const activeLane = game.selectedLane ? tLane(game.selectedLane) : null;
+  const activeBoonRaw = BOONS.find((b) => b.id === game.activeBoonId);
+  const activeBoon = activeBoonRaw ? tBoon(activeBoonRaw) : null;
 
   const offerCards = game.resourceCards.slice(0, 5).map((c) => {
     const finalCost = getCardFinalCost(c);
@@ -333,79 +424,96 @@ function renderPurchase(p) {
     const dips = canAfford && game.money - finalCost < pending.total;
     const discount = finalCost < c.totalCost;
     const goodsList = c.resources.map((r) => r.type).join(",");
-    const demand = game.revealedIntel.filter((clue) => c.resources.some((r) => r.type === clue.item));
+    const demand = game.revealedIntel.filter((clue) =>
+      c.resources.some((r) => r.type === clue.item),
+    );
     const left = game.money - finalCost - pending.total;
 
-    const manifestInner = c.resources.length === 1
-      ? (() => {
-          const r = c.resources[0];
-          const have = game.inventory[r.type] || 0;
-          return `<div class="manifest-single">
+    const manifestInner =
+      c.resources.length === 1
+        ? (() => {
+            const r = c.resources[0];
+            const have = game.inventory[r.type] || 0;
+            return `<div class="manifest-single">
             <div class="manifest-badge">${gameIcon(r.type, "art-lg")}</div>
             <div class="manifest-single-info">
               <div class="manifest-single-top">
-                <span class="manifest-name">${rawName(r.type)}</span>
+                <span class="manifest-name">${tGoodShort(r.type)}</span>
                 <span class="qty-pill">×${r.quantity}</span>
               </div>
-              <span class="manifest-sub">${r.price}g each · ${have} in hold</span>
+              <span class="manifest-sub">${t("price_each_held", { price: tGold(r.price), have })}</span>
             </div>
           </div>`;
-        })()
-      : `<div class="line-list">${c.resources.map((r) => {
-          const have = game.inventory[r.type] || 0;
-          return `<div class="line-row${purchased ? " is-met" : ""}">
-            <span class="line-left">${gameIcon(r.type, "art-sm")}<span>${rawName(r.type)} <span class="line-qty">×${r.quantity}</span></span></span>
-            <span class="line-right">${r.price}g · ${have} held</span>
+          })()
+        : `<div class="line-list">${c.resources
+            .map((r) => {
+              const have = game.inventory[r.type] || 0;
+              return `<div class="line-row${purchased ? " is-met" : ""}">
+            <span class="line-left">${gameIcon(r.type, "art-sm")}<span>${tGoodShort(r.type)} <span class="line-qty">×${r.quantity}</span></span></span>
+            <span class="line-right">${t("price_short_held", { price: tGold(r.price), have })}</span>
           </div>`;
-        }).join("")}</div>`;
+            })
+            .join("")}</div>`;
 
-    const stamped = window._lastStamp && window._lastStamp.kind === "offer" && window._lastStamp.id === c.id && Date.now() - window._lastStamp.at < 450;
-    const btnCls = !canAfford ? "btn-secondary" : dips ? "btn-risk-outline" : "btn-brass";
+    const stamped =
+      window._lastStamp &&
+      window._lastStamp.kind === "offer" &&
+      window._lastStamp.id === c.id &&
+      Date.now() - window._lastStamp.at < 450;
+    const btnCls = !canAfford
+      ? "btn-secondary"
+      : dips
+        ? "btn-risk-outline"
+        : "btn-brass";
     return `<article class="slot-card offer-card${purchased ? " is-done" : ""}${stamped ? " is-stamped" : ""}" data-goods="${goodsList}">
       <div class="slot-head">
-        ${portTitle("mapPin", c.port.replace(" Port", ""))}
+        ${portTitle("mapPin", tPortShort(c.port))}
         <div class="slot-tools">
-          <span class="chip${c.isProductCard ? " chip-jade" : ""}">${c.isProductCard ? "Crafted" : "Raw"}</span>
-          ${!purchased ? `<button type="button" class="keep-btn${isLocked ? " is-active" : ""}" data-focus-key="keep-${c.id}" onclick="toggleLockMarketCard(${c.id})" aria-pressed="${!!isLocked}">${uiIcon("bookmark")}<span>${isLocked ? "Kept" : "Keep"}</span></button>` : ""}
+          <span class="chip${c.isProductCard ? " chip-jade" : ""}">${c.isProductCard ? t("chip_crafted") : t("chip_raw")}</span>
+          ${!purchased ? `<button type="button" class="keep-btn${isLocked ? " is-active" : ""}" data-focus-key="keep-${c.id}" onclick="toggleLockMarketCard(${c.id})" aria-pressed="${!!isLocked}">${uiIcon("bookmark")}<span>${isLocked ? t("btn_kept") : t("btn_keep")}</span></button>` : ""}
         </div>
       </div>
       <div class="manifest-body">
         ${manifestInner}
-        ${demand.length ? `<p class="demand-match">${uiIcon("sparkle")} ${demand.map((i) => `${i.port.replace(" Port", "")} wants ${rawName(i.item)}`).join(" · ")}</p>` : ""}
+        ${demand.length ? `<p class="demand-match">${uiIcon("sparkle")} ${demand.map((i) => t("port_wants_good", { port: tPortShort(i.port), good: tGoodShort(i.item) })).join(" · ")}</p>` : ""}
       </div>
       <div class="slot-foot-bar">
         <div class="slot-price-col">
-          <span class="slot-total tnum${discount ? " is-pos" : ""}">${finalCost}g${discount ? `<span class="slot-old">${c.totalCost}g</span>` : ""}</span>
-          ${!purchased ? `<span class="price-forecast${dips ? " is-neg" : ""}">${!canAfford ? `Need ${finalCost - game.money}g` : `${remainingGold(left)}`}</span>` : ""}
+          <span class="slot-total tnum${discount ? " is-pos" : ""}">${tGold(finalCost)}${discount ? `<span class="slot-old">${tGold(c.totalCost)}</span>` : ""}</span>
+          ${!purchased ? `<span class="price-forecast${dips ? " is-neg" : ""}">${!canAfford ? t("need_gold", { gold: tGold(finalCost - game.money) }) : remainingGold(left)}</span>` : ""}
         </div>
-        ${purchased
-          ? `<span class="btn btn-done btn-sm">${uiIcon("check")}<span>In hold</span></span>`
-          : `<button type="button" class="btn ${btnCls} btn-sm" data-focus-key="buy-${c.id}" onclick="purchaseCard(game.resourceCards[${c.id}])" ${!canAfford ? "disabled" : ""}>${canAfford ? (dips ? "Buy at risk" : "Buy lot") : "Low gold"}</button>`}
+        ${
+          purchased
+            ? `<span class="btn btn-done btn-sm">${uiIcon("check")}<span>${t("btn_in_hold")}</span></span>`
+            : `<button type="button" class="btn ${btnCls} btn-sm" data-focus-key="buy-${c.id}" onclick="purchaseCard(game.resourceCards[${c.id}])" ${!canAfford ? "disabled" : ""}>${canAfford ? (dips ? t("btn_buy_risk") : t("btn_buy_lot")) : t("btn_low_gold")}</button>`
+        }
       </div>
     </article>`;
   });
 
-  const deskCard = `<aside class="desk-slot slate-card" aria-label="Harbor Desk">
+  const deskCard = `<aside class="desk-slot slate-card" aria-label="${t("aria_harbor_desk")}">
     <div class="desk-slot-head">
-      <h3>Harbor desk</h3>
-      <span class="chip chip-dark is-gold">Voyage ${game.currentRound}</span>
+      <h3>${t("harbor_desk")}</h3>
+      <span class="chip chip-dark is-gold">${t("voyage_n", { n: game.currentRound })}</span>
     </div>
     <div class="desk-body">
-      ${activeLane ? `<div class="desk-row">${gameIcon(activeLane.id, "art-xs")}<span><strong>${activeLane.name}</strong> · Sea lane</span></div>` : ""}
-      ${activeBoon ? `<div class="desk-row">${gameIcon(activeBoon.id, "art-xs")}<span><strong>${activeBoon.name}</strong> · Boon</span></div>` : ""}
-      ${game.lockedCard && !game.resourceCards.some((c) => c.uid === game.lockedCard.uid) ? `<div class="desk-row">${uiIcon("bookmark")}<span>Kept for next voyage: <strong>${game.lockedCard.port.replace(" Port", "")}</strong></span></div>` : ""}
-      ${game.revealedIntel.length
-        ? `<div class="desk-rumors">${game.revealedIntel.map((i) => `<span class="rumor-tag">${i.port.replace(" Port", "")} · ${rawName(i.item)}</span>`).join("")}</div>`
-        : `<p class="modal-footnote">Buy a broker rumor to peek at port demand before stocking up.</p>`}
+      ${activeLane ? `<div class="desk-row">${gameIcon(activeLane.id, "art-xs")}<span><strong>${activeLane.name}</strong> · ${t("kind_sea_lane")}</span></div>` : ""}
+      ${activeBoon ? `<div class="desk-row">${gameIcon(activeBoon.id, "art-xs")}<span><strong>${activeBoon.name}</strong> · ${t("kind_boon")}</span></div>` : ""}
+      ${game.lockedCard && !game.resourceCards.some((c) => c.uid === game.lockedCard.uid) ? `<div class="desk-row">${uiIcon("bookmark")}<span>${t("kept_next_voyage", { port: `<strong>${tPortShort(game.lockedCard.port)}</strong>` })}</span></div>` : ""}
+      ${
+        game.revealedIntel.length
+          ? `<div class="desk-rumors">${game.revealedIntel.map((i) => `<span class="rumor-tag">${tPortShort(i.port)} · ${tGoodShort(i.item)}</span>`).join("")}</div>`
+          : `<p class="modal-footnote">${t("rumor_desk_hint")}</p>`
+      }
     </div>
     <div class="desk-actions">
-      <button type="button" class="btn btn-secondary btn-sm" data-focus-key="market-reroll" onclick="refreshMarket()">${uiIcon("refresh")}<span>${freeRefresh ? "Free" : "Reroll · 6g"}</span></button>
-      <button type="button" class="btn btn-brass btn-sm" data-focus-key="market-rumors" onclick="showRumorBoard()" ${game.phase2DemandTags.length === 0 ? "disabled" : ""}>${uiIcon("sparkle")}<span>${game.phase2DemandTags.length ? `Rumor · ${rumorCost}g` : "All known"}</span></button>
+      <button type="button" class="btn btn-secondary btn-sm" data-focus-key="market-reroll" onclick="refreshMarket()">${uiIcon("refresh")}<span>${freeRefresh ? t("btn_free") : t("reroll_cost", { gold: tGold(6) })}</span></button>
+      <button type="button" class="btn btn-brass btn-sm" data-focus-key="market-rumors" onclick="showRumorBoard()" ${game.phase2DemandTags.length === 0 ? "disabled" : ""}>${uiIcon("sparkle")}<span>${game.phase2DemandTags.length ? t("btn_rumor_cost", { gold: tGold(rumorCost) }) : t("btn_all_known")}</span></button>
     </div>
   </aside>`;
 
   p.innerHTML = `
-    ${stageHeader("Cargo market", surgeChip)}
+    ${stageHeader(t("h_market"), surgeChip)}
     <div class="stage-body">
       <div class="board-3x2">${offerCards.join("")}${deskCard}</div>
     </div>
@@ -417,57 +525,98 @@ function renderWorkerMgmt(p) {
   const crew = [...game.weavers, ...game.masterWeavers, ...game.sachetMakers];
   const assigned = crew.filter((w) => w.task);
   const projected = {};
-  for (const w of assigned) projected[w.task] = (projected[w.task] || 0) + artisanOutput(w);
-  const projChips = Object.entries(projected).map(([t, n]) => `<span class="chip chip-jade">${rawName(t)} ×${n}</span>`).join("");
-  const rightHtml = `${projChips}<span class="chip chip-gilt tnum">Wages ${ob.wages}g</span>`;
+  for (const w of assigned)
+    projected[w.task] = (projected[w.task] || 0) + artisanOutput(w);
+  const projChips = Object.entries(projected)
+    .map(
+      ([k, n]) =>
+        `<span class="chip chip-jade">${t("at_dock_chip", { good: tGoodShort(k), n })}</span>`,
+    )
+    .join("");
+  const rightHtml = `${projChips}<span class="chip">${t("arrives_at_dock")}</span><span class="chip chip-gilt tnum">${t("wages_chip", { gold: tGold(ob.wages) })}</span>`;
 
   const guilds = [
-    { icon: "crew_weaver", title: "Weavers", type: "weaver", hire: "Hire weaver", list: game.weavers, tasks: WORKER_TASKS.weaver },
-    { icon: "crew_master", title: "Master artisans", type: "master", hire: "Hire master", list: game.masterWeavers, tasks: WORKER_TASKS.master },
-    { icon: "crew_sachet", title: "Sachet makers", type: "sachet_maker", hire: "Hire maker", list: game.sachetMakers, tasks: WORKER_TASKS.sachet_maker },
+    {
+      icon: "crew_weaver",
+      title: t("guild_weaver"),
+      type: "weaver",
+      hire: t("hire_weaver"),
+      list: game.weavers,
+      tasks: WORKER_TASKS.weaver,
+    },
+    {
+      icon: "crew_master",
+      title: t("guild_master"),
+      type: "master",
+      hire: t("hire_master"),
+      list: game.masterWeavers,
+      tasks: WORKER_TASKS.master,
+    },
+    {
+      icon: "crew_sachet",
+      title: t("guild_sachet"),
+      type: "sachet_maker",
+      hire: t("hire_sachet"),
+      list: game.sachetMakers,
+      tasks: WORKER_TASKS.sachet_maker,
+    },
   ];
-  const colsHtml = guilds.map((g) => {
-    const wage = getWorkerWage(g.type);
-    const hasIdle = g.list.some((w) => !w.task);
-    const afterHire = game.money - ob.total - wage;
-    return `<article class="guild-col card">
+  const zh = isZh();
+  const colsHtml = guilds
+    .map((g) => {
+      const wage = getWorkerWage(g.type);
+      const nextIdle = g.list.find((w) => !w.task);
+      const hasIdle = !!nextIdle;
+      const yieldAmt = artisanOutput(nextIdle || { isSkilled: false });
+      const afterHire = game.money - ob.total - wage;
+      return `<article class="guild-col card">
       <div class="guild-head">
         ${gameIcon(g.icon, "art-lg")}
         <div class="guild-head-copy">
           <h3>${g.title}</h3>
-          <span>${wage}g wage per voyage</span>
+          <span>${t("wage_at_dock", { gold: tGold(wage) })}</span>
         </div>
-        <span class="chip">${g.list.length} hired</span>
+        <span class="chip">${t("hired_count", { n: g.list.length })}</span>
       </div>
       <div class="guild-tasks">
-        ${g.tasks.map((t) => {
-          const mats = Object.entries(RECIPES[t].materials);
-          const canCraft = hasIdle && mats.every(([m, n]) => (game.inventory[m] || 0) >= n);
-          return `<button type="button" class="task-btn" data-focus-key="assign-${g.type}-${t}" onclick="assignTask('${g.type}','${t}')" ${canCraft ? "" : "disabled"}>
-            <strong>Craft ${rawName(t)}</strong>
-            <small>${mats.map(([m, n]) => `${rawName(m)} ${game.inventory[m] || 0}/${n}`).join(" · ")}</small>
+        ${g.tasks
+          .map((taskKey) => {
+            const mats = Object.entries(RECIPES[taskKey].materials);
+            const canCraft =
+              hasIdle && mats.every(([m, n]) => (game.inventory[m] || 0) >= n);
+            return `<button type="button" class="task-btn" data-focus-key="assign-${g.type}-${taskKey}" onclick="assignTask('${g.type}','${taskKey}')" ${canCraft ? "" : "disabled"}>
+            <strong>${t("craft_good", { good: tGoodShort(taskKey) })} <span class="task-yield">${t("craft_yield", { n: yieldAmt })}</span></strong>
+            <small>${mats.map(([m, n]) => `${tGoodShort(m)} ${game.inventory[m] || 0}/${n}`).join(" · ")}</small>
           </button>`;
-        }).join("")}
+          })
+          .join("")}
       </div>
       <div class="guild-roster">
-        ${g.list.length
-          ? g.list.map((w, i) => `<div class="worker-row">
-              <strong>#${i + 1}</strong>
+        ${
+          g.list.length
+            ? g.list
+                .map(
+                  (w, i) => `<div class="worker-row">
+              <strong>${zh ? `${i + 1}号` : `#${i + 1}`}</strong>
               ${w.isSkilled ? uiIcon("star", "") : ""}
-              <span class="worker-status${w.task ? "" : " is-idle"}">${w.task ? rawName(w.task) : "Idle"}</span>
-              ${!w.task ? `<button type="button" class="btn btn-ghost btn-sm worker-fire-btn" onclick="fireWorker('${g.type}',${i})">Release</button>` : ""}
-            </div>`).join("")
-          : `<p class="roster-empty">No ${g.title.toLowerCase()} aboard yet.</p>`}
+              <span class="worker-status${w.task ? "" : " is-idle"}">${w.task ? tGoodShort(w.task) : t("worker_idle")}</span>
+              ${!w.task ? `<button type="button" class="btn btn-ghost btn-sm worker-fire-btn" onclick="fireWorker('${g.type}',${i})">${t("btn_release")}</button>` : ""}
+            </div>`,
+                )
+                .join("")
+            : `<p class="roster-empty">${t("no_artisans_yet", { guild: zh ? g.title : g.title.toLowerCase() })}</p>`
+        }
       </div>
       <div class="guild-foot">
-        <button type="button" class="btn btn-brass btn-sm btn-block" data-focus-key="hire-${g.type}" onclick="hireWorker('${g.type}')">${g.hire} · ${wage}g</button>
-        <span class="hire-reserve${afterHire < 0 ? " is-neg" : ""}">After hire: ${remainingGold(afterHire)}</span>
+        <button type="button" class="btn btn-brass btn-sm btn-block" data-focus-key="hire-${g.type}" onclick="hireWorker('${g.type}')">${g.hire} · ${tGold(wage)}</button>
+        <span class="hire-reserve${afterHire < 0 ? " is-neg" : ""}">${t("after_hire", { left: remainingGold(afterHire) })}</span>
       </div>
     </article>`;
-  }).join("");
+    })
+    .join("");
 
   p.innerHTML = `
-    ${stageHeader("Workshop crew", rightHtml)}
+    ${stageHeader(t("h_artisans"), rightHtml)}
     <div class="stage-body">
       <div class="workshop-3x1">${colsHtml}</div>
     </div>
@@ -475,37 +624,79 @@ function renderWorkerMgmt(p) {
 }
 
 function renderEvent(p) {
-  const ev = game.currentEvent;
-  if (!ev) return;
+  const out = game.eventOutcome;
+  const rawEv =
+    game.currentEvent ||
+    (out ? EVENTS.find((e) => e.id === out.eventId) : null);
+  if (!rawEv && !out) return;
+  const ev = rawEv ? tEvent(rawEv) : null;
+  const storyId = out ? out.eventId : ev.id;
+  const storyTitle = ev ? ev.title : out.title;
+  const outMsg = out ? tEventOutcomeText(out.outcomeMeta || out.outcome) : "";
+  const storyText = ev ? ev.text : outMsg;
+  const choiceLabel =
+    out && ev && typeof out.choiceIdx === "number" && ev.choices[out.choiceIdx]
+      ? ev.choices[out.choiceIdx].label
+      : out
+        ? out.choiceLabel
+        : "";
+  const laneName = game.selectedLane
+    ? tLane(game.selectedLane).name
+    : t("open_water");
+  const rightPane = out
+    ? `<article class="event-outcome-card card" aria-live="polite">
+        <div class="event-outcome-top">
+          <span class="chip chip-jade">${uiIcon("check")} ${t("outcome_resolved")}</span>
+          <h2>${escapeHtml(choiceLabel)}</h2>
+          <p class="event-outcome-msg">${escapeHtml(outMsg)}</p>
+        </div>
+        <div class="event-outcome-deltas">
+          <span class="section-label">${t("changes_fleet")}</span>
+          <div class="event-tag-row">
+            ${out.deltas.map((d) => `<span class="event-tag is-${d.tone}">${d.icon ? gameIcon(d.icon, "art-xs") : ""}<span>${escapeHtml(tEventDeltaText(d))}</span></span>`).join("")}
+          </div>
+        </div>
+        <div class="event-outcome-foot">
+          <span class="event-next-hint">${uiIcon("arrowRight")}<span>${t("next_up_orders")}</span></span>
+        </div>
+      </article>`
+    : `<div class="event-choices" role="group" aria-label="${t("aria_encounter_choices")}">
+        ${ev.choices
+          .map((ch, i) => {
+            const ok = !ch.condition || ch.condition();
+            const tagsHtml = (ch.tags || []).length
+              ? `<div class="event-tag-row">${ch.tags.map((tg) => `<span class="event-tag is-${tg.tone}">${escapeHtml(tg.text)}</span>`).join("")}</div>`
+              : "";
+            return `<button type="button" class="event-opt" data-focus-key="event-opt-${i}" onclick="resolveEventChoice(${i})" ${!ok ? "disabled" : ""}>
+            <span class="event-opt-main">
+              <span class="event-opt-label">${ch.label}</span>
+              ${tagsHtml}
+              <span class="event-opt-detail">${ch.detail}</span>
+            </span>
+            <span class="event-opt-cta">${ok ? t("btn_choose") : t("btn_locked")}</span>
+          </button>`;
+          })
+          .join("")}
+      </div>`;
+
   p.innerHTML = `
-    ${stageHeader("At sea")}
+    ${stageHeader(t(out ? "h_event_out" : "h_event"))}
     <div class="stage-body">
       <div class="event-rect">
         <article class="event-story slate-card">
-          <span class="chip chip-dark is-gold">${game.selectedLane?.name || "Open water"}</span>
+          <span class="chip chip-dark is-gold">${laneName}</span>
           <div class="event-story-center">
-            <div class="event-art-frame">${gameIcon(ev.id, "art-xl")}</div>
-            <h2 class="event-title">${ev.title}</h2>
-            <p class="event-text">${ev.text}</p>
+            <div class="event-art-frame">${gameIcon(storyId, "art-xl")}</div>
+            <h2 class="event-title">${storyTitle}</h2>
+            <p class="event-text">${storyText}</p>
           </div>
           <div class="event-status-bar">
-            <span>Treasury <b>${game.money}g</b></span>
-            <span>Cargo <b>${cargoCount()}</b></span>
-            <span>Hull <b>Lv ${game.shipLevel}</b></span>
+            <span>${t("hud_gold")} <b>${tGold(game.money)}</b></span>
+            <span>${t("stat_cargo")} <b>${cargoCount()}</b></span>
+            <span>${t("stat_hull")} <b>${tLevel(game.shipLevel)}</b></span>
           </div>
         </article>
-        <div class="event-choices" role="group" aria-label="Encounter choices">
-          ${ev.choices.map((ch, i) => {
-            const ok = !ch.condition || ch.condition();
-            return `<button type="button" class="event-opt" data-focus-key="event-opt-${i}" onclick="resolveEventChoice(${i})" ${!ok ? "disabled" : ""}>
-              <span class="event-opt-main">
-                <span class="event-opt-label">${ch.label}</span>
-                <span class="event-opt-detail">${ch.detail}</span>
-              </span>
-              <span class="event-opt-cta">${ok ? "Choose" : "Locked"}</span>
-            </button>`;
-          }).join("")}
-        </div>
+        ${rightPane}
       </div>
     </div>
   `;
@@ -513,7 +704,8 @@ function renderEvent(p) {
 
 function renderOrders(p) {
   const sorted = [...game.customerCards].sort((a, b) => {
-    const rank = (o) => (game.completedOrders.has(o.id) ? 2 : orderCanFulfill(o) ? 0 : 1);
+    const rank = (o) =>
+      game.completedOrders.has(o.id) ? 2 : orderCanFulfill(o) ? 0 : 1;
     return rank(a) - rank(b);
   });
   const readyOrders = sorted.filter((o) => orderCanFulfill(o));
@@ -528,15 +720,24 @@ function renderOrders(p) {
       if (!(mask & (1 << i))) continue;
       const order = readyPool[i];
       const profit = getOrderPreview(order).netProfit;
-      if (profit <= 0) { feasible = false; break; }
+      if (profit <= 0) {
+        feasible = false;
+        break;
+      }
       total += profit;
       for (const r of order.resources) {
         need[r.type] = (need[r.type] || 0) + r.required;
-        if ((game.inventory[r.type] || 0) < need[r.type]) { feasible = false; break; }
+        if ((game.inventory[r.type] || 0) < need[r.type]) {
+          feasible = false;
+          break;
+        }
       }
       if (!feasible) break;
     }
-    if (feasible && total > readyProfit) { readyProfit = total; bestMask = mask; }
+    if (feasible && total > readyProfit) {
+      readyProfit = total;
+      bestMask = mask;
+    }
   }
   const plan = readyPool.filter((o, i) => bestMask & (1 << i));
   const dock = dockProjection();
@@ -547,88 +748,111 @@ function renderOrders(p) {
     const canComplete = orderCanFulfill(o);
     const prev = getOrderPreview(o);
     const preferred = plan.includes(o);
-    const conflict = canComplete && !preferred && prev.netProfit > 0 && o.resources.some((r) => reserved.has(r.type));
+    const conflict =
+      canComplete &&
+      !preferred &&
+      prev.netProfit > 0 &&
+      o.resources.some((r) => reserved.has(r.type));
     const goodsList = o.resources.map((r) => r.type).join(",");
 
-    const manifestInner = o.resources.length === 1
-      ? (() => {
-          const r = o.resources[0];
-          const have = game.inventory[r.type] || 0;
-          const met = have >= r.required;
-          const pct = Math.min(100, Math.round((have / Math.max(1, r.required)) * 100));
-          return `<div class="manifest-single">
+    const manifestInner =
+      o.resources.length === 1
+        ? (() => {
+            const r = o.resources[0];
+            const have = game.inventory[r.type] || 0;
+            const met = have >= r.required;
+            const pct = Math.min(
+              100,
+              Math.round((have / Math.max(1, r.required)) * 100),
+            );
+            return `<div class="manifest-single">
             <div class="manifest-badge">${gameIcon(r.type, "art-lg")}</div>
             <div class="manifest-single-info">
               <div class="manifest-single-top">
-                <span class="manifest-name">${rawName(r.type)}</span>
+                <span class="manifest-name">${tGoodShort(r.type)}</span>
                 <span class="qty-pill">×${r.required}</span>
               </div>
-              <span class="manifest-sub ${met ? "is-met" : "is-missing"}">${met ? `${have} in hold · ready` : `Need ${r.required - have} more`}</span>
+              <span class="manifest-sub ${met ? "is-met" : "is-missing"}">${met ? t("in_hold_ready", { have }) : t("need_more", { n: r.required - have })}</span>
               <div class="fill-track"><div class="fill-bar${met ? " is-met" : ""}" style="width:${pct}%"></div></div>
             </div>
           </div>`;
-        })()
-      : `<div class="line-list">${o.resources.map((r) => {
-          const have = game.inventory[r.type] || 0;
-          const met = have >= r.required;
-          return `<div class="line-row ${met ? "is-met" : "is-missing"}">
-            <span class="line-left">${gameIcon(r.type, "art-sm")}<span>${rawName(r.type)} <span class="line-qty">×${r.required}</span></span></span>
-            <span class="line-right">${met ? `${uiIcon("check")}${have}` : `Need ${r.required - have}`}</span>
+          })()
+        : `<div class="line-list">${o.resources
+            .map((r) => {
+              const have = game.inventory[r.type] || 0;
+              const met = have >= r.required;
+              return `<div class="line-row ${met ? "is-met" : "is-missing"}">
+            <span class="line-left">${gameIcon(r.type, "art-sm")}<span>${tGoodShort(r.type)} <span class="line-qty">×${r.required}</span></span></span>
+            <span class="line-right">${met ? `${uiIcon("check")}${have}` : t("need_short", { n: r.required - have })}</span>
           </div>`;
-        }).join("")}</div>`;
+            })
+            .join("")}</div>`;
 
-    const stateTag = completed ? "" : preferred
-      ? `<span class="order-state-tag">${uiIcon("check")} Best payout</span>`
-      : conflict ? `<span class="order-state-tag">Shares cargo</span>` : "";
+    const stateTag = completed
+      ? ""
+      : preferred
+        ? `<span class="order-state-tag">${uiIcon("check")} ${t("tag_best_payout")}</span>`
+        : conflict
+          ? `<span class="order-state-tag">${t("tag_shares_cargo")}</span>`
+          : "";
 
-    const stamped = window._lastStamp && window._lastStamp.kind === "order" && window._lastStamp.id === o.id && Date.now() - window._lastStamp.at < 450;
+    const stamped =
+      window._lastStamp &&
+      window._lastStamp.kind === "order" &&
+      window._lastStamp.id === o.id &&
+      Date.now() - window._lastStamp.at < 450;
     return `<article data-order-id="${o.id}" data-goods="${goodsList}" class="slot-card order-card${preferred ? " is-recommended" : ""}${completed ? " is-done" : canComplete ? " is-ready" : ""}${o.isElite ? " is-elite" : ""}${stamped ? " is-stamped" : ""}">
       <div class="slot-head">
-        ${portTitle("mapPin", o.demandPort.replace(" Port", ""))}
+        ${portTitle("mapPin", tPortShort(o.demandPort))}
         <div class="slot-tools">
-          ${o.isElite ? `<span class="chip chip-gilt">${uiIcon("trophy")} Elite</span>` : ""}
+          ${o.isElite ? `<span class="chip chip-gilt">${uiIcon("trophy")} ${t("chip_elite")}</span>` : ""}
           ${o.isSurge ? `<span class="chip chip-danger">+25%</span>` : ""}
-          ${o.isIntel ? `<span class="chip chip-jade">${uiIcon("sparkle")} Rumor</span>` : ""}
+          ${o.isIntel ? `<span class="chip chip-jade">${uiIcon("sparkle")} ${t("chip_rumor")}</span>` : ""}
         </div>
       </div>
       <div class="manifest-body">
         ${manifestInner}
         <div class="order-meta-line">
-          <span>Pay <b>${prev.reward}g</b></span>
-          <span>Fee <b class="${prev.transport > 0 ? "is-neg" : ""}">${prev.transport > 0 ? `-${prev.transport}g` : "0g"}</b></span>
-          ${prev.totalVat > 0 ? `<span>VAT <b class="is-neg">-${prev.totalVat}g</b></span>` : ""}
+          <span>${t("lbl_reward")} <b>${tGold(prev.reward)}</b></span>
+          <span>${t("lbl_freight")} <b class="${prev.transport > 0 ? "is-neg" : ""}">${prev.transport > 0 ? `-${tGold(prev.transport)}` : tGold(0)}</b></span>
+          ${prev.totalVat > 0 ? `<span>${t("lbl_vat")} <b class="is-neg">-${tGold(prev.totalVat)}</b></span>` : ""}
           ${stateTag}
         </div>
       </div>
       <div class="slot-foot-bar">
         <div class="slot-price-col">
-          <span class="slot-total tnum ${netGoldTone(prev.netProfit)}">${formatSignedGold(prev.netProfit)}</span>
-          <button type="button" class="text-link" data-focus-key="order-breakdown-${o.id}" onclick="showOrderDetailModal(${o.id})">${uiIcon("info")}<span>Breakdown</span></button>
+          <div class="order-payout-row">
+            <span class="slot-total tnum ${netGoldTone(prev.netProfit)}">${tSignedGold(prev.netProfit)}</span>
+            <span class="order-rep-pill tnum" title="${t("rep_pill_tip")}">+${tRep(prev.repGain)}${prev.grantsRelic ? t("order_relic_suffix") : ""}</span>
+          </div>
+          <button type="button" class="text-link" data-focus-key="order-breakdown-${o.id}" onclick="showOrderDetailModal(${o.id})">${uiIcon("info")}<span>${t("btn_breakdown")}</span></button>
         </div>
-        ${completed
-          ? `<span class="btn btn-done btn-sm">${uiIcon("check")}<span>Shipped</span></span>`
-          : `<button type="button" class="btn ${preferred ? "btn-primary" : "btn-secondary"} btn-sm" data-focus-key="order-complete-${o.id}" onclick="completeOrder(game.customerCards[${o.id}])" ${!canComplete ? "disabled" : ""}>${canComplete ? (o.isElite ? "Claim elite" : "Ship order") : "Missing"}</button>`}
+        ${
+          completed
+            ? `<span class="btn btn-done btn-sm">${uiIcon("check")}<span>${t("btn_shipped")}</span></span>`
+            : `<button type="button" class="btn ${preferred ? "btn-primary" : "btn-secondary"} btn-sm" data-focus-key="order-complete-${o.id}" onclick="completeOrder(game.customerCards[${o.id}])" ${!canComplete ? "disabled" : ""}>${canComplete ? (o.isElite ? t("btn_claim_elite") : t("btn_ship_order")) : t("btn_missing")}</button>`
+        }
       </div>
     </article>`;
   });
 
-  const summaryTile = `<aside class="desk-slot slate-card" aria-label="Manifest Summary">
+  const summaryTile = `<aside class="desk-slot slate-card" aria-label="${t("aria_manifest_summary")}">
     <div class="desk-slot-head">
-      <h3>Manifest summary</h3>
-      <span class="chip chip-dark is-jade">${game.orderCount} shipped</span>
+      <h3>${t("manifest_summary")}</h3>
+      <span class="chip chip-dark is-jade">${t("shipped_count", { n: game.orderCount })}</span>
     </div>
     <div class="desk-body">
       <div class="desk-kpi-stack">
-        <div class="desk-kpi"><span>Best ready set</span><strong class="${readyProfit > 0 ? "is-pos" : ""}">${plan.length ? `${plan.length} · ${formatSignedGold(readyProfit)}` : "None ready"}</strong></div>
-        <div class="desk-kpi"><span>At dock today</span><strong class="${dock.shortage ? "is-neg" : ""}">${dock.shortage ? `Short ${dock.shortage}g` : `${dock.after}g left`}</strong></div>
-        <div class="desk-kpi"><span>After shipping</span><strong class="is-gilt">${remainingGold(dock.after + readyProfit)}</strong></div>
+        <div class="desk-kpi"><span>${t("kpi_best_set")}</span><strong class="${readyProfit > 0 ? "is-pos" : ""}">${plan.length ? `${plan.length} · ${tSignedGold(readyProfit)}` : t("kpi_none_ready")}</strong></div>
+        <div class="desk-kpi"><span>${t("kpi_at_dock")}</span><strong class="${dock.shortage ? "is-neg" : ""}">${dock.shortage ? t("kpi_short", { gold: tGold(dock.shortage) }) : t("kpi_left", { gold: tGold(dock.after) })}</strong></div>
+        <div class="desk-kpi"><span>${t("kpi_after_ship")}</span><strong class="is-gilt">${remainingGold(dock.after + readyProfit)}</strong></div>
       </div>
     </div>
-    <p class="desk-note">${dock.wages}g wages · ${dock.maint}g maintenance · ${readyOrders.length} ready now</p>
+    <p class="desk-note">${t("orders_foot_note", { wages: tGold(dock.wages), maint: tGold(dock.maint), n: readyOrders.length })}</p>
   </aside>`;
 
   p.innerHTML = `
-    ${stageHeader("Port orders")}
+    ${stageHeader(t("h_orders"))}
     <div class="stage-body">
       <div class="board-3x2">${orderCards.join("")}${summaryTile}</div>
     </div>
@@ -637,44 +861,50 @@ function renderOrders(p) {
 
 function renderMaintenance(p) {
   const { maint, after, shortage } = dockProjection();
+  const upkeepShown = game.maintenancePaid ? getEffectiveMaintCost() : maint;
   const tax = calcIncomeTax(game.roundRevenue - game.roundCosts - maint);
-  const ship = SHIP_TYPES.find((s) => s.id === game.shipTypeId) || SHIP_TYPES[0];
+  const ship = tShip(
+    SHIP_TYPES.find((s) => s.id === game.shipTypeId) || SHIP_TYPES[0],
+  );
   const receipt = Object.entries(game.dockDelivery || {})
-    .map(([type, qty]) => `<span class="delivery-chip">${gameIcon(type, "art-xs")} ${rawName(type)} ×${qty}</span>`)
+    .map(
+      ([type, qty]) =>
+        `<span class="delivery-chip">${gameIcon(type, "art-xs")} ${tGoodShort(type)} ×${qty}</span>`,
+    )
     .join("");
   p.innerHTML = `
-    ${stageHeader("Dock settlement")}
+    ${stageHeader(t("h_maint"))}
     <div class="stage-body">
       <div class="dock-rect">
         <section class="dock-left-plate slate-card">
           <div class="dock-left-hero">
             <div class="ship-hero-medallion">${gameIcon(ship.id, "art-xl")}</div>
             <div>
-              <span class="chip chip-dark is-gold">Voyage ${game.currentRound} · ${ship.name}</span>
-              <h2>${shortage ? "Short of harbor dues" : game.maintenancePaid ? "Harbor dues settled" : "Artisans have docked"}</h2>
+              <span class="chip chip-dark is-gold">${t("voyage_n", { n: game.currentRound })} · ${ship.name}</span>
+              <h2>${shortage ? t("dock_short_title") : game.maintenancePaid ? t("dock_settled_title") : t("dock_arrived_title")}</h2>
             </div>
           </div>
           <div class="dock-delivery-block">
-            <span class="section-label">Workshop deliveries</span>
-            <div class="dock-deliveries">${receipt || `<span class="modal-footnote">No crafted goods delivered into the hold this voyage.</span>`}</div>
+            <span class="section-label">${t("dock_deliveries")}</span>
+            <div class="dock-deliveries">${receipt || `<span class="modal-footnote">${t("dock_no_deliveries")}</span>`}</div>
           </div>
           <div class="dock-voyage-stats">
-            <div><span>Orders shipped</span><strong>${game.orderCount}</strong></div>
-            <div><span>Voyage revenue</span><strong class="is-pos">${game.roundRevenue}g</strong></div>
-            <div><span>Voyage costs</span><strong>${game.roundCosts}g</strong></div>
+            <div><span>${t("dock_orders_shipped")}</span><strong>${game.orderCount}</strong></div>
+            <div><span>${t("dock_revenue")}</span><strong class="is-pos">${tGold(game.roundRevenue)}</strong></div>
+            <div><span>${t("dock_costs")}</span><strong>${tGold(game.roundCosts)}</strong></div>
           </div>
         </section>
-        <section class="dock-right-ledger card" aria-label="Dock accounts">
+        <section class="dock-right-ledger card" aria-label="${t("aria_dock_upkeep")}">
           <div>
-            <h3>Treasury receipt</h3>
+            <h3>${t("dock_receipt")}</h3>
             <dl class="account-lines" style="margin-top:10px">
-              <div><dt>Artisan wages · paid</dt><dd>${game.workerWages}g</dd></div>
-              <div><dt>Gold on hand</dt><dd>${game.money}g</dd></div>
-              <div><dt>Ship maintenance ${game.maintenancePaid ? "· paid" : "due"}</dt><dd>${maint ? `-${maint}g` : "0g"}</dd></div>
-              <div class="balance-line${shortage ? " is-neg" : ""}"><dt>${shortage ? "Shortfall" : "Left for shipyard"}</dt><dd>${Math.abs(after)}g</dd></div>
+              <div><dt>${t("dock_wages_paid")}</dt><dd>${tGold(game.workerWages)}</dd></div>
+              <div><dt>${t("dock_gold_hand")}</dt><dd>${tGold(game.money)}</dd></div>
+              <div><dt>${game.maintenancePaid ? t("dock_maint_paid") : t("dock_maint_due")}</dt><dd>${upkeepShown ? `-${tGold(upkeepShown)}` : tGold(0)}</dd></div>
+              <div class="balance-line${shortage ? " is-neg" : ""}"><dt>${shortage ? t("dock_shortfall") : t("dock_left_yard")}</dt><dd>${tGold(Math.abs(after))}</dd></div>
             </dl>
           </div>
-          <p class="dock-note">${shortage ? "Without enough gold to cover upkeep, this voyage ends in port." : `Estimated departure tax: <strong>${tax}g</strong>. Shipyard upgrades can shift that figure.`}</p>
+          <p class="dock-note">${shortage ? t("dock_short_note") : t("dock_tax_note", { tax: tGold(tax) })}</p>
         </section>
       </div>
     </div>
@@ -683,14 +913,20 @@ function renderMaintenance(p) {
 
 function renderShipyard(p) {
   const canUpgrade = game.shipLevel < 3;
-  const upgCost = canUpgrade ? game.shipUpgradeCost[game.shipLevel] + game.shipUpgradePenalty : 0;
+  const upgCost = canUpgrade
+    ? game.shipUpgradeCost[game.shipLevel] + game.shipUpgradePenalty
+    : 0;
   const affordable = canUpgrade && game.money >= upgCost;
   const maxSlots = getMaxModuleSlots();
   const slotsFull = maxSlots > 0 && game.equippedModules.length >= maxSlots;
   const canDraft = maxSlots > 0;
-  const ship = SHIP_TYPES.find((s) => s.id === game.shipTypeId) || SHIP_TYPES[0];
+  const ship = tShip(
+    SHIP_TYPES.find((s) => s.id === game.shipTypeId) || SHIP_TYPES[0],
+  );
   const estTax = getPendingObligations().tax;
-  const postUpgTax = affordable ? calcIncomeTax(game.roundRevenue - game.roundCosts - upgCost) : 0;
+  const postUpgTax = affordable
+    ? calcIncomeTax(game.roundRevenue - game.roundCosts - upgCost)
+    : 0;
   const extraSlots = game.shipTypeId === "treasure_carrack" ? 1 : 0;
   const totalBays = Math.max(3, maxSlots);
   const bayRows = [];
@@ -698,20 +934,32 @@ function renderShipyard(p) {
     const m = game.equippedModules[i];
     const num = `0${i + 1}`;
     if (m) {
-      bayRows.push(`<div class="installed-row"><span class="bay-idx">${num}</span>${gameIcon(m.id, "art-md")}<div class="installed-copy"><strong>${m.name}</strong><span>${m.desc}</span></div></div>`);
+      const lm = tModule(m);
+      bayRows.push(
+        `<div class="installed-row"><span class="bay-idx">${num}</span>${gameIcon(m.id, "art-md")}<div class="installed-copy"><strong>${lm.name}</strong><span>${lm.desc}</span></div></div>`,
+      );
     } else if (i < maxSlots) {
-      bayRows.push(`<div class="installed-row is-empty"><span class="bay-idx">${num}</span><div class="installed-copy"><strong>Open module bay</strong><span>Draft a module to occupy this bay.</span></div></div>`);
+      bayRows.push(
+        `<div class="installed-row is-empty"><span class="bay-idx">${num}</span><div class="installed-copy"><strong>${t("open_bay")}</strong><span>${t("open_bay_sub")}</span></div></div>`,
+      );
     } else {
       const needLv = Math.max(1, Math.min(3, i + 1 - extraSlots));
-      bayRows.push(`<div class="installed-row is-locked-bay"><span class="bay-idx">${num}</span><div class="installed-copy"><strong>Locked module bay</strong><span>Opens at Hull Level ${needLv}.</span></div></div>`);
+      bayRows.push(
+        `<div class="installed-row is-locked-bay"><span class="bay-idx">${num}</span><div class="installed-copy"><strong>${t("locked_bay")}</strong><span>${t("locked_bay_sub", { lv: needLv })}</span></div></div>`,
+      );
     }
   }
   const baneStrip = game.banes.length
-    ? `<div class="bane-strip"><span>${game.banes.length === 1 ? `Active bane · ${BANE_CLEANSE_COST}g` : `Active banes · ${BANE_CLEANSE_COST}g each`}</span><div class="bane-actions">${game.banes.map((id) => `<button type="button" class="btn btn-risk-outline btn-sm" onclick="cleanseBane('${id}')">${gameIcon(id, "art-xs")}<span>Cleanse ${BANES[id].name}</span></button>`).join("")}</div></div>`
+    ? `<div class="bane-strip"><span>${t(game.banes.length === 1 ? "active_bane_one" : "active_bane_many", { cost: tGold(BANE_CLEANSE_COST) })}</span><div class="bane-actions">${game.banes
+        .map((id) => {
+          const lb = tBane(id);
+          return `<button type="button" class="btn btn-risk-outline btn-sm" onclick="cleanseBane('${id}')">${gameIcon(id, "art-xs")}<span>${t("btn_cleanse", { name: lb.name })}</span></button>`;
+        })
+        .join("")}</div></div>`
     : "";
 
   p.innerHTML = `
-    ${stageHeader("Shipyard refit", `<span class="chip chip-gilt tnum">Tax est. ${estTax}g</span>`)}
+    ${stageHeader(t("h_shipyard"), `<button type="button" class="chip chip-gilt chip-btn tnum" onclick="showGlossaryModal('tax')" title="${t("tax_tip")}">${t("est_income_tax", { tax: tGold(estTax) })}</button>`)}
     <div class="stage-body">
       ${baneStrip}
       <div class="shipyard-rect">
@@ -721,16 +969,16 @@ function renderShipyard(p) {
               <div class="ship-hero-medallion">${gameIcon(ship.id, "art-xl")}</div>
               <div>
                 <div class="ship-hero-name">${ship.name}</div>
-                <div class="ship-hero-meta">Level ${game.shipLevel} of 3 · ${ship.effectLabel}</div>
-                <div class="level-pips" aria-label="Ship level ${game.shipLevel} of 3">${[0, 1, 2].map((i) => `<span class="level-pip${i < game.shipLevel ? " is-on" : ""}"></span>`).join("")}</div>
+                <div class="ship-hero-meta">${t("hull_of_3", { lv: game.shipLevel, effect: ship.effectLabel })}</div>
+                <div class="level-pips" aria-label="${tHullLevel(game.shipLevel)}">${[0, 1, 2].map((i) => `<span class="level-pip${i < game.shipLevel ? " is-on" : ""}"></span>`).join("")}</div>
               </div>
             </div>
-            <span class="chip chip-dark ${maxSlots > 0 ? "is-jade" : ""}">${maxSlots > 0 ? `${game.equippedModules.length}/${maxSlots} fitted` : "Bays locked"}</span>
+            <span class="chip chip-dark ${maxSlots > 0 ? "is-jade" : ""}">${maxSlots > 0 ? t("bays_fitted", { used: game.equippedModules.length, max: maxSlots }) : t("bays_locked")}</span>
           </section>
           <article class="yard-installed card">
             <div class="installed-head">
-              <h3>Module bays</h3>
-              <span>${game.equippedModules.length} of ${maxSlots} unlocked ${maxSlots === 1 ? "bay" : "bays"} in use</span>
+              <h3>${t("module_bays")}</h3>
+              <span>${t(maxSlots === 1 ? "bays_in_use_one" : "bays_in_use_many", { used: game.equippedModules.length, max: maxSlots })}</span>
             </div>
             <div class="installed-grid" style="--bays:${totalBays}">${bayRows.join("")}</div>
           </article>
@@ -738,27 +986,32 @@ function renderShipyard(p) {
         <div class="yard-right">
           <article class="yard-action-card card">
             <div>
-              <span class="section-label">Hull refit</span>
-              <h3>${canUpgrade ? `Upgrade to Level ${game.shipLevel + 1}` : "Fully refitted"}</h3>
-              <p>${canUpgrade ? "Cuts freight fees by another 5g on every order (floor 4g) and opens one new module bay." : "Your hull is at peak strength for this voyage."}</p>
+              <span class="section-label">${t("yard_upgrade_lbl")}</span>
+              <h3>${canUpgrade ? t("yard_upgrade_h", { lv: game.shipLevel + 1 }) : t("yard_upgrade_max_h")}</h3>
+              <p>${canUpgrade ? t("yard_upgrade_p") : t("yard_upgrade_max_p")}</p>
             </div>
             <div>
               <div class="yard-forecast">
-                <span>Carry forward <b>${Math.max(0, game.money - estTax)}g</b></span>
-                ${affordable ? `<span>After refit &amp; tax <b>${Math.max(0, game.money - upgCost - postUpgTax)}g</b></span>` : ""}
+                <span>${t("yard_carry", { gold: tGold(Math.max(0, game.money - estTax)) })}</span>
+                ${affordable ? `<span>${t("yard_after_upg", { gold: tGold(Math.max(0, game.money - upgCost - postUpgTax)) })}</span>` : ""}
               </div>
-              ${canUpgrade
-                ? `<button type="button" class="btn ${affordable ? "btn-upgrade" : "btn-secondary"} btn-block" data-focus-key="ship-upgrade" onclick="upgradeShip()" ${!affordable ? "disabled" : ""}>${affordable ? `Upgrade hull · ${upgCost}g` : `Need ${upgCost}g`}</button>`
-                : `<span class="btn btn-done btn-block">${uiIcon("check")}<span>Max level</span></span>`}
+              ${
+                canUpgrade
+                  ? `<button type="button" class="btn ${affordable ? "btn-upgrade" : "btn-secondary"} btn-block" data-focus-key="ship-upgrade" onclick="upgradeShip()" ${!affordable ? "disabled" : ""}>${affordable ? t("btn_upgrade_ship", { gold: tGold(upgCost) }) : t("need_gold", { gold: tGold(upgCost) })}</button>`
+                  : `<span class="btn btn-done btn-block">${uiIcon("check")}<span>${t("btn_max_hull")}</span></span>`
+              }
             </div>
           </article>
           <article class="yard-action-card card">
             <div>
-              <span class="section-label">Ship modules</span>
-              <h3>${slotsFull ? "Draft &amp; swap a module" : canDraft ? "Draft a new module" : "Bays locked"}</h3>
-              <p>${slotsFull ? "All unlocked module bays are occupied. Inspect three modules and swap one out." : canDraft ? "Choose one of three modules. Each grants a lasting specialty or bonus paired with a tradeoff." : "Upgrade to Hull Level 1 to open your first module bay."}</p>
+              <div class="yard-label-row">
+                <span class="section-label">${t("yard_mod_lbl")}</span>
+                ${canDraft ? `<span class="chip chip-jade">${t("chip_free_0g")}</span>` : ""}
+              </div>
+              <h3>${slotsFull ? t("yard_mod_swap_h") : canDraft ? t("yard_mod_free_h") : t("bays_locked")}</h3>
+              <p>${slotsFull ? t("yard_mod_swap_p") : canDraft ? t("yard_mod_free_p") : t("yard_mod_lock_p")}</p>
             </div>
-            <button type="button" class="btn btn-upgrade btn-block" data-focus-key="ship-draft" onclick="startModuleDrafting()" ${!canDraft ? "disabled" : ""}>${!canDraft ? "Upgrade first" : slotsFull ? "Draft & swap" : "Draft module"}</button>
+            <button type="button" class="btn btn-upgrade btn-block" data-focus-key="ship-draft" onclick="startModuleDrafting()" ${!canDraft ? "disabled" : ""}>${!canDraft ? t("btn_upgrade_first") : slotsFull ? t("btn_draft_swap") : t("btn_draft_free")}</button>
           </article>
         </div>
       </div>
@@ -768,62 +1021,84 @@ function renderShipyard(p) {
 
 function renderModuleDraft(p) {
   const choices = game._draftChoices || [];
-  const selIdx = typeof _draftSelection.module === "number" && choices[_draftSelection.module] ? _draftSelection.module : 0;
+  const selIdx =
+    typeof _draftSelection.module === "number" &&
+    choices[_draftSelection.module]
+      ? _draftSelection.module
+      : 0;
   const canChange = !game.moduleRerollUsed;
   const isSwap = getMaxModuleSlots() - game.equippedModules.length <= 0;
-  const romans = ["I", "II", "III"];
-  const right = `<button type="button" class="btn btn-ghost btn-sm" data-focus-key="module-back" onclick="game.phase=4;render()">${uiIcon("arrowLeft")}<span>Back</span></button><button type="button" class="btn btn-brass btn-sm" data-focus-key="module-reroll" onclick="changeModuleBatch()" ${!canChange ? "disabled" : ""}>${uiIcon("refresh")}<span>${canChange ? "Reroll" : "Used"}</span></button>`;
+  const romans = isZh() ? ["一", "二", "三"] : ["I", "II", "III"];
+  const right = `<button type="button" class="btn btn-ghost btn-sm" data-focus-key="module-back" onclick="game.phase=4;render()">${uiIcon("arrowLeft")}<span>${t("btn_back")}</span></button><button type="button" class="btn btn-brass btn-sm" data-focus-key="module-reroll" onclick="changeModuleBatch()" ${!canChange ? "disabled" : ""}>${uiIcon("refresh")}<span>${canChange ? t("reroll_free") : t("reroll_used")}</span></button>`;
   p.innerHTML = `
-    ${stageHeader(isSwap ? "Swap in a module" : "Draft a ship module", right)}
+    ${stageHeader(isSwap ? t("h_mod_swap_draft") : t("h_mod_draft"), right)}
     <div class="stage-body">
-      <div class="draft-grid" role="radiogroup" aria-label="Ship modules">
-        ${choices.map((m, i) => {
-          const active = i === selIdx;
-          return `<button type="button" class="draft-card${active ? " is-selected" : ""}" role="radio" aria-checked="${active}" data-focus-key="draft-module-${i}" onclick="pickDraft('module',${i})">
+      <div class="draft-grid" role="radiogroup" aria-label="${t("aria_ship_modules")}">
+        ${choices
+          .map((raw, i) => {
+            const m = tModule(raw);
+            const active = i === selIdx;
+            const fit = getModuleFit(raw);
+            return `<button type="button" class="draft-card${active ? " is-selected" : ""}" role="radio" aria-checked="${active}" data-focus-key="draft-module-${i}" onclick="pickDraft('module',${i})">
             <div class="draft-head">
               <span class="draft-num">${romans[i] || i + 1}</span>
-              <span class="chip">${isSwap ? "Swap" : "Module"}</span>
+              <span class="chip">${isSwap ? t("chip_perm_swap") : t("chip_perm_bay")}</span>
               <span class="draft-radio">${uiIcon("check")}</span>
             </div>
             <div class="draft-art-plate">${gameIcon(m.id, "art-xl")}</div>
-            <span class="draft-title">${m.name}</span>
-            <div class="draft-body-wrap"><p class="draft-desc">${m.desc}</p></div>
-            <div class="draft-state-bar">${active ? "Selected module" : "Select this module"}</div>
+            <div class="draft-title-block">
+              <span class="draft-title">${m.name}</span>
+              <span class="fit-pill is-${fit.tone}">${fit.label}</span>
+            </div>
+            <div class="draft-body-wrap">
+              <ul class="effect-list">
+                <li class="effect-item"><span class="effect-dot"></span><span><strong>${t("lbl_gain")}</strong> ${m.gain || m.desc}</span></li>
+                ${
+                  m.tradeoff
+                    ? `<li class="effect-item is-con"><span class="effect-dot"></span><span><strong>${t("lbl_tradeoff")}</strong> ${m.tradeoff}</span></li>`
+                    : `<li class="effect-item is-note"><span class="effect-dot"></span><span>${t("mod_no_downside")}</span></li>`
+                }
+              </ul>
+            </div>
+            <div class="draft-state-bar">${active ? t("mod_selected") : t("mod_select")}</div>
           </button>`;
-        }).join("")}
+          })
+          .join("")}
       </div>
     </div>
   `;
 }
 
 function renderModuleSwap(p) {
-  const newMod = game._newModule;
-  if (!newMod) {
+  const rawNew = game._newModule;
+  if (!rawNew) {
     renderModuleDraft(p);
     return;
   }
+  const newMod = tModule(rawNew);
   p.innerHTML = `
-    ${stageHeader(`Make room for ${newMod.name}`, `<button type="button" class="btn btn-ghost btn-sm" onclick="game.phase='module_draft';render()">${uiIcon("arrowLeft")}<span>Back</span></button>`)}
+    ${stageHeader(t("h_mod_swap", { name: newMod.name }), `<button type="button" class="btn btn-ghost btn-sm" onclick="game.phase='module_draft';render()">${uiIcon("arrowLeft")}<span>${t("btn_back")}</span></button>`)}
     <div class="stage-body">
       <div class="swap-incoming slate-card">
         ${gameIcon(newMod.id, "art-md")}
         <div>
-          <span class="section-label">Incoming module</span>
+          <span class="section-label">${t("swap_incoming")}</span>
           <strong>${newMod.name}</strong>
           <p class="item-desc">${newMod.desc}</p>
         </div>
       </div>
-      <p class="swap-alert">Replacement is immediate. Check which benefit will leave your vessel.</p>
+      <p class="swap-alert">${t("swap_alert")}</p>
       <div class="swap-grid">
         ${game.equippedModules
-          .map(
-            (m, i) => `<article class="swap-card card">
+          .map((raw, i) => {
+            const m = tModule(raw);
+            return `<article class="swap-card card">
           ${gameIcon(m.id, "art-xl")}
-          <div class="swap-card-title">Remove ${m.name}</div>
+          <div class="swap-card-title">${t("swap_remove", { name: m.name })}</div>
           <p class="draft-desc">${m.desc}</p>
-          <button type="button" class="btn btn-danger btn-sm btn-block" aria-label="Replace ${m.name} with ${newMod.name}" onclick="confirmModuleSwap(${i})">Replace</button>
-        </article>`,
-          )
+          <button type="button" class="btn btn-danger btn-sm btn-block" aria-label="${t("replace_mod_aria", { old: m.name, next: newMod.name })}" onclick="confirmModuleSwap(${i})">${t("btn_replace")}</button>
+        </article>`;
+          })
           .join("")}
       </div>
     </div>
@@ -834,30 +1109,31 @@ function renderBankruptcy(p) {
   const info = getRankInfo();
   const mp = isMpActive();
   const roundsCleared = Math.max(0, game.currentRound - 1);
+  const lossText = tLossReason(game.lossReasonMeta || game.lossReason);
   const actions = mp
-    ? `<button type="button" class="btn btn-primary btn-lg" onclick="pmLeaveMatch()"><span>Leave match</span>${uiIcon("arrowRight")}</button>
-       <button type="button" class="btn btn-secondary btn-lg" onclick="showTips()">Strategy tips</button>`
-    : `<button type="button" class="btn btn-primary btn-lg" onclick="restartGameNow()"><span>Start a new run</span>${uiIcon("arrowRight")}</button>
-       <button type="button" class="btn btn-secondary btn-lg" onclick="showTips()">Strategy tips</button>`;
+    ? `<button type="button" class="btn btn-primary btn-lg" onclick="pmLeaveMatch()"><span>${t("menu_leave_match")}</span>${uiIcon("arrowRight")}</button>
+       <button type="button" class="btn btn-secondary btn-lg" onclick="showTips()">${t("btn_strategy_tips")}</button>`
+    : `<button type="button" class="btn btn-primary btn-lg" onclick="restartGameNow()"><span>${t("btn_start_new_run")}</span>${uiIcon("arrowRight")}</button>
+       <button type="button" class="btn btn-secondary btn-lg" onclick="showTips()">${t("btn_strategy_tips")}</button>`;
   p.innerHTML = `
     <div class="result-wrap">
       <section class="result-card card">
         ${gameIcon("bankrupt", "art-2xl")}
-        <span class="chip chip-danger">${mp ? "Bankrupt" : "Run complete"}</span>
-        <h1 class="stage-title">Fleet bankrupt</h1>
-        <p class="event-text">${mp ? "Treasury fell short of upkeep. Waiting for the remaining captains to finish the match." : "Treasury fell short of upkeep. Your Rank and XP stay with you."}</p>
-        ${game.lossReason ? `<p class="loss-reason">${escapeHtml(game.lossReason)}</p>` : ""}
+        <span class="chip chip-danger">${mp ? t("bankrupt_chip_mp") : t("bankrupt_chip_sp")}</span>
+        <h1 class="stage-title">${t("res_title_bankrupt")}</h1>
+        <p class="event-text">${mp ? t("bankrupt_mp_p") : t("bankrupt_sp_p")}</p>
+        ${lossText ? `<p class="loss-reason">${escapeHtml(lossText)}</p>` : ""}
         <div class="result-stats">
-          <div class="result-stat"><span>Voyages</span><strong>${roundsCleared}/${game.maxRounds}</strong></div>
-          <div class="result-stat"><span>Reputation</span><strong>${game.score}</strong></div>
-          <div class="result-stat"><span>Relics</span><strong>${game.relics.length}</strong></div>
-          ${mp ? "" : `<div class="result-stat"><span>Rank</span><strong>${info.rank}</strong></div>`}
+          <div class="result-stat"><span>${t("stat_voyages")}</span><strong>${roundsCleared}/${game.maxRounds}</strong></div>
+          <div class="result-stat"><span>${t("hud_reputation")}</span><strong>${game.score}</strong></div>
+          <div class="result-stat"><span>${t("stat_relics")}</span><strong>${game.relics.length}</strong></div>
+          ${mp ? "" : `<div class="result-stat"><span>${t("stat_rank")}</span><strong>${info.rank}</strong></div>`}
         </div>
         ${
           mp
             ? ""
             : `<div class="result-rank">
-          <div class="rank-row"><span>Rank ${info.rank} progress</span><span>${info.totalXp} / ${info.nextFloor} XP</span></div>
+          <div class="rank-row"><span>${t("rank_progress", { rank: info.rank })}</span><span>${t("xp_of", { cur: info.totalXp, next: info.nextFloor })}</span></div>
           <div class="progress-track"><div class="progress-fill" style="width:${info.pct}%"></div></div>
         </div>`
         }
@@ -868,32 +1144,32 @@ function renderBankruptcy(p) {
 }
 
 function renderEndgame(p) {
-  let rating = "Novice merchant";
-  if (game.score >= 350) rating = "Sovereign of the Silk Road";
-  else if (game.score >= 220) rating = "Maritime tycoon";
-  else if (game.score >= 120) rating = "Accomplished captain";
+  let rating = t("rating_novice");
+  if (game.score >= 350) rating = t("rating_sovereign");
+  else if (game.score >= 220) rating = t("rating_tycoon");
+  else if (game.score >= 120) rating = t("rating_accomplished");
   const info = getRankInfo();
   p.innerHTML = `
     <div class="result-wrap">
       <section class="result-card card">
         ${gameIcon("first_win", "art-2xl")}
         <span class="chip chip-gilt">${rating}</span>
-        <h1 class="stage-title">Grand voyage complete</h1>
-        <p class="event-text">All ${game.maxRounds} voyages cleared along the Silk Road.</p>
+        <h1 class="stage-title">${t("endgame_title")}</h1>
+        <p class="event-text">${t("endgame_p", { max: game.maxRounds })}</p>
         ${voyageReceipt()}
         <div class="result-stats">
-          <div class="result-stat"><span>Reputation</span><strong>${game.score}</strong></div>
-          <div class="result-stat"><span>Treasury</span><strong>${game.money}g</strong></div>
-          <div class="result-stat"><span>Relics</span><strong>${game.relics.length}</strong></div>
-          <div class="result-stat"><span>Rank</span><strong>${info.rank}</strong></div>
+          <div class="result-stat"><span>${t("hud_reputation")}</span><strong>${game.score}</strong></div>
+          <div class="result-stat"><span>${t("hud_gold")}</span><strong>${tGold(game.money)}</strong></div>
+          <div class="result-stat"><span>${t("stat_relics")}</span><strong>${game.relics.length}</strong></div>
+          <div class="result-stat"><span>${t("stat_rank")}</span><strong>${info.rank}</strong></div>
         </div>
         <div class="result-rank">
-          <div class="rank-row"><span>Rank ${info.rank} progress</span><span>${info.totalXp} / ${info.nextFloor} XP</span></div>
+          <div class="rank-row"><span>${t("rank_progress", { rank: info.rank })}</span><span>${t("xp_of", { cur: info.totalXp, next: info.nextFloor })}</span></div>
           <div class="progress-track"><div class="progress-fill" style="width:${info.pct}%"></div></div>
         </div>
         <div class="result-actions">
-          <button type="button" class="btn btn-primary btn-lg" onclick="restartGameNow()"><span>Sail again</span>${uiIcon("arrowRight")}</button>
-          <button type="button" class="btn btn-secondary btn-lg" onclick="showAchievementsModal()">Trophies</button>
+          <button type="button" class="btn btn-primary btn-lg" onclick="restartGameNow()"><span>${t("endgame_sail_again")}</span>${uiIcon("arrowRight")}</button>
+          <button type="button" class="btn btn-secondary btn-lg" onclick="showAchievementsModal()">${t("hub_trophies")}</button>
         </div>
       </section>
     </div>

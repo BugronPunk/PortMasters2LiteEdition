@@ -6,13 +6,13 @@ const game = {
   selectedCaptainId: "fleet_commander",
   selectedShipTypeId: "merchant_junk",
   inventory: {
-    Hemp: 8,
+    "Hemp Cloth": 8,
     Silk: 5,
-    Tea: 3,
-    "Linen Clothes": 0,
-    "Cotton Clothes": 0,
-    Brocade: 0,
-    Sachet: 0,
+    "Tea Leaves": 3,
+    "Hemp Garb": 0,
+    "Cloth Tunic": 0,
+    "Fine Brocade": 0,
+    "Scented Sachet": 0,
   },
   money: 100,
   score: 0,
@@ -23,6 +23,7 @@ const game = {
   dockDelivery: {},
   lastSettlement: null,
   lossReason: null,
+  lossReasonMeta: null,
   roundRevenue: 0,
   roundCosts: 0,
   weavers: [],
@@ -56,6 +57,9 @@ const game = {
   boonRerollUsed: false,
   currentBoonChoices: [],
   currentEvent: null,
+  eventOutcome: null,
+  _lastEventOutcomeMeta: null,
+  guidedMode: false,
   soundEnabled: true,
   _draftChoices: null,
   _newModule: null,
@@ -65,6 +69,7 @@ const game = {
   activeBoonId: null,
 };
 
+const logEntries = [];
 const logs = [];
 
 function getMetaStats() {
@@ -73,9 +78,7 @@ function getMetaStats() {
       xp: PM.user.xp || 0,
       bestScore: PM.user.best_score || 0,
       runs: PM.user.runs_cleared || 0,
-      unlocked: Array.isArray(PM.user.unlocked)
-        ? [...PM.user.unlocked]
-        : [],
+      unlocked: Array.isArray(PM.user.unlocked) ? [...PM.user.unlocked] : [],
     };
   }
   return { xp: 0, bestScore: 0, runs: 0, unlocked: [] };
@@ -84,16 +87,9 @@ function getMetaStats() {
 function saveMetaStats(data) {
   if (window.PM && PM.user) {
     PM.user.xp = Math.max(PM.user.xp || 0, data.xp || 0);
-    PM.user.best_score = Math.max(
-      PM.user.best_score || 0,
-      data.bestScore || 0,
-    );
-    PM.user.runs_cleared = Math.max(
-      PM.user.runs_cleared || 0,
-      data.runs || 0,
-    );
-    if (Array.isArray(data.unlocked))
-      PM.user.unlocked = [...data.unlocked];
+    PM.user.best_score = Math.max(PM.user.best_score || 0, data.bestScore || 0);
+    PM.user.runs_cleared = Math.max(PM.user.runs_cleared || 0, data.runs || 0);
+    if (Array.isArray(data.unlocked)) PM.user.unlocked = [...data.unlocked];
     if (typeof wsSend === "function" && PM.authed && !isMpActive()) {
       wsSend({
         type: "sync_meta",
@@ -123,9 +119,7 @@ function getRankInfo(xp = null) {
       : RANK_THRESHOLDS[RANK_THRESHOLDS.length - 1] +
         (rank - RANK_THRESHOLDS.length) * 450;
   const nextFloor =
-    rank < RANK_THRESHOLDS.length
-      ? RANK_THRESHOLDS[rank]
-      : curFloor + 450;
+    rank < RANK_THRESHOLDS.length ? RANK_THRESHOLDS[rank] : curFloor + 450;
   const pct = Math.min(
     100,
     Math.max(
@@ -136,7 +130,7 @@ function getRankInfo(xp = null) {
   return { rank, totalXp, curFloor, nextFloor, pct };
 }
 
-function awardXP(amount, reason = "") {
+function awardXP(amount, reason = "", round = null) {
   if (isMpActive()) return;
   const meta = getMetaStats();
   const oldRank = getRankInfo(meta.xp || 0).rank;
@@ -150,18 +144,24 @@ function awardXP(amount, reason = "") {
     const newShips = SHIP_TYPES.filter(
       (s) => s.unlockRank > oldRank && s.unlockRank <= newInfo.rank,
     );
-    let unlockMsg = `Rank ${newInfo.rank} Reached!`;
-    if (newCaps.length || newShips.length) {
-      const names = [
-        ...newCaps.map((c) => c.name),
-        ...newShips.map((s) => s.name),
-      ].join(", ");
-      unlockMsg = `Rank ${newInfo.rank}! Unlocked: ${names}`;
-    }
+    const unlockIds = [
+      ...newCaps.map((c) => c.id),
+      ...newShips.map((s) => s.id),
+    ];
+    const unlockNames = [
+      ...newCaps.map((c) => tCaptain(c).name),
+      ...newShips.map((s) => tShip(s).name),
+    ];
+    const unlockMsg = unlockNames.length
+      ? t("toast_rank_unlock", {
+          rank: newInfo.rank,
+          names: tJoin(unlockNames),
+        })
+      : t("toast_rank_up", { rank: newInfo.rank });
     showToast(unlockMsg, "amber");
-    log(`${unlockMsg}`);
+    log("rank_up", { rank: newInfo.rank, unlockNames: unlockIds });
   } else if (reason) {
-    log(`+${amount} XP (${reason})`);
+    log("xp_gain", { amount, reason, round });
   }
 }
 
@@ -196,9 +196,29 @@ function shuffle(items) {
   }
   return copy;
 }
-function log(msg) {
-  logs.push(msg);
+function log(keyOrMsg, params = null) {
+  const entry =
+    params !== null
+      ? { key: keyOrMsg, params }
+      : typeof keyOrMsg === "string" && typeof tLogEntry === "function"
+        ? { key: keyOrMsg, params: { fallback: keyOrMsg } }
+        : keyOrMsg;
+  logEntries.push(entry);
+  if (logEntries.length > 200) logEntries.shift();
+  const rendered =
+    typeof tLogEntry === "function" ? tLogEntry(entry) : String(keyOrMsg);
+  logs.push(rendered);
   if (logs.length > 200) logs.shift();
+}
+
+function rebuildLogs() {
+  logs.length = 0;
+  for (const e of logEntries) {
+    logs.push(tLogEntry(e));
+  }
+  if (game.lossReasonMeta) {
+    game.lossReason = tLossReason(game.lossReasonMeta);
+  }
 }
 function escapeHtml(s) {
   return String(s)
@@ -218,20 +238,14 @@ function hasBane(id) {
   return game.banes.includes(id);
 }
 function getMaxModuleSlots() {
-  return (
-    game.shipLevel + (game.shipTypeId === "treasure_carrack" ? 1 : 0)
-  );
+  return game.shipLevel + (game.shipTypeId === "treasure_carrack" ? 1 : 0);
 }
 
 function addRelic(id) {
   if (!RELICS[id] || hasRelic(id)) return false;
   game.relics.push(id);
   if (id === "loom_of_suzhou") {
-    for (const list of [
-      game.weavers,
-      game.masterWeavers,
-      game.sachetMakers,
-    ]) {
+    for (const list of [game.weavers, game.masterWeavers, game.sachetMakers]) {
       for (const w of list || []) {
         if (!w.isSkilled && (w.producedCount || 0) >= 1) {
           w.isSkilled = true;
@@ -264,7 +278,7 @@ function cleanseBane(id) {
   if (!bane || !hasBane(id)) return;
   if (game.money < BANE_CLEANSE_COST) {
     showToast(
-      `Need ${BANE_CLEANSE_COST} Gold to cleanse a Maritime Bane.`,
+      t("toast_cleanse_need", { gold: tGoldWord(BANE_CLEANSE_COST) }),
       "rose",
     );
     return;
@@ -272,10 +286,8 @@ function cleanseBane(id) {
   game.money -= BANE_CLEANSE_COST;
   game.roundCosts += BANE_CLEANSE_COST;
   game.banes = game.banes.filter((b) => b !== id);
-  log(
-    `Cleansed ${bane.name} at the Shipyard for ${BANE_CLEANSE_COST} Gold.`,
-  );
-  showToast(`Cleansed ${bane.name}!`, "emerald", id);
+  log("cleanse_bane", { baneId: id, cost: BANE_CLEANSE_COST });
+  showToast(t("toast_cleansed", { name: tBane(id).name }), "emerald", id);
   triggerJuice();
   render();
 }
@@ -287,7 +299,12 @@ function unlockAchievement(id) {
     meta.unlocked.push(id);
     saveMetaStats(meta);
     const a = ACHIEVEMENTS.find((x) => x.id === id);
-    if (a) showToast(`Trophy unlocked: ${a.name}`, "amber", a.id);
+    if (a)
+      showToast(
+        t("toast_trophy", { name: tAchievement(a).name }),
+        "amber",
+        a.id,
+      );
   }
 }
 
@@ -296,9 +313,7 @@ function checkAchievements() {
   if (game.relics.length >= 3) unlockAchievement("relic_3");
   if (game.shipLevel >= 3) unlockAchievement("full_rig");
   const totalWorkers =
-    game.weavers.length +
-    game.masterWeavers.length +
-    game.sachetMakers.length;
+    game.weavers.length + game.masterWeavers.length + game.sachetMakers.length;
   if (totalWorkers >= 3) unlockAchievement("artisan_guild");
 }
 

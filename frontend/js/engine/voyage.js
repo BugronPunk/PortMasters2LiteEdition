@@ -25,13 +25,13 @@ function applyLoadoutToRun(cap, ship) {
   game.money = cap.startGold;
   game.shipLevel = cap.startShip;
   game.inventory = {
-    Hemp: 0,
+    "Hemp Cloth": 0,
     Silk: 0,
-    Tea: 0,
-    "Linen Clothes": 0,
-    "Cotton Clothes": 0,
-    Brocade: 0,
-    Sachet: 0,
+    "Tea Leaves": 0,
+    "Hemp Garb": 0,
+    "Cloth Tunic": 0,
+    "Fine Brocade": 0,
+    "Scented Sachet": 0,
     ...cap.startInv,
   };
   if (cap.startRelic) addRelic(cap.startRelic);
@@ -43,19 +43,21 @@ function applyLoadoutToRun(cap, ship) {
 function launchSelectedRun() {
   const cap = CAPTAINS.find((c) => c.id === game.selectedCaptainId);
   const ship = SHIP_TYPES.find((s) => s.id === game.selectedShipTypeId);
-  if (!cap || !isCaptainUnlocked(cap) || !ship || !isShipUnlocked(ship))
-    return;
+  if (!cap || !isCaptainUnlocked(cap) || !ship || !isShipUnlocked(ship)) return;
   applyLoadoutToRun(cap, ship);
-  log(`${cap.name} embarked aboard a ${ship.name}.`);
+  game.guidedMode =
+    typeof shouldStartGuided === "function" ? shouldStartGuided() : false;
+  log("embark", { capId: cap.id, shipId: ship.id });
   startSeaLaneChoice();
 }
 
 function pickLaneChoices(round = game.currentRound) {
   if (round === 1) {
     const calm = SEA_LANES.find((l) => l.id === "tradewind");
-    const others = shuffle(
-      SEA_LANES.filter((l) => l.id !== "tradewind"),
-    ).slice(0, 2);
+    const others = shuffle(SEA_LANES.filter((l) => l.id !== "tradewind")).slice(
+      0,
+      2,
+    );
     return shuffle([calm, ...others]);
   }
   return shuffle(SEA_LANES).slice(0, 3);
@@ -68,7 +70,7 @@ function startSeaLaneChoice() {
   game._laneChoices = pickLaneChoices();
   game.surgePort = choice(PORTS);
   game.surgeItem = choice([...RESOURCES, ...PRODUCTS]);
-  log(`Voyage ${game.currentRound}: Choose a sea lane.`);
+  log("choose_lane", { round: game.currentRound });
   render();
 }
 
@@ -76,7 +78,7 @@ function selectSeaLane(laneId) {
   const lane = SEA_LANES.find((l) => l.id === laneId);
   if (!lane) return;
   game.selectedLane = lane;
-  log(`Charted ${lane.name} for Voyage ${game.currentRound}.`);
+  log("charted_lane", { laneId: lane.id, round: game.currentRound });
   if (isMpActive()) {
     pmSubmitReady("sea_lane");
     return;
@@ -94,27 +96,21 @@ function rollBoonChoices() {
   };
   const weightFuncs = {
     silk_wind: () =>
-      (gs.inventory.Silk || 0) > 2 || gs.master_weavers.length > 0
-        ? 2.5
-        : 0.8,
+      (gs.inventory.Silk || 0) > 2 || gs.master_weavers.length > 0 ? 2.5 : 0.8,
     favorable_tides: () => 1.5,
     merchant_charm: () => (gs.money > 40 ? 2.0 : 0.6),
     artisan_inspiration: () =>
-      gs.weavers.length +
-        gs.master_weavers.length +
-        gs.sachet_makers.length >
-      0
+      gs.weavers.length + gs.master_weavers.length + gs.sachet_makers.length > 0
         ? 3.0
         : 0.0,
     emergency_loan: () => (gs.money < 35 ? 4.0 : 0.3),
     tax_shelter: () => 1.5,
     hemp_monopoly: () =>
-      (gs.inventory.Hemp || 0) < 5 || gs.weavers.length > 0 ? 2.0 : 1.0,
+      (gs.inventory["Hemp Cloth"] || 0) < 5 || gs.weavers.length > 0
+        ? 2.0
+        : 1.0,
     master_apprentice: () =>
-      gs.weavers.length +
-        gs.master_weavers.length +
-        gs.sachet_makers.length >
-      0
+      gs.weavers.length + gs.master_weavers.length + gs.sachet_makers.length > 0
         ? 2.2
         : 0.5,
     golden_manifest: () => 1.6,
@@ -140,25 +136,21 @@ function startBoonDrafting() {
   game.phase = 5;
   game.boonRerollUsed = false;
   game.currentBoonChoices = rollBoonChoices();
-  log(`Compass aligned for Voyage ${game.currentRound}.`);
+  log("compass_aligned", { round: game.currentRound });
   render();
 }
 
 function rerollBoons() {
   const isFree = hasRelic("lucky_dice") && !game.boonRerollUsed;
   if (!isFree && game.money < 5) {
-    showToast("Need 5 Gold to reroll boon choices.", "rose");
+    showToast(t("toast_boon_need_gold"), "rose");
     return;
   }
   if (!isFree) game.money -= 5;
   game.boonRerollUsed = true;
   game.currentBoonChoices = rollBoonChoices();
   _draftSelection.boon = game.currentBoonChoices[0]?.id || null;
-  log(
-    isFree
-      ? "Ivory Dice granted a free boon reroll."
-      : "Rerolled boon choices for 5 Gold.",
-  );
+  log(isFree ? "boon_reroll_free" : "boon_reroll_paid", {});
   render();
 }
 
@@ -167,10 +159,10 @@ function selectBoonById(id) {
   if (!boon) return;
   game.modifierFlags = { ...boon.modifiers };
   game.activeBoonId = boon.id;
-  log(`Boon Locked: ${boon.name}`);
+  log("boon_locked", { boonId: boon.id });
   if (boon.modifiers.instant_gold) {
     game.money += boon.modifiers.instant_gold;
-    log(`Guild Credit granted ${boon.modifiers.instant_gold} Gold.`);
+    log("guild_credit", { gold: boon.modifiers.instant_gold });
     checkAchievements();
   }
   if (isMpActive()) {
@@ -189,12 +181,10 @@ function startPhase1() {
   game.phase2DemandTags = allItems.slice(0, tagCount);
   game.revealedIntel = [];
   if (game.captainId === "harbor_oracle" && revealFreeIntel()) {
-    log("Harbor Oracle uncovered a free broker rumor.");
+    log("oracle_rumor", {});
   }
   rollMarketCards(true);
-  log(
-    `Voyage ${game.currentRound} · Port market (${game.surgePort} surges)`,
-  );
+  log("market_open", { round: game.currentRound, port: game.surgePort });
   render();
 }
 
@@ -229,15 +219,14 @@ function toggleLockMarketCard(cardId) {
   if (!card || game.purchasedCards.has(cardId)) return;
   if (game.lockedCard && game.lockedCard.uid === card.uid) {
     game.lockedCard = null;
-    showToast("Offer released.", "teal");
+    showToast(t("toast_offer_released"), "teal");
   } else {
-    const replacing =
-      !!game.lockedCard && game.lockedCard.uid !== card.uid;
+    const replacing = !!game.lockedCard && game.lockedCard.uid !== card.uid;
     game.lockedCard = { ...card };
     showToast(
-      replacing
-        ? `Switched kept offer to ${card.port}.`
-        : `Kept ${card.port} offer for next voyage.`,
+      t(replacing ? "toast_offer_switched" : "toast_offer_kept", {
+        port: tPort(card.port),
+      }),
       "amber",
     );
   }
@@ -248,18 +237,14 @@ function refreshMarket() {
   const free = hasRelic("lucky_dice") && !game.marketRerollUsed;
   const cost = free ? 0 : 6;
   if (!free && game.money < cost) {
-    showToast(`Need ${cost} Gold to refresh market offers.`, "rose");
+    showToast(t("toast_market_need_gold", { gold: tGoldWord(cost) }), "rose");
     return;
   }
   game.money -= cost;
   game.marketRerollUsed = true;
   game.purchasedCards.clear();
   rollMarketCards(false);
-  log(
-    free
-      ? "Ivory Dice refreshed the market."
-      : "Refreshed port offers for 6 Gold.",
-  );
+  log(free ? "market_reroll_free" : "market_reroll_paid", {});
   render();
 }
 
@@ -267,7 +252,7 @@ function purchaseCard(card) {
   if (!card || game.purchasedCards.has(card.id)) return;
   const cost = getCardFinalCost(card);
   if (game.money < cost) {
-    showToast(`Insufficient funds! Need ${cost} Gold.`, "rose");
+    showToast(t("toast_buy_need_gold", { gold: tGoldWord(cost) }), "rose");
     return;
   }
   game.money -= cost;
@@ -279,7 +264,7 @@ function purchaseCard(card) {
   window._lastStamp = { kind: "offer", id: card.id, at: Date.now() };
   if (game.lockedCard && game.lockedCard.uid === card.uid)
     game.lockedCard = null;
-  log(`Bought cargo at ${card.port} for ${cost}g.`);
+  log("bought_cargo", { port: card.port, cost });
   checkAchievements();
   triggerJuice();
   render();
@@ -295,13 +280,13 @@ function revealFreeIntel() {
     : genProductOrder(item);
   order.demandPort = port;
   game.revealedIntel.push({ item, port, order });
-  log(`Rumor: ${port} seeks ${item}.`);
+  log("rumor_found", { port, item });
   return true;
 }
 
 function purchaseIntel() {
   if (!game.phase2DemandTags.length) {
-    showToast("No more rumors this voyage.", "amber");
+    showToast(t("toast_no_more_rumors"), "amber");
     return;
   }
   const cost = getEffectiveIntelCost();
@@ -309,7 +294,9 @@ function purchaseIntel() {
   const willReveal = Math.min(maxCount, game.phase2DemandTags.length);
   if (game.money < cost) {
     showToast(
-      `Need ${cost} Gold for ${willReveal === 1 ? "a rumor" : "rumors"}.`,
+      t(willReveal === 1 ? "toast_rumor_need_one" : "toast_rumor_need_many", {
+        gold: tGoldWord(cost),
+      }),
       "rose",
     );
     return;
@@ -324,14 +311,12 @@ function purchaseIntel() {
       : genProductOrder(item);
     order.demandPort = port;
     game.revealedIntel.push({ item, port, order });
-    log(`Rumor: ${port} seeks ${item}.`);
+    log("rumor_found", { port, item });
     count++;
   }
   if (count > 0) {
     game.money -= cost;
-    log(
-      `Bought ${count === 1 ? "1 rumor" : `${count} rumors`} for ${cost} Gold.`,
-    );
+    log("bought_rumors", { count, cost });
   }
   render();
 }
@@ -345,7 +330,7 @@ function hireWorker(type) {
   if (!WAGES[type]) return;
   const due = getWorkerWage(type);
   if (game.money < due) {
-    showToast("Keep enough Gold to cover upcoming wages.", "rose");
+    showToast(t("toast_wage_warn"), "rose");
     return;
   }
   const list =
@@ -355,13 +340,7 @@ function hireWorker(type) {
         ? game.masterWeavers
         : game.sachetMakers;
   list.push({ task: null, producedCount: 0, isSkilled: false });
-  const label =
-    type === "weaver"
-      ? "weaver"
-      : type === "master"
-        ? "master artisan"
-        : "sachet maker";
-  log(`Hired a new ${label}.`);
+  log("hired_artisan", { type });
   checkAchievements();
   triggerJuice();
   render();
@@ -378,13 +357,13 @@ function fireWorker(type, idx) {
   const wage = getWorkerWage(type);
   if (idx < 0 || idx >= list.length) return;
   if (game.money < wage) {
-    showToast(`Need ${wage} Gold for severance.`, "rose");
+    showToast(t("toast_sev_need", { gold: tGoldWord(wage) }), "rose");
     return;
   }
   game.money -= wage;
   game.roundCosts += wage;
   list.splice(idx, 1);
-  log(`Released artisan with ${wage}g severance.`);
+  log("fired_artisan", { wage });
   checkAchievements();
   render();
 }
@@ -400,14 +379,17 @@ function assignTask(type, task) {
   const recipe = RECIPES[task];
   if (!recipe) return;
   if (!list.length) {
-    showToast("Hire an artisan of this class first.", "amber");
+    showToast(t("toast_hire_first"), "amber");
     return;
   }
   for (const worker of list) {
     if (worker.task === null) {
       for (const [m, a] of Object.entries(recipe.materials)) {
         if ((game.inventory[m] || 0) < a) {
-          showToast(`Short on ${m} to craft ${task}.`, "rose");
+          showToast(
+            t("toast_short_mat", { good: tGood(m), product: tGood(task) }),
+            "rose",
+          );
           return;
         }
       }
@@ -415,12 +397,12 @@ function assignTask(type, task) {
         game.inventory[m] -= a;
       }
       worker.task = task;
-      log(`Assigned ${task} to artisan.`);
+      log("assigned_task", { task });
       render();
       return;
     }
   }
-  showToast("All artisans of this class are busy.", "amber");
+  showToast(t("toast_all_busy"), "amber");
 }
 
 function startPhase2WithEventCheck() {
@@ -429,8 +411,9 @@ function startPhase2WithEventCheck() {
     : 0.5;
   if (Math.random() < chance) {
     game.currentEvent = choice(EVENTS);
+    game.eventOutcome = null;
     game.phase = "event";
-    log(`Encounter: ${game.currentEvent.title}`);
+    log("encounter_start", { eventId: game.currentEvent.id });
     render();
   } else {
     startPhase2();
@@ -438,14 +421,102 @@ function startPhase2WithEventCheck() {
 }
 
 function resolveEventChoice(idx) {
-  if (!game.currentEvent) return;
+  if (!game.currentEvent || game.eventOutcome) return;
   const ch = game.currentEvent.choices[idx];
   if (!ch || (ch.condition && !ch.condition())) return;
+  const prevMoney = game.money;
+  const prevScore = game.score;
+  const prevInv = { ...game.inventory };
+  const prevWeavers = game.weavers.length;
+  const prevIntel = game.revealedIntel.length;
+  const prevRelics = [...game.relics];
+  const prevBanes = [...game.banes];
+  game._lastEventOutcomeMeta = null;
   const outcome = ch.action();
-  log(`${outcome}`);
-  showToast(outcome, "teal");
+  const outcomeMeta = game._lastEventOutcomeMeta || { text: outcome };
+  const deltas = [];
+  const dMoney = game.money - prevMoney;
+  if (dMoney !== 0) {
+    deltas.push({
+      kind: "gold",
+      tone: dMoney > 0 ? "gain" : "cost",
+      amount: dMoney,
+    });
+  }
+  const dScore = game.score - prevScore;
+  if (dScore !== 0) {
+    deltas.push({
+      kind: "rep",
+      tone: dScore > 0 ? "gain" : "cost",
+      amount: dScore,
+    });
+  }
+  for (const good of [...RESOURCES, ...PRODUCTS]) {
+    const dg = (game.inventory[good] || 0) - (prevInv[good] || 0);
+    if (dg !== 0) {
+      deltas.push({
+        kind: "good",
+        tone: dg > 0 ? "gain" : "cost",
+        amount: dg,
+        good,
+        icon: good,
+      });
+    }
+  }
+  if (game.weavers.length > prevWeavers) {
+    deltas.push({
+      kind: "weaver",
+      tone: "gain",
+      icon: "crew_weaver",
+    });
+  }
+  if (game.revealedIntel.length > prevIntel) {
+    deltas.push({
+      kind: "intel",
+      tone: "gain",
+    });
+  }
+  for (const rId of game.relics) {
+    if (!prevRelics.includes(rId) && RELICS[rId]) {
+      deltas.push({
+        kind: "relic",
+        tone: "gain",
+        relicId: rId,
+        icon: rId,
+      });
+    }
+  }
+  for (const bId of game.banes) {
+    if (!prevBanes.includes(bId) && BANES[bId]) {
+      deltas.push({
+        kind: "bane",
+        tone: "risk",
+        baneId: bId,
+        icon: bId,
+      });
+    }
+  }
+  if (!deltas.length) {
+    deltas.push({ kind: "none", tone: "safe" });
+  }
+  game.eventOutcome = {
+    eventId: game.currentEvent.id,
+    choiceIdx: idx,
+    title: game.currentEvent.title,
+    choiceLabel: ch.label,
+    outcome,
+    outcomeMeta,
+    deltas,
+  };
+  log("event_outcome", outcomeMeta);
   checkAchievements();
+  triggerJuice();
+  render();
+}
+
+function finishEventOutcome() {
   game.currentEvent = null;
+  game.eventOutcome = null;
   startPhase2();
 }
 
@@ -453,7 +524,7 @@ function startPhase2() {
   game.phase = 2;
   game.orderCount = 0;
   game.completedOrders.clear();
-  log(`Voyage ${game.currentRound} · Port orders`);
+  log("orders_open", { round: game.currentRound });
   const orders = game.revealedIntel
     .filter((r) => r.order)
     .map((r) => ({ ...r.order, isIntel: true }));
@@ -472,10 +543,7 @@ function startPhase2() {
       o.resources.some((r) => r.type === game.surgeItem);
     let finalReward = o.reward;
     if (isSurge) finalReward = Math.floor(finalReward * 1.25);
-    if (
-      game.selectedLane &&
-      game.selectedLane.modifiers.lane_reward_mult
-    ) {
+    if (game.selectedLane && game.selectedLane.modifiers.lane_reward_mult) {
       finalReward = Math.floor(
         finalReward * game.selectedLane.modifiers.lane_reward_mult,
       );
@@ -501,17 +569,16 @@ function startPhase2() {
 
 function getOrderPreview(o) {
   const hasSilk = o.resources.some((r) =>
-    ["Silk", "Brocade", "Sachet", "Cotton Clothes"].includes(r.type),
+    ["Silk", "Fine Brocade", "Scented Sachet", "Cloth Tunic"].includes(r.type),
   );
   const hasTea = o.resources.some((r) =>
-    ["Tea", "Sachet"].includes(r.type),
+    ["Tea Leaves", "Scented Sachet"].includes(r.type),
   );
   const transport = calcTransportCost(o.totalItems, hasSilk);
   let reward = o.reward;
   if (hasRelic("shadow_ledger") && !o._shadowApplied)
     reward = Math.floor(reward * 1.1);
-  if (hasModule("silk_monopoly") && hasSilk)
-    reward = Math.floor(reward * 1.2);
+  if (hasModule("silk_monopoly") && hasSilk) reward = Math.floor(reward * 1.2);
   if (hasRelic("porcelain_teapot") && hasTea)
     reward = Math.floor(reward * 1.25);
   let totalVat = 0;
@@ -522,31 +589,69 @@ function getOrderPreview(o) {
   }
   const netProfit =
     reward - totalVat - transport + (hasRelic("jade_abacus") ? 4 : 0);
-  return { transport, reward, totalVat, netProfit, hasSilk, hasTea };
+  const repPreview = getOrderRepPreview(o, reward - totalVat, transport);
+  return {
+    transport,
+    reward,
+    totalVat,
+    netProfit,
+    repGain: repPreview.totalRep,
+    grantsRelic: repPreview.grantsRelic,
+    hasSilk,
+    hasTea,
+  };
+}
+
+function calcOrderRepBase(rewardAfterVat, transport) {
+  let repGain = Math.max(5, Math.floor(rewardAfterVat - transport));
+  if (game.selectedLane && game.selectedLane.modifiers.lane_rep_mult) {
+    repGain = Math.floor(repGain * game.selectedLane.modifiers.lane_rep_mult);
+  }
+  if (game.captainId === "imperial_envoy") repGain = Math.floor(repGain * 1.1);
+  if (game.shipTypeId === "dragon_warship")
+    repGain = Math.floor(repGain * 1.15);
+  if (hasRelic("brass_sextant")) repGain = Math.floor(repGain * 1.15);
+  if (game.modifierFlags.order_rep_bonus)
+    repGain += game.modifierFlags.order_rep_bonus;
+  return repGain;
+}
+
+function getOrderRepPreview(order, rewardAfterVat, transport) {
+  let repGain = calcOrderRepBase(rewardAfterVat, transport);
+  let grantsRelic = false;
+  let relicFallbackRep = 0;
+  if (order.isElite) {
+    repGain += 25;
+    const hasUnowned = Object.keys(RELICS).some((id) => !hasRelic(id));
+    if (hasUnowned) grantsRelic = true;
+    else relicFallbackRep = 35;
+  }
+  return { totalRep: repGain + relicFallbackRep, grantsRelic };
 }
 
 function completeOrder(order) {
   if (!order || game.completedOrders.has(order.id)) return;
   for (const r of order.resources) {
     if ((game.inventory[r.type] || 0) < r.required) {
-      showToast(`Inventory short on ${r.type}.`, "rose");
+      showToast(t("toast_inv_short", { good: tGood(r.type) }), "rose");
       return;
     }
   }
   const prev = getOrderPreview(order);
   if (game.money + (prev.reward - prev.totalVat) < prev.transport) {
-    const shortfall = prev.transport - (prev.reward - prev.totalVat) - game.money;
-    showToast(`Need ${shortfall} Gold more to cover freight on this order.`, "rose");
+    const shortfall =
+      prev.transport - (prev.reward - prev.totalVat) - game.money;
+    showToast(t("toast_freight_short", { gold: tGoldWord(shortfall) }), "rose");
     return;
   }
-  let transport = prev.transport;
+  const transport = prev.transport;
   let reward = prev.reward;
   let totalVat = prev.totalVat;
 
   for (const r of order.resources) game.inventory[r.type] -= r.required;
 
   if (totalVat > 0 && hasRelic("shadow_ledger") && Math.random() < 0.25) {
-    log("Shadow Ledger waived VAT.");
+    log("shadow_waived_vat", {});
     totalVat = 0;
   }
   reward -= totalVat;
@@ -555,54 +660,43 @@ function completeOrder(order) {
   game.roundRevenue += reward;
   game.roundCosts += transport;
 
-  if (
-    hasModule("salvage_crane") &&
-    transport > 0 &&
-    Math.random() < 0.3
-  ) {
-    game.money += transport;
-    game.roundCosts -= transport;
-    log(`Salvage Crane refunded ${transport}g freight.`);
-    transport = 0;
+  let shippingRefund = 0;
+  if (hasModule("salvage_crane") && transport > 0 && Math.random() < 0.3) {
+    shippingRefund = transport;
+    game.money += shippingRefund;
+    game.roundCosts -= shippingRefund;
+    log("crane_refund", { amount: shippingRefund });
   }
   const jadeBonus = hasRelic("jade_abacus") ? 4 : 0;
   if (jadeBonus > 0) {
     game.money += jadeBonus;
-    log("Jade Abacus granted 4g.");
+    log("jade_abacus_gold", {});
   }
   let auditPenalty = 0;
   if (hasModule("tax_evasion") && Math.random() < 0.15) {
     auditPenalty = Math.max(0, Math.min(game.money, 20));
     if (auditPenalty > 0) {
       game.money -= auditPenalty;
-      log(`Tax Audit! Lost ${auditPenalty}g.`);
+      log("audit_seized", { amount: auditPenalty });
     } else {
-      log("Tax Audit! The treasury held no gold to seize.");
+      log("audit_empty", {});
     }
   }
 
-  let repGain = Math.max(5, Math.floor(reward - transport));
-  if (game.selectedLane && game.selectedLane.modifiers.lane_rep_mult) {
-    repGain = Math.floor(
-      repGain * game.selectedLane.modifiers.lane_rep_mult,
-    );
-  }
-  if (game.captainId === "imperial_envoy")
-    repGain = Math.floor(repGain * 1.1);
-  if (game.shipTypeId === "dragon_warship")
-    repGain = Math.floor(repGain * 1.15);
-  if (hasRelic("brass_sextant")) repGain = Math.floor(repGain * 1.15);
-  if (game.modifierFlags.order_rep_bonus)
-    repGain += game.modifierFlags.order_rep_bonus;
+  let repGain = calcOrderRepBase(reward, transport);
   let relicFallbackRep = 0;
   if (order.isElite) {
     repGain += 25;
     const rel = grantRandomRelic();
     if (rel) {
-      showToast(`Elite Relic: ${rel.name}!`, "amber", rel.id);
+      showToast(
+        t("toast_elite_relic", { name: tRelic(rel).name }),
+        "amber",
+        rel.id,
+      );
     } else {
       relicFallbackRep = 35;
-      showToast("All Relics owned: +35 Reputation!", "amber");
+      showToast(t("toast_all_relics_rep"), "amber");
     }
   }
 
@@ -610,15 +704,16 @@ function completeOrder(order) {
   game.completedOrders.add(order.id);
   window._lastStamp = { kind: "order", id: order.id, at: Date.now() };
   game.orderCount++;
-  awardXP(
-    order.isElite ? 35 : 15,
-    order.isElite ? "Elite Order" : "Order",
-  );
+  awardXP(order.isElite ? 35 : 15, order.isElite ? "Elite Order" : "Order");
   const totalRep = repGain + relicFallbackRep;
-  const netGold = reward - transport + jadeBonus - auditPenalty;
-  log(
-    `Filled order at ${order.demandPort}: ${formatSignedGold(netGold)}, +${totalRep} Rep${relicFallbackRep ? " (35 bonus, all Relics owned)" : ""}.`,
-  );
+  const netGold =
+    reward - transport + shippingRefund + jadeBonus - auditPenalty;
+  log("order_filled", {
+    port: order.demandPort,
+    netGold,
+    totalRep,
+    fallback: relicFallbackRep > 0,
+  });
   checkAchievements();
   triggerJuice();
   render();

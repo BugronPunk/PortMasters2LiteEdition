@@ -26,6 +26,14 @@ CAPTAIN_UNLOCK_RANKS = {
     "imperial_envoy": 5,
     "grand_navigator": 7,
 }
+CAPTAIN_START_LOADOUTS = {
+    "fleet_commander": (110, 1, 1),
+    "silk_guildmaster": (85, 0, 1),
+    "shadow_corsair": (135, 0, 1),
+    "harbor_oracle": (95, 0, 1),
+    "imperial_envoy": (105, 0, 1),
+    "grand_navigator": (120, 1, 2),
+}
 SHIP_UNLOCK_RANKS = {
     "merchant_junk": 1,
     "swift_clipper": 2,

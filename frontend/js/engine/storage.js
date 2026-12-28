@@ -13,14 +13,155 @@ function serializeState() {
   return data;
 }
 
+const LEGACY_GOOD_KEYS = {
+  Hemp: "Hemp Cloth",
+  Tea: "Tea Leaves",
+  "Linen Clothes": "Hemp Garb",
+  "Cotton Clothes": "Cloth Tunic",
+  Brocade: "Fine Brocade",
+  Sachet: "Scented Sachet",
+};
+const LEGACY_PORT_KEYS = {
+  "Quanzhou Port": "Quanzhou",
+  "Guangzhou Port": "Guangzhou",
+  "Ningbo Port": "Ningbo",
+  "Yangzhou Port": "Yangzhou",
+  "Hangzhou Port": "Hangzhou",
+};
+
+function migrateGoodKey(key) {
+  return typeof key === "string" && LEGACY_GOOD_KEYS[key]
+    ? LEGACY_GOOD_KEYS[key]
+    : key;
+}
+
+function migratePortKey(port) {
+  return typeof port === "string" && LEGACY_PORT_KEYS[port]
+    ? LEGACY_PORT_KEYS[port]
+    : port;
+}
+
+function migrateResourceList(list) {
+  return Array.isArray(list)
+    ? list.map((r) =>
+        r && typeof r === "object" ? { ...r, type: migrateGoodKey(r.type) } : r,
+      )
+    : list;
+}
+
+function migrateOrderCard(order) {
+  if (!order || typeof order !== "object") return order;
+  return {
+    ...order,
+    demandPort: migratePortKey(order.demandPort),
+    resources: migrateResourceList(order.resources),
+  };
+}
+
+function migrateGoodMap(map) {
+  if (!map || typeof map !== "object") return map;
+  const out = {};
+  for (const key of Object.keys(map)) {
+    const target = migrateGoodKey(key);
+    out[target] = (Number(out[target]) || 0) + (Number(map[key]) || 0);
+  }
+  return out;
+}
+
+function migrateEventMeta(meta) {
+  if (!meta || typeof meta !== "object" || !meta.params) return meta;
+  const params = { ...meta.params };
+  if (typeof params.good === "string")
+    params.good = migrateGoodKey(params.good);
+  return { ...meta, params };
+}
+
+function migrateLegacyStateKeys(data) {
+  if (data.inventory) data.inventory = migrateGoodMap(data.inventory);
+  if (data.dockDelivery) data.dockDelivery = migrateGoodMap(data.dockDelivery);
+  for (const key of ["weavers", "masterWeavers", "sachetMakers"]) {
+    if (!Array.isArray(data[key])) continue;
+    data[key] = data[key].map((w) =>
+      w && typeof w === "object" && typeof w.task === "string"
+        ? { ...w, task: migrateGoodKey(w.task) }
+        : w,
+    );
+  }
+  if (Array.isArray(data.phase2DemandTags)) {
+    data.phase2DemandTags = data.phase2DemandTags.map(migrateGoodKey);
+  }
+  if (Array.isArray(data.revealedIntel)) {
+    data.revealedIntel = data.revealedIntel.map((r) =>
+      r && typeof r === "object"
+        ? {
+            ...r,
+            item: migrateGoodKey(r.item),
+            port: migratePortKey(r.port),
+            order: migrateOrderCard(r.order),
+          }
+        : r,
+    );
+  }
+  if (Array.isArray(data.resourceCards)) {
+    data.resourceCards = data.resourceCards.map((c) =>
+      c && typeof c === "object"
+        ? {
+            ...c,
+            port: migratePortKey(c.port),
+            resources: migrateResourceList(c.resources),
+          }
+        : c,
+    );
+  }
+  if (data.lockedCard && typeof data.lockedCard === "object") {
+    data.lockedCard = {
+      ...data.lockedCard,
+      port: migratePortKey(data.lockedCard.port),
+      resources: migrateResourceList(data.lockedCard.resources),
+    };
+  }
+  if (Array.isArray(data.customerCards)) {
+    data.customerCards = data.customerCards.map(migrateOrderCard);
+  }
+  if (typeof data.surgePort === "string") {
+    data.surgePort = migratePortKey(data.surgePort);
+  }
+  if (typeof data.surgeItem === "string") {
+    data.surgeItem = migrateGoodKey(data.surgeItem);
+  }
+  if (data._lastEventOutcomeMeta) {
+    data._lastEventOutcomeMeta = migrateEventMeta(data._lastEventOutcomeMeta);
+  }
+  const outcome = data.eventOutcome;
+  if (outcome && typeof outcome === "object") {
+    data.eventOutcome = {
+      ...outcome,
+      outcomeMeta: migrateEventMeta(outcome.outcomeMeta),
+      deltas: Array.isArray(outcome.deltas)
+        ? outcome.deltas.map((d) =>
+            d && typeof d === "object" && d.kind === "good"
+              ? {
+                  ...d,
+                  good: migrateGoodKey(d.good),
+                  icon: migrateGoodKey(d.icon),
+                }
+              : d,
+          )
+        : outcome.deltas,
+    };
+  }
+}
+
 function applyState(d) {
   if (!d || typeof d !== "object" || d.phase === 0 || !d.captainId)
     return false;
-  const priorLogs = logs.slice();
+  const priorEntries = logEntries.slice();
   resetGameState();
-  logs.length = 0;
-  logs.push(...priorLogs);
+  logEntries.length = 0;
+  logEntries.push(...priorEntries);
+  rebuildLogs();
   const data = { ...d };
+  migrateLegacyStateKeys(data);
   const laneId =
     data.selectedLaneId !== undefined
       ? data.selectedLaneId
@@ -52,7 +193,10 @@ function applyState(d) {
   );
   game.selectedLane = SEA_LANES.find((l) => l.id === laneId) || null;
   game.currentEvent = EVENTS.find((e) => e.id === eventId) || null;
-  if (game.phase === "event" && !game.currentEvent) game.phase = 2;
+  if (game.phase !== "event") game.eventOutcome = null;
+  if (game.phase === "event" && !game.currentEvent && !game.eventOutcome)
+    game.phase = 2;
+  game.guidedMode = !!data.guidedMode && !isMpActive();
   game.modifierFlags =
     data.modifierFlags && typeof data.modifierFlags === "object"
       ? data.modifierFlags
@@ -61,20 +205,18 @@ function applyState(d) {
     Array.isArray(data._laneChoices) ? data._laneChoices : []
   )
     .map((l) => SEA_LANES.find((x) => x.id === (l && l.id ? l.id : l)))
-    .filter(
-      (l, i, arr) => l && arr.findIndex((x) => x && x.id === l.id) === i,
-    );
+    .filter((l, i, arr) => l && arr.findIndex((x) => x && x.id === l.id) === i);
   if (!game._laneChoices.length) {
     game._laneChoices = pickLaneChoices(game.currentRound);
   }
   const invDefaults = {
-    Hemp: 0,
+    "Hemp Cloth": 0,
     Silk: 0,
-    Tea: 0,
-    "Linen Clothes": 0,
-    "Cotton Clothes": 0,
-    Brocade: 0,
-    Sachet: 0,
+    "Tea Leaves": 0,
+    "Hemp Garb": 0,
+    "Cloth Tunic": 0,
+    "Fine Brocade": 0,
+    "Scented Sachet": 0,
   };
   game.inventory = { ...invDefaults };
   if (data.inventory && typeof data.inventory === "object") {
@@ -97,8 +239,7 @@ function applyState(d) {
         Number(worker.producedCount ?? worker.crafts ?? 0) || 0;
       return {
         task:
-          typeof worker.task === "string" &&
-          allowedTasks.includes(worker.task)
+          typeof worker.task === "string" && allowedTasks.includes(worker.task)
             ? worker.task
             : null,
         producedCount,
@@ -132,9 +273,7 @@ function applyState(d) {
   ];
   game.banes = [
     ...new Set(
-      (Array.isArray(data.banes) ? data.banes : []).filter(
-        (id) => BANES[id],
-      ),
+      (Array.isArray(data.banes) ? data.banes : []).filter((id) => BANES[id]),
     ),
   ];
   game.resourceCards = (
@@ -190,8 +329,7 @@ function applyState(d) {
     ? data._draftChoices
         .map(canonicalModule)
         .filter(
-          (m, i, arr) =>
-            m && arr.findIndex((x) => x && x.id === m.id) === i,
+          (m, i, arr) => m && arr.findIndex((x) => x && x.id === m.id) === i,
         )
     : null;
   game._newModule = canonicalModule(data._newModule);
@@ -209,11 +347,11 @@ function applyState(d) {
 
 function saveGame() {
   if (isMpActive()) {
-    showToast("Multiplayer progress syncs automatically.", "teal");
+    showToast(t("toast_mp_auto_sync"), "teal");
     return false;
   }
   if (game.phase === 0 || !game.captainId) {
-    showToast("Start a voyage first, then save it here.", "amber");
+    showToast(t("toast_save_need_run"), "amber");
     return false;
   }
   if (
@@ -221,19 +359,16 @@ function saveGame() {
     game.phase === "endgame" ||
     game.phase === "bankruptcy"
   ) {
-    showToast(
-      "This run has ended. Start a new run to save again.",
-      "amber",
-    );
+    showToast(t("toast_save_ended"), "amber");
     return false;
   }
   try {
     localStorage.setItem(getSaveKey(), JSON.stringify(serializeState()));
-    log("Voyage saved locally.");
-    showToast("Voyage progress saved.", "emerald");
+    log("saved_local", {});
+    showToast(t("toast_saved"), "emerald");
     return true;
   } catch {
-    showToast("Could not save progress.", "rose");
+    showToast(t("toast_save_fail"), "rose");
     return false;
   }
 }
@@ -249,8 +384,8 @@ function loadGame() {
       return false;
     }
     if (!applyState(d)) return false;
-    log("Resumed saved voyage.");
-    showToast("Resumed saved voyage!", "teal");
+    log("resumed_local", {});
+    showToast(t("toast_resumed"), "teal");
     render();
     return true;
   } catch {
@@ -263,7 +398,10 @@ let _audioCtx = null;
 function toggleSound() {
   game.soundEnabled = !game.soundEnabled;
   if (typeof renderSoundIcon === "function") renderSoundIcon();
-  showToast(game.soundEnabled ? "Sound enabled" : "Sound muted", "teal");
+  showToast(
+    t(game.soundEnabled ? "toast_sound_on" : "toast_sound_off"),
+    "teal",
+  );
 }
 
 function triggerJuice() {
@@ -286,10 +424,7 @@ function playSound() {
       _audioCtx.currentTime + 0.09,
     );
     gain.gain.setValueAtTime(0.16, _audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(
-      0.005,
-      _audioCtx.currentTime + 0.25,
-    );
+    gain.gain.exponentialRampToValueAtTime(0.005, _audioCtx.currentTime + 0.25);
     osc.start();
     osc.stop(_audioCtx.currentTime + 0.25);
   } catch {}

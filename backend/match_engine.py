@@ -8,7 +8,12 @@ import secrets
 import time
 from typing import Any
 
-from .config import MAX_ROUNDS, PHASE_ORDER, RECONNECT_GRACE_SECONDS
+from .config import (
+    CAPTAIN_START_LOADOUTS,
+    MAX_ROUNDS,
+    PHASE_ORDER,
+    RECONNECT_GRACE_SECONDS,
+)
 from .models import ClientSession, Match, MatchPlayer, Room
 from .security import safe_int, safe_str
 
@@ -86,11 +91,17 @@ class MatchMixin:
             m = room.members[uid]
             self.user_room.pop(uid, None)
             self.user_match[uid] = mid
+            start_gold, start_lv, start_relics = CAPTAIN_START_LOADOUTS.get(
+                m.captain_id, (110, 1, 1)
+            )
             match.players[uid] = MatchPlayer(
                 user_id=uid,
                 username=m.username,
                 captain_id=m.captain_id,
                 ship_id=m.ship_id,
+                gold=start_gold,
+                ship_level=start_lv,
+                relics_count=start_relics,
                 connected=(uid in self.clients),
             )
             match.order.append(uid)

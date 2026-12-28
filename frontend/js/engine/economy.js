@@ -13,22 +13,22 @@ function getEffectiveIntelCost() {
   return game.intelCost;
 }
 
-function calcTransportCost(totalItems, hasSilk = false) {
-  let base = totalItems * 2;
+function getBaseShippingDiscount() {
   let discount = game.shipLevel * 5;
   if (game.shipTypeId === "swift_clipper") discount += 3;
   if (game.modifierFlags.transport_flat_discount)
     discount += game.modifierFlags.transport_flat_discount;
+  return discount;
+}
+
+function calcTransportCost(totalItems, hasSilk = false) {
+  const base = totalItems * 2;
+  const discount = getBaseShippingDiscount();
   let cost = Math.max(4, base - discount);
   if (hasModule("bulk_hauler")) cost = Math.max(0, cost - totalItems);
   if (hasModule("overdrive_engine")) cost = Math.max(0, cost - 5);
-  if (
-    game.selectedLane &&
-    game.selectedLane.modifiers.lane_freight_mult
-  ) {
-    cost = Math.floor(
-      cost * game.selectedLane.modifiers.lane_freight_mult,
-    );
+  if (game.selectedLane && game.selectedLane.modifiers.lane_freight_mult) {
+    cost = Math.floor(cost * game.selectedLane.modifiers.lane_freight_mult);
   }
   if (hasSilk && game.modifierFlags.transport_silk_discount) {
     cost = Math.floor(cost * game.modifierFlags.transport_silk_discount);
@@ -43,8 +43,7 @@ function calcVAT(product, sellingPrice) {
   let matCost = 0;
   for (const [m, a] of Object.entries(recipe.materials)) {
     matCost +=
-      ((COMMODITIES[m].basePrice[0] + COMMODITIES[m].basePrice[1]) / 2) *
-      a;
+      ((COMMODITIES[m].basePrice[0] + COMMODITIES[m].basePrice[1]) / 2) * a;
   }
   const workerCost = WAGES[recipe.worker_type];
   const taxable = sellingPrice - matCost - workerCost;
@@ -72,18 +71,14 @@ function getCardFinalCost(card) {
     cost = Math.floor(cost * (1 - game.modifierFlags.purchase_discount));
   if (game.modifierFlags.hemp_price_reduction) {
     for (const r of card.resources) {
-      if (r.type === "Hemp")
+      if (r.type === "Hemp Cloth")
         cost -= r.quantity * game.modifierFlags.hemp_price_reduction;
     }
   }
   cost = Math.max(0, cost);
   if (hasModule("smugglers_hold")) cost = Math.floor(cost * 0.85);
-  if (
-    game.selectedLane &&
-    game.selectedLane.modifiers.lane_purchase_fee
-  ) {
-    cost =
-      Math.max(0, cost) + game.selectedLane.modifiers.lane_purchase_fee;
+  if (game.selectedLane && game.selectedLane.modifiers.lane_purchase_fee) {
+    cost = Math.max(0, cost) + game.selectedLane.modifiers.lane_purchase_fee;
   }
   return Math.max(0, cost);
 }
@@ -214,8 +209,7 @@ function genProductPurchaseCard() {
   const recipe = RECIPES[product];
   let matCost = 0;
   for (const [m, a] of Object.entries(recipe.materials)) {
-    const avg =
-      (COMMODITIES[m].basePrice[0] + COMMODITIES[m].basePrice[1]) / 2;
+    const avg = (COMMODITIES[m].basePrice[0] + COMMODITIES[m].basePrice[1]) / 2;
     matCost += avg * a;
   }
   const markup = 1.35 + Math.random() * 0.4;

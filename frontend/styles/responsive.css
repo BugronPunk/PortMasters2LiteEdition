@@ -1,19 +1,113 @@
+@media (max-width: 1240px) {
+  .stepper-label .stepper-hint {
+    display: none;
+  }
+}
+
+@media (max-height: 780px) and (min-height: 501px) {
+  .draft-card {
+    padding: 11px 14px 10px;
+    gap: 6px;
+  }
+  .draft-art-plate .art-xl {
+    width: 68px;
+    height: 68px;
+  }
+  .draft-title {
+    font-size: var(--t-lg);
+  }
+  .draft-desc {
+    font-size: var(--t-sm);
+    line-height: 1.46;
+  }
+  .effect-item {
+    padding: 5px 4px;
+  }
+  .draft-state-bar {
+    padding-top: 5px;
+  }
+  .slot-card,
+  .desk-slot {
+    padding: 8px 11px;
+    gap: 5px;
+  }
+  .manifest-badge .art-lg {
+    width: 46px;
+    height: 46px;
+  }
+  .manifest-name,
+  .port-name {
+    font-size: var(--t-md);
+  }
+  .manifest-single {
+    gap: 8px;
+  }
+  .order-meta-line {
+    gap: 7px;
+  }
+  .guild-col {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .guild-head {
+    padding-bottom: 6px;
+  }
+  .guild-tasks {
+    gap: 4px;
+  }
+  .task-btn {
+    padding: 5px 8px;
+  }
+  .guild-roster {
+    min-height: 26px;
+  }
+  .worker-row {
+    padding: 4px 2px;
+  }
+}
+
 @media (max-width: 1119px) {
-  body.is-run .workspace { grid-template-columns: minmax(0, 1fr); }
-  body.is-run .captain-rail { display: none; }
-  body.is-run .ship-toggle-btn { display: inline-flex; }
-  body.is-run .dock-crest { display: inline-flex; }
-  .stepper-label small { display: none; }
-  .hub-identity-copy { max-width: 205px; }
-  .solo-rect { grid-template-columns: minmax(0, 1.42fr) minmax(264px, 0.58fr); }
+  body.is-run .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.is-run .captain-rail {
+    display: none;
+  }
+  body.is-run .ship-toggle-btn {
+    display: inline-flex;
+  }
+  body.is-run .dock-crest {
+    display: inline-flex;
+  }
+  .stepper-label small {
+    display: none;
+  }
+  .hub-identity-copy {
+    max-width: 205px;
+  }
+  .solo-rect {
+    grid-template-columns: minmax(0, 1.42fr) minmax(264px, 0.58fr);
+  }
 }
 
 @media (max-width: 960px) {
-  .brand-sub, .voyage-track { display: none; }
-  .berth-deck { gap: 8px; }
-  .berth-col { padding: 10px 8px; }
-  .hub-bar { grid-template-columns: auto auto; justify-content: space-between; }
-  .hub-identity { display: none; }
+  .brand-sub,
+  .voyage-track {
+    display: none;
+  }
+  .berth-deck {
+    gap: 8px;
+  }
+  .berth-col {
+    padding: 10px 8px;
+  }
+  .hub-bar {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+  .hub-identity {
+    display: none;
+  }
 }
 
 @media (max-height: 500px) and (orientation: landscape) {
@@ -23,104 +117,398 @@
     --gutter: 5px;
     --pad-outer: 4px;
   }
-  #app.game-frame { padding: 4px 8px; }
-  body.is-run .workspace { grid-template-columns: minmax(0, 1fr); }
-  body.is-run .captain-rail { display: none; }
-  body.is-run .ship-toggle-btn { display: inline-flex; height: 26px; padding: 0 7px; }
-  body.is-run .dock-crest { display: inline-flex; }
-  .topbar { padding: 0 9px; gap: 7px; border-radius: var(--r-md); }
-  .brand-seal { width: 22px; height: 22px; }
-  .brand-name { font-size: var(--t-md); }
-  .brand-sub, .course-pips, .folio-route, .stage-emblem, .stage-overline, .stage-sub { display: none; }
-  .voyage-track { height: 24px; padding: 0 8px; }
-  .hud-pill { height: 24px; padding: 0 8px; gap: 7px; }
-  .icon-action, .save-ghost-btn { height: 26px; }
-  .icon-action { width: 26px; }
-  #phase-panel.stage-folio, body.in-port #phase-panel.stage-folio {
+  #app.game-frame {
+    padding: 4px 8px;
+  }
+  body.is-run .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.is-run .captain-rail {
+    display: none;
+  }
+  body.is-run .ship-toggle-btn {
+    display: inline-flex;
+    height: 26px;
+    padding: 0 7px;
+  }
+  body.is-run .dock-crest {
+    display: inline-flex;
+  }
+  .topbar {
+    padding: 0 9px;
+    gap: 7px;
+    border-radius: var(--r-md);
+  }
+  .brand-seal {
+    width: 22px;
+    height: 22px;
+  }
+  .brand-name {
+    font-size: var(--t-md);
+  }
+  .lang-toggle-btn {
+    height: 28px;
+    padding: 0 7px;
+    font-size: var(--t-xs);
+  }
+  .brand-sub,
+  .course-pips,
+  .folio-route,
+  .stage-emblem,
+  .stage-overline,
+  .stage-sub {
+    display: none;
+  }
+  .coach-strip {
+    padding: 3px 8px;
+    gap: 6px;
+  }
+  .coach-badge {
+    padding: 1px 6px;
+    font-size: 9px;
+  }
+  .coach-text {
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .coach-link {
+    height: 18px;
+    padding: 0 6px;
+    font-size: 9px;
+  }
+  .voyage-track {
+    height: 24px;
+    padding: 0 8px;
+  }
+  .hud-pill {
+    height: 24px;
+    padding: 0 8px;
+    gap: 7px;
+  }
+  .icon-action,
+  .save-ghost-btn,
+  .lang-toggle-btn {
+    height: 26px;
+  }
+  .lang-toggle-btn {
+    padding: 0 7px;
+    font-size: var(--t-xs);
+  }
+  .icon-action {
+    width: 26px;
+  }
+  #phase-panel.stage-folio,
+  body.in-port #phase-panel.stage-folio {
     padding: 6px 10px;
     gap: 5px;
     border-radius: var(--r-md);
-    background-size: 11px 11px, 11px 11px, 11px 11px, 11px 11px, 160px 160px, 100% 100%;
   }
-  .stage-head { padding-bottom: 3px; }
-  .stage-title { font-size: var(--t-md); }
-  .tip-btn { height: 22px; padding: 0 7px; font-size: 10px; }
-  .board-3x2 { gap: 5px; }
-  .slot-card, .desk-slot { padding: 5px 8px; gap: 3px; overflow: hidden; }
-  .slot-head, .desk-slot-head { padding-bottom: 2px; }
-  .port-seal, .port-seal svg { width: 12px; height: 12px; }
-  .port-name, .desk-slot-head h3 { font-size: 12px; }
-  .slot-head .chip, .desk-slot-head .chip, .keep-btn { height: 16px; font-size: 9px; padding: 0 5px; }
-  .manifest-body { gap: 2px; }
-  .manifest-single { gap: 7px; }
-  .manifest-badge .art-lg { width: 28px; height: 28px; }
-  .manifest-name { font-size: 12px; }
-  .qty-pill { font-size: 10px; padding: 1px 5px; }
-  .manifest-sub, .fill-track, .demand-match, .order-meta-line, .price-forecast, .slot-foot-bar .text-link, .desk-note, .desk-rumors { display: none; }
-  .line-row { padding: 1.5px 2px; font-size: 10px; }
-  .line-row .art-sm { width: 15px; height: 15px; }
-  .line-right { font-size: 9px; }
-  .slot-foot-bar { padding-top: 3px; gap: 4px; }
-  .slot-total { font-size: 13px; }
-  .desk-row { padding: 2px 0; font-size: 10px; }
-  .desk-kpi { padding: 2px 0; }
-  .desk-kpi span { font-size: 9px; }
-  .desk-kpi strong { font-size: 11px; }
-  .desk-actions { padding-top: 3px; gap: 4px; }
-  .btn-sm { height: 22px; padding: 0 7px; font-size: 10px; }
-  .btn-lg { height: 29px; padding: 0 12px; font-size: var(--t-sm); }
-  .draft-card { padding: 7px 10px; gap: 4px; }
-  .draft-art-plate { padding: 3px; }
-  .draft-art-plate .art-xl { width: 46px; height: 46px; }
-  .draft-title { font-size: var(--t-md); }
-  .draft-desc { font-size: var(--t-xs); }
-  .effect-item { padding: 3px 2px; font-size: 10.5px; }
-  .draft-state-bar { padding-top: 4px; font-size: 9px; }
-  .guild-col { padding: 7px 10px; gap: 4px; }
-  .guild-head .art-lg { width: 30px; height: 30px; }
-  .event-story { padding: 10px 14px; gap: 5px; }
-  .event-art-frame .art-xl { width: 48px; height: 48px; }
-  .event-title { font-size: var(--t-lg); }
-  .event-text { font-size: var(--t-xs); line-height: 1.35; }
-  .event-opt { padding: 7px 11px; }
-  .event-opt-label { font-size: var(--t-base); }
-  .event-opt-detail { font-size: var(--t-xs); }
-  .auth-wrap { padding: 8px; }
-  .auth-shell { height: calc(100dvh - 16px); }
-  .auth-scenic, .auth-form-pane { padding: 14px 18px; }
-  .auth-scenic h1 { font-size: 25px; }
-  .hub-bar { padding: 4px 10px; }
-  .roster-box { padding: 6px 9px; gap: 4px; }
-  .roster-head { padding-bottom: 3px; }
-  .roster-head h2 { font-size: var(--t-base); }
-  .pick-card { padding: 4px 7px; gap: 6px; }
-  .pick-card .art-lg, .pick-card .art-md { width: 28px; height: 28px; }
-  .pick-name { font-size: var(--t-xs); }
-  .manifest-folio { padding: 8px 10px; gap: 5px; overflow: hidden; }
-  .folio-top { gap: 5px; }
-  .folio-head { padding-bottom: 5px; }
-  .folio-head h2 { font-size: 15px; }
-  .folio-entry { padding-bottom: 5px; gap: 0; }
-  .folio-entry .art-lg { width: 30px; height: 30px; }
-  .folio-entry-copy strong { font-size: 13px; }
-  .folio-entry-copy span { font-size: 10px; }
-  .folio-entry p, .folio-meta { display: none; }
-  .folio-foot { padding-top: 5px; gap: 4px; }
-  .ship-hero { padding: 8px 11px; }
-  .ship-hero-medallion .art-xl { width: 42px; height: 42px; }
-  .yard-action-card { padding: 9px 11px; gap: 4px; }
-  .yard-action-card h3 { font-size: var(--t-md); }
-  .yard-action-card p { font-size: var(--t-xs); }
-  .dock-left-plate, .dock-right-ledger { padding: 9px 12px; gap: 5px; }
-  .account-lines > div { padding: 4px 4px; font-size: var(--t-sm); }
-  .action-dock { padding: 0 9px; border-radius: var(--r-md); }
-  .dock-crest-copy span { display: none; }
-  .dock-crest .art-sm { width: 22px; height: 22px; }
-  .cap-medallion.med-lg { --med-size: 40px; }
+  .stage-head {
+    padding-bottom: 3px;
+  }
+  .stage-title {
+    font-size: var(--t-md);
+  }
+  .tip-btn {
+    height: 22px;
+    padding: 0 7px;
+    font-size: 10px;
+  }
+  .board-3x2 {
+    gap: 5px;
+  }
+  .slot-card,
+  .desk-slot {
+    padding: 5px 8px;
+    gap: 3px;
+    overflow: hidden;
+  }
+  .slot-head,
+  .desk-slot-head {
+    padding-bottom: 2px;
+  }
+  .port-seal,
+  .port-seal svg {
+    width: 12px;
+    height: 12px;
+  }
+  .port-name,
+  .desk-slot-head h3 {
+    font-size: 12px;
+  }
+  .slot-head .chip,
+  .desk-slot-head .chip,
+  .keep-btn {
+    height: 16px;
+    font-size: 9px;
+    padding: 0 5px;
+  }
+  .manifest-body {
+    gap: 2px;
+  }
+  .manifest-single {
+    gap: 7px;
+  }
+  .manifest-badge .art-lg {
+    width: 28px;
+    height: 28px;
+  }
+  .manifest-name {
+    font-size: 12px;
+  }
+  .qty-pill {
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+  .manifest-sub,
+  .fill-track,
+  .demand-match,
+  .order-meta-line,
+  .price-forecast,
+  .slot-foot-bar .text-link,
+  .desk-note,
+  .desk-rumors,
+  .order-rep-pill,
+  .event-opt-detail {
+    display: none;
+  }
+  .line-row {
+    padding: 1.5px 2px;
+    font-size: 10px;
+  }
+  .line-row .art-sm {
+    width: 15px;
+    height: 15px;
+  }
+  .line-right {
+    font-size: 9px;
+  }
+  .slot-foot-bar {
+    padding-top: 3px;
+    gap: 4px;
+  }
+  .slot-total {
+    font-size: 13px;
+  }
+  .desk-row {
+    padding: 2px 0;
+    font-size: 10px;
+  }
+  .desk-kpi {
+    padding: 2px 0;
+  }
+  .desk-kpi span {
+    font-size: 9px;
+  }
+  .desk-kpi strong {
+    font-size: 11px;
+  }
+  .desk-actions {
+    padding-top: 3px;
+    gap: 4px;
+  }
+  .btn-sm {
+    height: 22px;
+    padding: 0 7px;
+    font-size: 10px;
+  }
+  .btn-lg {
+    height: 29px;
+    padding: 0 12px;
+    font-size: var(--t-sm);
+  }
+  .draft-card {
+    padding: 7px 10px;
+    gap: 4px;
+  }
+  .draft-art-plate {
+    padding: 3px;
+  }
+  .draft-art-plate .art-xl {
+    width: 46px;
+    height: 46px;
+  }
+  .draft-title {
+    font-size: var(--t-md);
+  }
+  .draft-desc {
+    font-size: var(--t-xs);
+  }
+  .effect-item {
+    padding: 3px 2px;
+    font-size: 10.5px;
+  }
+  .draft-state-bar {
+    padding-top: 4px;
+    font-size: 9px;
+  }
+  .guild-col {
+    padding: 7px 10px;
+    gap: 4px;
+  }
+  .guild-head .art-lg {
+    width: 30px;
+    height: 30px;
+  }
+  .event-story {
+    padding: 10px 14px;
+    gap: 5px;
+  }
+  .event-art-frame .art-xl {
+    width: 48px;
+    height: 48px;
+  }
+  .event-title {
+    font-size: var(--t-lg);
+  }
+  .event-text {
+    font-size: var(--t-xs);
+    line-height: 1.35;
+  }
+  .event-opt {
+    padding: 7px 11px;
+  }
+  .event-opt-label {
+    font-size: var(--t-base);
+  }
+  .event-opt-detail {
+    font-size: var(--t-xs);
+  }
+  .auth-wrap {
+    padding: 8px;
+  }
+  .auth-shell {
+    height: calc(100dvh - 16px);
+  }
+  .auth-scenic,
+  .auth-form-pane {
+    padding: 14px 18px;
+  }
+  .auth-scenic h1 {
+    font-size: 25px;
+  }
+  .hub-bar {
+    padding: 4px 10px;
+  }
+  .roster-box {
+    padding: 6px 9px;
+    gap: 4px;
+  }
+  .roster-head {
+    padding-bottom: 3px;
+  }
+  .roster-head h2 {
+    font-size: var(--t-base);
+  }
+  .pick-card {
+    padding: 4px 7px;
+    gap: 6px;
+  }
+  .pick-card .art-lg,
+  .pick-card .art-md {
+    width: 28px;
+    height: 28px;
+  }
+  .pick-name {
+    font-size: var(--t-xs);
+  }
+  .manifest-folio {
+    padding: 8px 10px;
+    gap: 5px;
+    overflow: hidden;
+  }
+  .folio-top {
+    gap: 5px;
+  }
+  .folio-head {
+    padding-bottom: 5px;
+  }
+  .folio-head h2 {
+    font-size: 15px;
+  }
+  .folio-entry {
+    padding-bottom: 5px;
+    gap: 0;
+  }
+  .folio-entry .art-lg {
+    width: 30px;
+    height: 30px;
+  }
+  .folio-entry-copy strong {
+    font-size: 13px;
+  }
+  .folio-entry-copy span {
+    font-size: 10px;
+  }
+  .folio-entry p,
+  .folio-meta,
+  .guide-toggle-left small {
+    display: none;
+  }
+  .guide-toggle-row {
+    padding: 4px 7px;
+  }
+  .folio-foot {
+    padding-top: 5px;
+    gap: 4px;
+  }
+  .ship-hero {
+    padding: 8px 11px;
+  }
+  .ship-hero-medallion .art-xl {
+    width: 42px;
+    height: 42px;
+  }
+  .yard-action-card {
+    padding: 9px 11px;
+    gap: 4px;
+  }
+  .yard-action-card h3 {
+    font-size: var(--t-md);
+  }
+  .yard-action-card p {
+    font-size: var(--t-xs);
+  }
+  .dock-left-plate,
+  .dock-right-ledger {
+    padding: 9px 12px;
+    gap: 5px;
+  }
+  .account-lines > div {
+    padding: 4px 4px;
+    font-size: var(--t-sm);
+  }
+  .action-dock {
+    padding: 0 9px;
+    border-radius: var(--r-md);
+  }
+  .dock-crest-copy span {
+    display: none;
+  }
+  .dock-crest .art-sm {
+    width: 22px;
+    height: 22px;
+  }
+  .mp-pip {
+    height: 22px;
+    padding: 0 6px;
+    font-size: 10px;
+    gap: 4px;
+  }
+  .cap-medallion.med-lg {
+    --med-size: 40px;
+  }
 }
 
 @media (max-width: 680px) and (orientation: portrait) {
-  html, body { overflow-y: auto; height: auto; min-height: 100%; }
+  html,
+  body {
+    overflow-y: auto;
+    height: auto;
+    min-height: 100%;
+  }
   #app.game-frame {
     height: auto;
     min-height: 100dvh;
@@ -128,47 +516,175 @@
     overflow: visible;
     grid-template-rows: var(--topbar-h) 1fr;
   }
-  .topbar { position: sticky; top: 8px; padding: 0 10px; gap: 6px; }
-  .brand-sub, .voyage-track, #save-btn-label { display: none; }
-  .brand-name { font-size: var(--t-md); }
-  .hud-pill { padding: 0 8px; gap: 6px; height: 28px; }
-  .hud-k { display: none; }
-  .hud-v { font-size: var(--t-xs); }
-  .workspace { height: auto; overflow: visible; }
-  body.is-run .workspace { grid-template-columns: minmax(0, 1fr); }
-  body.is-run .captain-rail { display: none; }
-  body.is-run .ship-toggle-btn { display: inline-flex; }
-  .stage-col { height: auto; overflow: visible; }
-  #phase-panel.stage-folio, body.in-port #phase-panel.stage-folio {
+  .topbar {
+    position: sticky;
+    top: 8px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .brand-sub,
+  .voyage-track,
+  #save-btn-label {
+    display: none;
+  }
+  .brand-name {
+    font-size: var(--t-md);
+  }
+  .lang-toggle-btn {
+    height: 28px;
+    padding: 0 7px;
+    font-size: var(--t-xs);
+  }
+  .hud-pill {
+    padding: 0 8px;
+    gap: 6px;
+    height: 28px;
+  }
+  .hud-k {
+    display: none;
+  }
+  .hud-v {
+    font-size: var(--t-xs);
+  }
+  .workspace {
+    height: auto;
+    overflow: visible;
+  }
+  body.is-run .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.is-run .captain-rail {
+    display: none;
+  }
+  body.is-run .ship-toggle-btn {
+    display: inline-flex;
+  }
+  .stage-col {
+    height: auto;
+    overflow: visible;
+  }
+  #phase-panel.stage-folio,
+  body.in-port #phase-panel.stage-folio {
     height: auto;
     overflow: visible;
     padding: 12px 12px 14px;
   }
-  .folio-route { overflow-x: auto; }
-  .stage-body { flex: 0 0 auto; overflow: visible; height: auto; }
-  .auth-shell { grid-template-columns: 1fr; height: auto; }
-  .auth-scenic { padding: 24px 20px; gap: 18px; border-right: 0; border-bottom: 1px solid var(--rule-bronze); }
-  .auth-form-pane { padding: 22px 20px; }
-  .hub-bar { grid-template-columns: 1fr; gap: 8px; justify-items: stretch; }
-  .hub-identity { display: flex; }
-  .hub-bar .seg-tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
-  .hub-bar-actions { justify-content: space-between; }
-  .solo-rect, .solo-roster-col, .mp-grid, .draft-grid, .board-3x2, .workshop-3x1, .event-rect, .dock-rect, .shipyard-rect, .yard-left, .yard-right, .event-choices {
+  .folio-route {
+    overflow-x: auto;
+  }
+  .stage-body {
+    flex: 0 0 auto;
+    overflow: visible;
+    height: auto;
+  }
+  .auth-shell {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .auth-scenic {
+    padding: 24px 20px;
+    gap: 18px;
+    border-right: 0;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .auth-chart-svg {
+    opacity: 0.5;
+  }
+  .auth-form-pane {
+    padding: 22px 20px;
+  }
+  .hub-bar {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    justify-items: stretch;
+  }
+  .hub-identity {
+    display: flex;
+  }
+  .hub-bar .seg-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .hub-bar-actions {
+    justify-content: space-between;
+  }
+  .solo-rect,
+  .solo-roster-col,
+  .mp-grid,
+  .draft-grid,
+  .board-3x2,
+  .workshop-3x1,
+  .event-rect,
+  .dock-rect,
+  .shipyard-rect,
+  .yard-left,
+  .yard-right,
+  .event-choices {
     grid-template-columns: 1fr;
     grid-template-rows: none;
     height: auto;
     flex: 0 0 auto;
   }
-  .slot-card, .desk-slot, .draft-card, .guild-col, .event-story, .event-opt, .dock-left-plate, .dock-right-ledger, .yard-installed, .yard-action-card, .manifest-folio, .mp-pane, .roster-box {
+  .slot-card,
+  .desk-slot,
+  .draft-card,
+  .guild-col,
+  .event-story,
+  .event-opt,
+  .dock-left-plate,
+  .dock-right-ledger,
+  .yard-installed,
+  .yard-action-card,
+  .manifest-folio,
+  .mp-pane,
+  .roster-box {
     height: auto;
     min-height: auto;
     overflow: visible;
   }
-  .pick-grid-3, .pick-grid-2 { grid-template-columns: 1fr 1fr; grid-template-rows: none; height: auto; }
-  .berth-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; }
-  .history-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .history-kpi-tile { flex-direction: column; padding: 8px 10px; }
-  .fleet-grid, .trophy-grid { grid-template-columns: 1fr; }
+  .pick-grid-3,
+  .pick-grid-2 {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+    height: auto;
+  }
+  .berth-deck {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+  }
+  .history-kpi {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .history-kpi-tile {
+    flex-direction: column;
+    padding: 8px 10px;
+  }
+  .fleet-grid,
+  .trophy-grid,
+  .codex-goal-bar,
+  .codex-flow-grid,
+  .codex-recipe-grid,
+  .codex-legend-grid,
+  .codex-item-grid,
+  .codex-glossary-grid {
+    grid-template-columns: 1fr;
+  }
+  .codex-tabs {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .mp-live-row {
+    grid-template-columns: minmax(24px, auto) auto minmax(0, 1fr);
+  }
+  .mp-live-nums {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding-left: 34px;
+  }
+  .coach-strip {
+    flex-wrap: wrap;
+  }
   .action-dock {
     position: fixed;
     left: 8px;
@@ -178,15 +694,32 @@
     min-height: 52px;
     padding: 8px 12px;
   }
-  .dock-crest { display: none !important; }
-  .action-hint { white-space: normal; font-size: var(--t-xs); }
-  #invite-banner-root { left: 10px; right: 10px; bottom: 68px; }
-  .invite-toast { width: 100%; }
+  .dock-crest {
+    display: none !important;
+  }
+  .action-hint {
+    white-space: normal;
+    font-size: var(--t-xs);
+  }
+  #invite-banner-root {
+    left: 10px;
+    right: 10px;
+    bottom: 68px;
+  }
+  .invite-toast {
+    width: 100%;
+  }
 }
 
-@media (max-width: 460px) { .brand-name { display: none; } }
+@media (max-width: 460px) {
+  .brand-name {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
