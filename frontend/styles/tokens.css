@@ -1,20 +1,5 @@
 :root {
-  font-size: 100%;
-}
-@media (min-width: 1024px) {
-  :root {
-    font-size: clamp(92%, min(56% + 0.52vw, 54% + 1.12vh), 102%);
-  }
-}
-@media (min-width: 1520px) and (min-height: 860px) {
-  :root {
-    font-size: clamp(100%, min(34% + 0.62vw, 34% + 1.18vh), 120%);
-  }
-}
-@media (max-width: 1023px) and (orientation: landscape) {
-  :root {
-    font-size: clamp(82%, 52% + 1.4vh, 96%);
-  }
+  font-size: clamp(12.2px, min(10.9px + 0.4vw, 7.1px + 1.24dvh), 18px);
 }
 
 :root {
@@ -83,19 +68,19 @@
   --cinnabar-light: #b84236;
   --cinnabar-wash: #fcece7;
 
-  --t-2xs: max(11px, 0.68rem);
-  --t-xs: max(12px, 0.74rem);
-  --t-sm: max(13px, 0.8rem);
-  --t-base: max(14px, 0.86rem);
-  --t-md: max(15px, 0.92rem);
-  --t-lg: max(17px, 1.05rem);
-  --t-xl: max(20px, 1.24rem);
-  --t-2xl: max(24px, 1.5rem);
+  --t-2xs: max(9.5px, 0.6875rem);
+  --t-xs: max(10.5px, 0.75rem);
+  --t-sm: max(11px, 0.8125rem);
+  --t-base: max(11.5px, 0.875rem);
+  --t-md: max(12px, 0.9375rem);
+  --t-lg: max(13.5px, 1.0625rem);
+  --t-xl: max(15.5px, 1.25rem);
+  --t-2xl: max(18px, 1.5rem);
 
-  --r-sm: 9px;
-  --r-md: 13px;
-  --r-lg: 18px;
-  --r-xl: 22px;
+  --r-sm: clamp(6px, 0.5625rem, 11px);
+  --r-md: clamp(9px, 0.8125rem, 15px);
+  --r-lg: clamp(12px, 1.125rem, 21px);
+  --r-xl: clamp(14px, 1.375rem, 24px);
   --r-pill: 999px;
 
   --sh-paper:
@@ -111,10 +96,10 @@
     0 0 0 1px rgba(18, 58, 62, 0.06), 0 34px 76px -36px rgba(16, 52, 58, 0.38),
     0 8px 22px -10px rgba(16, 52, 58, 0.14);
 
-  --topbar-h: 52px;
-  --dock-h: 52px;
-  --gutter: 10px;
-  --pad-outer: 12px;
+  --topbar-h: clamp(36px, 3.25rem, 58px);
+  --dock-h: clamp(38px, 3.25rem, 58px);
+  --gutter: clamp(5px, 0.625rem, 12px);
+  --pad-outer: clamp(5px, 0.75rem, 16px);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -283,33 +268,33 @@ dd {
   display: block;
 }
 .art-xs {
-  width: 22px;
-  height: 22px;
+  width: clamp(17px, 1.375rem, 25px);
+  height: clamp(17px, 1.375rem, 25px);
   border-radius: 6px;
 }
 .art-sm {
-  width: 30px;
-  height: 30px;
+  width: clamp(22px, 1.875rem, 34px);
+  height: clamp(22px, 1.875rem, 34px);
   border-radius: 7px;
 }
 .art-md {
-  width: 44px;
-  height: 44px;
+  width: clamp(32px, 2.75rem, 50px);
+  height: clamp(32px, 2.75rem, 50px);
   border-radius: 9px;
 }
 .art-lg {
-  width: 54px;
-  height: 54px;
+  width: clamp(36px, 3.375rem, 60px);
+  height: clamp(36px, 3.375rem, 60px);
   border-radius: 10px;
 }
 .art-xl {
-  width: 84px;
-  height: 84px;
+  width: clamp(48px, 5.25rem, 94px);
+  height: clamp(48px, 5.25rem, 94px);
   border-radius: 12px;
 }
 .art-2xl {
-  width: 94px;
-  height: 94px;
+  width: clamp(56px, 5.875rem, 106px);
+  height: clamp(56px, 5.875rem, 106px);
   border-radius: 14px;
 }
 
@@ -337,7 +322,7 @@ button svg:not(.brand-seal),
 }
 
 .cap-medallion {
-  --med-size: 42px;
+  --med-size: clamp(32px, 2.625rem, 48px);
   --med-rim: #d9a94e;
   --med-rim-hi: #f5d992;
   position: relative;
@@ -360,14 +345,14 @@ button svg:not(.brand-seal),
     inset 0 1px 0 rgba(255, 252, 240, 0.7);
 }
 .cap-medallion.med-sm {
-  --med-size: 34px;
+  --med-size: clamp(26px, 2.125rem, 38px);
   padding: 2px;
 }
 .cap-medallion.med-md {
-  --med-size: 44px;
+  --med-size: clamp(34px, 2.75rem, 50px);
 }
 .cap-medallion.med-lg {
-  --med-size: 64px;
+  --med-size: clamp(42px, 4rem, 72px);
   padding: 3px;
 }
 .cap-medallion[data-tier="jade"] {

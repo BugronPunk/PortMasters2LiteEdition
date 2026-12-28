@@ -27,6 +27,7 @@ const PM = {
   chatChannelKey: null,
   chatOpen: false,
   chatUnread: 0,
+  _pendingUiRestore: null,
   _syncTimer: null,
   _reconnectTimer: null,
 };
@@ -91,6 +92,7 @@ function clearAuthSessionState() {
   PM.chatChannelKey = null;
   PM.chatOpen = false;
   PM.chatUnread = 0;
+  PM._pendingUiRestore = null;
   if (typeof closeChatDrawer === "function") closeChatDrawer(false);
   if (typeof updateChatChrome === "function") updateChatChrome();
   try {
@@ -202,6 +204,14 @@ function handleServerMsg(msg) {
       try {
         localStorage.setItem("pm_session_token", msg.token);
       } catch {}
+      const savedUi =
+        !wasAuthed && typeof loadUiState === "function" ? loadUiState() : null;
+      if (savedUi && typeof applyUiPrefsFromSaved === "function") {
+        applyUiPrefsFromSaved(savedUi);
+      }
+      if (!wasAuthed && savedUi) {
+        PM._pendingUiRestore = { ...savedUi };
+      }
       if (msg.has_active_match) {
         break;
       }
@@ -219,9 +229,17 @@ function handleServerMsg(msg) {
         } else {
           resetGameState();
           game.phase = 0;
+          if (savedUi && typeof applyUiPrefsFromSaved === "function") {
+            applyUiPrefsFromSaved(savedUi);
+          }
         }
       }
+      if (game.phase === 0) {
+        if (PM.hubTab === "history") wsSend({ type: "history_list" });
+        else if (PM.hubTab === "multi") wsSend({ type: "lobby_refresh" });
+      }
       render();
+      if (typeof restoreUiOverlays === "function") restoreUiOverlays("auth");
       if (resumedSolo) {
         showToast(t("toast_resumed"), "teal");
       }
@@ -267,7 +285,22 @@ function handleServerMsg(msg) {
         }
       }
       renderInviteBanners();
-      if (PM.authed && game.phase === 0 && !PM.mpResult) refreshHubRight();
+      if (
+        PM.authed &&
+        PM.myRoom &&
+        !isMpActive() &&
+        game.phase === 0 &&
+        !PM.mpResult &&
+        PM.hubTab !== "multi"
+      ) {
+        PM.hubTab = "multi";
+        render();
+      } else if (PM.authed && game.phase === 0 && !PM.mpResult) {
+        refreshHubRight();
+      }
+      if (PM.authed && typeof restoreUiOverlays === "function") {
+        restoreUiOverlays("lobby");
+      }
       break;
     case "invite_received":
       showToast(
@@ -357,6 +390,7 @@ function handleServerMsg(msg) {
       } else {
         enterMpPhase(msg.match.round, msg.match.phase);
       }
+      if (typeof restoreUiOverlays === "function") restoreUiOverlays("match");
       break;
     }
     case "match_state":
@@ -424,6 +458,7 @@ function setAuthMode(mode) {
   PM.authMode = mode;
   PM.authError = "";
   PM.authErrorMsg = null;
+  if (typeof saveAuthUiState === "function") saveAuthUiState();
   render();
 }
 
@@ -454,6 +489,7 @@ function submitAuthForm(ev) {
 
 function pmLogout() {
   if (typeof autoSaveSolo === "function") autoSaveSolo(true);
+  if (typeof saveUiState === "function") saveUiState({ clearOverlays: true });
   wsSend({ type: "logout" });
   clearAuthSessionState();
   render();
@@ -462,6 +498,7 @@ function pmLogout() {
 
 function setHubTab(tab) {
   PM.hubTab = tab;
+  if (typeof saveUiState === "function") saveUiState();
   if (tab === "history") wsSend({ type: "history_list" });
   if (tab === "multi") wsSend({ type: "lobby_refresh" });
   render();
@@ -476,6 +513,7 @@ function openHistoryFromMenu() {
   PM.mpResult = null;
   PM.hubTab = "history";
   game.phase = 0;
+  if (typeof saveUiState === "function") saveUiState();
   wsSend({ type: "history_list" });
   render();
 }
@@ -575,6 +613,7 @@ function pmRespondInvite(inviteId, accept) {
 
 function setHistoryFilter(f) {
   PM.historyFilter = f;
+  if (typeof saveUiState === "function") saveUiState();
   refreshHubRight();
 }
 

@@ -3,6 +3,7 @@
 function showWelcome() {
   hydrateStaticIcons();
   hydrateStaticLang();
+  if (typeof loadAuthUiState === "function") loadAuthUiState();
   game.phase = 0;
   log("welcome", {});
   render();

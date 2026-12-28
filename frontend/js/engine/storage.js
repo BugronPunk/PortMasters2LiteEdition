@@ -446,15 +446,301 @@ function saveGame() {
   }
 }
 
+function getUiStateKey() {
+  const u =
+    PM.user && PM.user.username ? PM.user.username.toLowerCase() : "guest";
+  return `portmasters_ui_${u}`;
+}
+
+const RESTORABLE_MODAL_KINDS = new Set([
+  "codex",
+  "glossary",
+  "tip",
+  "tips",
+  "upgrades",
+  "log",
+  "order_detail",
+  "rumor",
+  "achievements",
+  "tutorial",
+  "mp_standings",
+  "host_room",
+  "invite_room",
+]);
+
+let _uiRestoring = false;
+
+function saveAuthUiState() {
+  try {
+    localStorage.setItem(
+      "portmasters_auth_ui",
+      JSON.stringify({
+        authMode: PM.authMode === "register" ? "register" : "login",
+        authDraftUser: String(PM.authDraftUser || "").slice(0, 24),
+      }),
+    );
+  } catch {}
+}
+
+function loadAuthUiState() {
+  try {
+    const raw = localStorage.getItem("portmasters_auth_ui");
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== "object") return;
+    if (d.authMode === "register" || d.authMode === "login") {
+      PM.authMode = d.authMode;
+    }
+    if (typeof d.authDraftUser === "string") {
+      PM.authDraftUser = d.authDraftUser.slice(0, 24);
+    }
+  } catch {}
+}
+
+function saveUiState(opts = {}) {
+  if (_uiRestoring || typeof PM === "undefined" || !PM.authed || !PM.user) {
+    return false;
+  }
+  try {
+    const clearOverlays = !!opts.clearOverlays;
+    const activeModal =
+      !clearOverlays &&
+      typeof _activeModalRef !== "undefined" &&
+      _activeModalRef &&
+      RESTORABLE_MODAL_KINDS.has(_activeModalRef.kind)
+        ? {
+            kind: _activeModalRef.kind,
+            arg: _activeModalRef.arg !== undefined ? _activeModalRef.arg : null,
+          }
+        : null;
+    const modalBody = activeModal
+      ? document.querySelector("#modal-root .modal-body")
+      : null;
+    const chatOpen =
+      !clearOverlays && typeof isChatOpen === "function" && isChatOpen();
+    const shipOpen =
+      !clearOverlays && typeof isDrawerOpen === "function" && isDrawerOpen();
+    const chatInput = chatOpen ? document.getElementById("chat-input") : null;
+    const hostNameInput =
+      activeModal && activeModal.kind === "host_room"
+        ? document.getElementById("host-room-name")
+        : null;
+    const hostMaxInput =
+      activeModal && activeModal.kind === "host_room"
+        ? document.getElementById("host-room-max")
+        : null;
+
+    const payload = {
+      hubTab: ["solo", "multi", "history"].includes(PM.hubTab)
+        ? PM.hubTab
+        : "solo",
+      historyFilter: ["all", "solo", "multi"].includes(PM.historyFilter)
+        ? PM.historyFilter
+        : "all",
+      guidedPref: PM.guidedPref === null ? null : !!PM.guidedPref,
+      selectedCaptainId: game.selectedCaptainId || "fleet_commander",
+      selectedShipTypeId: game.selectedShipTypeId || "merchant_junk",
+      soundEnabled: !!game.soundEnabled,
+      modal: activeModal,
+      modalScrollTop: modalBody ? modalBody.scrollTop || 0 : 0,
+      shipDrawerOpen: shipOpen,
+      chatDrawerOpen: chatOpen,
+      chatDraft: chatInput ? String(chatInput.value || "").slice(0, 240) : "",
+      hostRoomDraft:
+        hostNameInput || hostMaxInput
+          ? {
+              name: hostNameInput ? String(hostNameInput.value || "") : "",
+              max: hostMaxInput ? String(hostMaxInput.value || "5") : "5",
+            }
+          : null,
+      savedAt: Date.now(),
+    };
+    localStorage.setItem(getUiStateKey(), JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function loadUiState() {
+  if (typeof PM === "undefined" || !PM.user) return null;
+  try {
+    const raw = localStorage.getItem(getUiStateKey());
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    return d && typeof d === "object" ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyUiPrefsFromSaved(ui) {
+  if (!ui || typeof ui !== "object") return;
+  if (["solo", "multi", "history"].includes(ui.hubTab)) {
+    PM.hubTab = ui.hubTab;
+  }
+  if (["all", "solo", "multi"].includes(ui.historyFilter)) {
+    PM.historyFilter = ui.historyFilter;
+  }
+  if (typeof ui.guidedPref === "boolean") {
+    PM.guidedPref = ui.guidedPref;
+  } else if (ui.guidedPref === null) {
+    PM.guidedPref = null;
+  }
+  if (typeof ui.soundEnabled === "boolean") {
+    game.soundEnabled = ui.soundEnabled;
+  }
+  if (typeof ui.selectedCaptainId === "string") {
+    const cap = CAPTAINS.find((c) => c.id === ui.selectedCaptainId);
+    if (cap && isCaptainUnlocked(cap)) game.selectedCaptainId = cap.id;
+  }
+  if (typeof ui.selectedShipTypeId === "string") {
+    const ship = SHIP_TYPES.find((s) => s.id === ui.selectedShipTypeId);
+    if (ship && isShipUnlocked(ship)) game.selectedShipTypeId = ship.id;
+  }
+}
+
+function reopenSavedModal(modal, ui) {
+  if (!modal || !RESTORABLE_MODAL_KINDS.has(modal.kind)) return false;
+  const { kind, arg } = modal;
+  const inRun = game.phase !== 0 && !game.gameOver;
+  if (
+    ["tip", "upgrades", "log", "order_detail", "rumor"].includes(kind) &&
+    !inRun
+  ) {
+    return false;
+  }
+  if (kind === "mp_standings" && !isMpActive()) return false;
+  if (kind === "invite_room" && !PM.myRoom) return false;
+  if (kind === "host_room" && (PM.myRoom || isMpActive() || game.phase !== 0)) {
+    return false;
+  }
+  if (kind === "order_detail" && !game.customerCards?.[arg]) return false;
+
+  if (kind === "codex" && typeof showCodex === "function") showCodex(arg);
+  else if (kind === "glossary" && typeof showGlossaryModal === "function")
+    showGlossaryModal(arg);
+  else if (kind === "tip" && typeof showTipModal === "function") showTipModal();
+  else if (kind === "tips" && typeof showTips === "function") showTips();
+  else if (kind === "upgrades" && typeof showUpgradesModal === "function")
+    showUpgradesModal();
+  else if (kind === "log" && typeof showLogModal === "function") showLogModal();
+  else if (
+    kind === "order_detail" &&
+    typeof showOrderDetailModal === "function"
+  )
+    showOrderDetailModal(arg);
+  else if (kind === "rumor" && typeof showRumorBoard === "function")
+    showRumorBoard();
+  else if (
+    kind === "achievements" &&
+    typeof showAchievementsModal === "function"
+  )
+    showAchievementsModal();
+  else if (kind === "tutorial" && typeof showTutorial === "function")
+    showTutorial(Number(arg) || 0);
+  else if (
+    kind === "mp_standings" &&
+    typeof showMpStandingsModal === "function"
+  )
+    showMpStandingsModal();
+  else if (kind === "host_room" && typeof openHostRoomModal === "function") {
+    openHostRoomModal();
+    if (ui && ui.hostRoomDraft) {
+      const nEl = document.getElementById("host-room-name");
+      const mEl = document.getElementById("host-room-max");
+      if (nEl && typeof ui.hostRoomDraft.name === "string")
+        nEl.value = ui.hostRoomDraft.name;
+      if (mEl && typeof ui.hostRoomDraft.max === "string")
+        mEl.value = ui.hostRoomDraft.max;
+    }
+  } else if (
+    kind === "invite_room" &&
+    typeof openInviteRoomModal === "function"
+  ) {
+    openInviteRoomModal();
+  } else {
+    return false;
+  }
+
+  if (ui && Number(ui.modalScrollTop) > 0) {
+    const body = document.querySelector("#modal-root .modal-body");
+    if (body) body.scrollTop = Number(ui.modalScrollTop);
+  }
+  return true;
+}
+
+function restoreUiOverlays(stage = "auth") {
+  const pending = PM._pendingUiRestore;
+  if (!pending || typeof pending !== "object") return;
+  _uiRestoring = true;
+  try {
+    if (stage === "auth" || stage === "match") {
+      if (
+        pending.shipDrawerOpen &&
+        game.phase !== 0 &&
+        typeof openShipDrawer === "function"
+      ) {
+        openShipDrawer();
+        pending.shipDrawerOpen = false;
+      }
+      if (pending.modal) {
+        const deferToLobby =
+          stage === "auth" && pending.modal.kind === "invite_room";
+        const deferToMatch =
+          stage === "auth" && pending.modal.kind === "mp_standings";
+        if (!deferToLobby && !deferToMatch) {
+          reopenSavedModal(pending.modal, pending);
+          pending.modal = null;
+        }
+      }
+    }
+    if (stage === "lobby" || stage === "match") {
+      if (
+        pending.chatDrawerOpen &&
+        typeof isChatAvailable === "function" &&
+        isChatAvailable() &&
+        typeof openChatDrawer === "function"
+      ) {
+        openChatDrawer();
+        if (pending.chatDraft) {
+          const inp = document.getElementById("chat-input");
+          if (inp) inp.value = pending.chatDraft;
+        }
+        pending.chatDrawerOpen = false;
+      }
+      if (
+        stage === "lobby" &&
+        pending.modal &&
+        pending.modal.kind === "invite_room" &&
+        PM.myRoom
+      ) {
+        reopenSavedModal(pending.modal, pending);
+        pending.modal = null;
+      }
+    }
+    if (!pending.modal && !pending.shipDrawerOpen && !pending.chatDrawerOpen) {
+      PM._pendingUiRestore = null;
+    }
+  } finally {
+    _uiRestoring = false;
+  }
+}
+
 if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", () => {
     autoSaveSolo(true);
+    saveUiState();
   });
   window.addEventListener("pagehide", () => {
     autoSaveSolo(true);
+    saveUiState();
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") autoSaveSolo(true);
+    if (document.visibilityState === "hidden") {
+      autoSaveSolo(true);
+      saveUiState();
+    }
   });
 }
 
@@ -483,6 +769,7 @@ let _audioCtx = null;
 function toggleSound() {
   game.soundEnabled = !game.soundEnabled;
   if (typeof renderSoundIcon === "function") renderSoundIcon();
+  saveUiState();
   showToast(
     t(game.soundEnabled ? "toast_sound_on" : "toast_sound_off"),
     "teal",

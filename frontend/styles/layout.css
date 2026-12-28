@@ -47,15 +47,15 @@ body:not(.is-authed) .topbar {
   overflow: hidden;
 }
 .brand-seal {
-  width: 32px;
-  height: 32px;
+  width: clamp(22px, 2rem, 36px);
+  height: clamp(22px, 2rem, 36px);
   flex-shrink: 0;
   filter: drop-shadow(0 3px 6px rgba(120, 48, 30, 0.24));
 }
 .brand-text {
   display: flex;
   flex-direction: column;
-  line-height: 1.08;
+  line-height: 1.22;
   min-width: 0;
   overflow: hidden;
 }
@@ -63,6 +63,7 @@ body:not(.is-authed) .topbar {
   font-family: var(--font-serif);
   font-size: var(--t-lg);
   font-weight: 700;
+  line-height: 1.26;
   letter-spacing: 0.01em;
   color: var(--ink-1);
   white-space: nowrap;
@@ -89,8 +90,8 @@ body:not(.is-authed) .topbar {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  padding: 0 13px;
+  height: clamp(24px, 2rem, 36px);
+  padding: 0 clamp(8px, 0.8125rem, 14px);
   border-radius: var(--r-pill);
   background: rgba(20, 96, 88, 0.07);
   border: 1px solid rgba(20, 96, 88, 0.1);
@@ -138,9 +139,9 @@ body:not(.is-authed) .topbar {
 .hud-pill {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  height: 32px;
-  padding: 0 13px;
+  gap: clamp(6px, 0.625rem, 11px);
+  height: clamp(24px, 2rem, 36px);
+  padding: 0 clamp(8px, 0.8125rem, 14px);
   border-radius: var(--r-pill);
   background: rgba(20, 96, 88, 0.07);
   border: 1px solid rgba(20, 96, 88, 0.1);
@@ -186,8 +187,8 @@ body:not(.is-authed) .topbar {
 .ship-toggle-btn,
 .chat-toggle-btn,
 .lang-toggle-btn {
-  height: 32px;
-  padding: 0 11px;
+  height: clamp(26px, 2rem, 36px);
+  padding: 0 clamp(7px, 0.6875rem, 12px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -215,7 +216,7 @@ body:not(.is-authed) .topbar {
   height: 14px;
 }
 .icon-action {
-  width: 32px;
+  width: clamp(26px, 2rem, 36px);
   padding: 0;
 }
 .icon-action:hover,
@@ -428,10 +429,11 @@ body.is-run .captain-rail {
   flex: 1 1 0;
   min-height: 0;
   width: 100%;
-  padding: 14px 18px 15px;
+  padding: clamp(7px, 0.875rem, 18px) clamp(10px, 1.125rem, 22px)
+    clamp(8px, 0.9375rem, 18px);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: clamp(5px, 0.625rem, 12px);
   overflow: hidden;
   outline: none;
   border-radius: var(--r-lg);
@@ -648,7 +650,7 @@ body:not(.is-run) .action-dock {
 }
 .dock-crest-copy {
   text-align: left;
-  line-height: 1.15;
+  line-height: 1.28;
 }
 .dock-crest-copy strong {
   display: block;

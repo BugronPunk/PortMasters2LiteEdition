@@ -182,6 +182,41 @@
   }
 }
 
+@media (max-width: 1180px) and (min-width: 961px) {
+  .hub-identity {
+    max-width: 220px;
+  }
+  .hub-name-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+  .hub-xp-line {
+    display: none;
+  }
+  .hub-bar-actions .btn-lacquer-ghost {
+    padding: 0 9px;
+    font-size: var(--t-xs);
+  }
+  .solo-rect {
+    grid-template-columns: minmax(0, 1.56fr) minmax(242px, 0.44fr);
+  }
+  .pick-card {
+    padding: 6px 8px;
+    gap: 7px;
+  }
+  .pick-card .art-lg {
+    width: 36px;
+    height: 36px;
+  }
+  .pick-name {
+    font-size: 13px;
+  }
+  .pick-role {
+    font-size: 10.5px;
+  }
+}
+
 @media (max-width: 1119px) {
   body.is-run .workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -195,14 +230,14 @@
   body.is-run .dock-crest {
     display: inline-flex;
   }
+  .voyage-track {
+    display: none;
+  }
   .stepper-label small {
     display: none;
   }
   .hub-identity-copy {
-    max-width: 205px;
-  }
-  .solo-rect {
-    grid-template-columns: minmax(0, 1.42fr) minmax(264px, 0.58fr);
+    max-width: 185px;
   }
 }
 
@@ -218,7 +253,6 @@
     padding: 10px 8px;
   }
   .hub-bar {
-    grid-template-columns: auto auto;
     justify-content: space-between;
   }
   .hub-identity {
@@ -269,48 +303,90 @@
 /* Tablet Portrait (iPad 768x1024, iPad Air 820x1180, etc.) */
 @media (max-width: 960px) and (min-width: 681px) and (orientation: portrait) {
   .hub-pane {
-    display: block;
+    display: flex;
+    flex-direction: column;
     overflow-y: auto;
     overflow-x: hidden;
   }
   .solo-rect {
-    display: flex;
-    flex-direction: column;
-    height: auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100%;
     align-items: stretch;
   }
   .solo-roster-col {
-    display: flex;
-    flex-direction: column;
-    height: auto;
+    display: grid;
+    grid-template-rows: minmax(0, 1.25fr) minmax(0, 0.85fr);
+    min-height: 0;
   }
-  .roster-box,
-  .manifest-folio {
-    display: flex;
-    flex-direction: column;
-    height: auto;
-    flex: 0 0 auto;
+  .roster-box {
+    padding: 10px 12px;
+    gap: 7px;
   }
   .pick-grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto;
-    height: auto;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
   }
   .pick-grid-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto;
-    height: auto;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
   }
   .pick-card {
+    padding: 7px 10px;
+    gap: 9px;
+  }
+  .pick-card .art-lg {
+    width: 40px;
+    height: 40px;
+  }
+  .manifest-folio {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(220px, 0.85fr);
+    gap: 14px;
+    align-items: center;
     height: auto;
-    min-height: 68px;
+    padding: 12px 15px;
+  }
+  .folio-top {
+    gap: 8px;
+  }
+  .folio-head {
+    padding-bottom: 6px;
+  }
+  .folio-entry {
+    padding-bottom: 7px;
+    gap: 2px;
+  }
+  .folio-entry .art-lg {
+    width: 38px;
+    height: 38px;
+  }
+  .folio-entry p {
+    display: none;
+  }
+  .folio-foot {
+    padding-top: 0;
+    border-top: 0;
+    border-left: 1px solid var(--rule-soft);
+    padding-left: 14px;
+    gap: 8px;
   }
   .board-3x2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(3, minmax(0, 1fr));
   }
-  .workshop-3x1,
   .draft-grid,
+  .workshop-3x1 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .draft-card {
+    padding: 12px 11px;
+  }
+  .guild-col {
+    padding: 10px 9px;
+  }
   .event-rect,
   .dock-rect,
   .shipyard-rect,
@@ -319,8 +395,6 @@
     height: auto;
     flex: 0 0 auto;
   }
-  .guild-col,
-  .draft-card,
   .event-story,
   .event-choices,
   .event-opt,
@@ -611,18 +685,18 @@
   }
   .draft-card {
     height: auto;
-    padding: 7px 10px;
-    gap: 4px;
+    padding: 6px 8px;
+    gap: 3px;
   }
   .draft-body-wrap {
     overflow: visible;
   }
   .draft-art-plate {
-    padding: 3px;
+    padding: 2px;
   }
   .draft-art-plate .art-xl {
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
   }
   .draft-title {
     font-size: var(--t-md);
@@ -631,47 +705,48 @@
     font-size: var(--t-xs);
   }
   .effect-item {
-    padding: 3px 2px;
-    font-size: 10.5px;
+    padding: 2px 2px;
+    font-size: 10px;
   }
   .draft-state-bar {
-    padding-top: 4px;
-    font-size: 9.5px;
+    padding-top: 3px;
+    font-size: 9px;
   }
   .guild-col {
     height: auto;
-    padding: 7px 9px;
-    gap: 5px;
+    padding: 5px 7px;
+    gap: 4px;
     overflow: visible;
     grid-template-rows: auto auto auto auto;
   }
   .guild-head {
-    padding-bottom: 4px;
-    gap: 7px;
+    padding-bottom: 3px;
+    gap: 6px;
   }
   .guild-head .art-lg {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
   }
   .guild-head-copy h3 {
     font-size: var(--t-md);
   }
   .task-btn {
-    padding: 4px 7px;
-    gap: 5px;
+    padding: 3px 6px;
+    gap: 4px;
   }
   .task-btn strong {
-    font-size: 11px;
+    font-size: 10.5px;
   }
   .task-btn small {
-    font-size: 10px;
+    font-size: 9.5px;
   }
   .guild-roster {
+    min-height: 18px;
     overflow: visible;
   }
   .guild-foot .btn {
-    height: 26px;
-    font-size: 11px;
+    height: 25px;
+    font-size: 10.5px;
   }
   .event-story {
     height: auto;
@@ -718,56 +793,56 @@
   .yard-right {
     height: auto;
     grid-template-rows: auto auto;
-    gap: 6px;
+    gap: 5px;
     overflow: visible;
   }
   .ship-hero {
-    padding: 7px 10px;
+    padding: 5px 8px;
   }
   .ship-hero-medallion .art-xl {
-    width: 40px;
-    height: 40px;
+    width: 34px;
+    height: 34px;
   }
   .ship-hero-name {
     font-size: var(--t-md);
   }
   .yard-installed {
     height: auto;
-    padding: 7px 10px;
-    gap: 4px;
+    padding: 5px 8px;
+    gap: 3px;
     overflow: visible;
   }
   .installed-grid {
     grid-auto-rows: auto;
     overflow: visible;
-    gap: 4px;
+    gap: 3px;
   }
   .installed-row {
-    padding: 4px 8px;
+    padding: 3px 7px;
   }
   .installed-row .art-md {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
   }
   .yard-action-card {
     height: auto;
-    padding: 8px 11px;
-    gap: 4px;
+    padding: 6px 9px;
+    gap: 3px;
     overflow: visible;
   }
   .yard-action-card h3 {
     font-size: var(--t-md);
   }
   .yard-action-card p {
-    font-size: var(--t-xs);
-    line-height: 1.35;
+    font-size: var(--t-2xs);
+    line-height: 1.3;
   }
   .yard-forecast {
-    margin-bottom: 4px;
-    gap: 8px;
+    margin-bottom: 2px;
+    gap: 6px;
   }
   .yard-action-card .btn {
-    height: 28px;
+    height: 26px;
     font-size: var(--t-xs);
   }
   .auth-wrap {
@@ -816,85 +891,93 @@
     padding-top: 6px;
   }
   .hub-bar {
-    padding: 4px 10px;
+    padding: 3px 8px;
   }
   .hub-pane {
     overflow-y: auto;
     overflow-x: hidden;
   }
   .solo-rect {
-    grid-template-columns: minmax(0, 1.38fr) minmax(220px, 0.62fr);
-    height: auto;
-    align-items: start;
+    grid-template-columns: minmax(0, 1.54fr) minmax(204px, 0.46fr);
+    height: 100%;
+    align-items: stretch;
   }
   .solo-roster-col {
-    height: auto;
-    grid-template-rows: auto auto;
-  }
-  .roster-box {
-    height: auto;
-    padding: 6px 9px;
+    height: 100%;
+    grid-template-rows: minmax(0, 1.12fr) minmax(0, 0.88fr);
     gap: 5px;
   }
+  .roster-box {
+    height: 100%;
+    padding: 5px 8px;
+    gap: 4px;
+  }
   .roster-head {
-    padding-bottom: 3px;
+    padding-bottom: 2px;
   }
   .roster-head h2 {
     font-size: var(--t-base);
   }
   .pick-grid-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto;
-    height: auto;
-    gap: 5px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    height: 100%;
+    gap: 4px;
   }
   .pick-grid-2 {
-    grid-template-rows: auto;
-    height: auto;
-    gap: 5px;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    height: 100%;
+    gap: 4px;
   }
   .pick-card {
-    height: auto;
-    min-height: 44px;
-    padding: 5px 8px;
-    gap: 7px;
+    height: 100%;
+    min-height: 36px;
+    padding: 4px 6px;
+    gap: 5px;
   }
   .pick-card .art-lg,
   .pick-card .art-md {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
   }
   .pick-name {
-    font-size: var(--t-xs);
+    font-size: 11px;
+  }
+  .pick-role {
+    font-size: 9.5px;
+  }
+  .pick-check {
+    width: 15px;
+    height: 15px;
   }
   .manifest-folio {
-    height: auto;
-    padding: 8px 10px;
-    gap: 6px;
-    overflow: visible;
+    height: 100%;
+    padding: 7px 9px;
+    gap: 5px;
+    overflow: hidden;
   }
   .folio-top {
-    gap: 6px;
+    gap: 5px;
   }
   .folio-head {
-    padding-bottom: 5px;
+    padding-bottom: 4px;
   }
   .folio-head h2 {
-    font-size: 15px;
+    font-size: 14px;
   }
   .folio-entry {
-    padding-bottom: 5px;
+    padding-bottom: 4px;
     gap: 0;
   }
   .folio-entry .art-lg {
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
   }
   .folio-entry-copy strong {
-    font-size: 13px;
+    font-size: 12px;
   }
   .folio-entry-copy span {
-    font-size: 10px;
+    font-size: 9.5px;
   }
   .folio-entry p,
   .folio-meta,
@@ -902,11 +985,11 @@
     display: none;
   }
   .guide-toggle-row {
-    padding: 5px 8px;
+    padding: 4px 7px;
   }
   .folio-foot {
-    padding-top: 6px;
-    gap: 5px;
+    padding-top: 4px;
+    gap: 4px;
   }
   .mp-shell {
     overflow-y: auto;
@@ -1051,11 +1134,26 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .solo-rect {
-    grid-template-columns: minmax(0, 1.25fr) minmax(200px, 0.75fr);
+    grid-template-columns: minmax(0, 1.42fr) minmax(186px, 0.58fr);
+    height: auto;
+  }
+  .solo-roster-col,
+  .roster-box,
+  .manifest-folio {
+    height: auto;
+  }
+  .pick-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    height: auto;
+  }
+  .pick-grid-2 {
+    grid-template-rows: auto;
+    height: auto;
   }
   .hub-bar-actions .btn-lacquer-ghost {
-    padding: 0 8px;
-    font-size: var(--t-xs);
+    padding: 0 7px;
+    font-size: var(--t-2xs);
   }
 }
 

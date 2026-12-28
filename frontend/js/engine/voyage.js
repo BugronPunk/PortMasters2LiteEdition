@@ -4,6 +4,7 @@ function selectLoadoutCaptain(id) {
   const cap = CAPTAINS.find((c) => c.id === id);
   if (!cap || !isCaptainUnlocked(cap)) return;
   game.selectedCaptainId = id;
+  if (typeof saveUiState === "function") saveUiState();
   render();
 }
 
@@ -11,6 +12,7 @@ function selectLoadoutShip(id) {
   const ship = SHIP_TYPES.find((s) => s.id === id);
   if (!ship || !isShipUnlocked(ship)) return;
   game.selectedShipTypeId = id;
+  if (typeof saveUiState === "function") saveUiState();
   render();
 }
 

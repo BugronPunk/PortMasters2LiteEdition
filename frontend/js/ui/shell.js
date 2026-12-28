@@ -520,10 +520,13 @@ function openShipDrawer() {
   `;
   const closeBtn = root.querySelector(".icon-btn");
   if (closeBtn) closeBtn.focus();
+  if (typeof saveUiState === "function") saveUiState();
 }
 function closeShipDrawer() {
   const root = document.getElementById("drawer-root");
+  const wasOpen = !!(root && root.innerHTML.trim());
   if (root) root.innerHTML = "";
+  if (wasOpen && typeof saveUiState === "function") saveUiState();
   if (
     lastDrawerTrigger &&
     document.contains(lastDrawerTrigger) &&

@@ -42,6 +42,7 @@ class PortMastersServer(LobbyMixin, MatchMixin):
         self.matches: dict[str, Match] = {}
         self.user_room: dict[int, str] = {}
         self.user_match: dict[int, str] = {}
+        self.room_disconnect_tasks: dict[int, asyncio.Task[None]] = {}
 
     def _user_rank(self, user_id: int) -> int:
         row = self.db.get_user_by_id(user_id)
@@ -140,6 +141,9 @@ class PortMastersServer(LobbyMixin, MatchMixin):
         sess.username = user["username"]
         sess.token = token
         self.clients[uid] = sess
+        pending_room_task = self.room_disconnect_tasks.pop(uid, None)
+        if pending_room_task and not pending_room_task.done():
+            pending_room_task.cancel()
 
         mid = self.user_match.get(uid)
         match = self.matches.get(mid) if mid else None
@@ -399,6 +403,10 @@ class PortMastersServer(LobbyMixin, MatchMixin):
             if inv.expire_task and not inv.expire_task.done():
                 inv.expire_task.cancel()
         self.invites.clear()
+        for task in list(self.room_disconnect_tasks.values()):
+            if not task.done():
+                task.cancel()
+        self.room_disconnect_tasks.clear()
         for match in list(self.matches.values()):
             for mp in match.players.values():
                 if mp.disconnect_task and not mp.disconnect_task.done():

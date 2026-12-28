@@ -69,6 +69,7 @@ function shouldStartGuided() {
 
 function toggleHubGuided() {
   PM.guidedPref = !shouldStartGuided();
+  if (typeof saveUiState === "function") saveUiState();
   render();
 }
 
@@ -1113,11 +1114,13 @@ function showModal(html, opts = {}) {
     root.querySelector("[data-autofocus]") ||
     root.querySelector(".modal-card button");
   if (focusTarget) focusTarget.focus({ preventScroll: true });
+  if (typeof saveUiState === "function") saveUiState();
 }
 
 function closeModal() {
   const root = document.getElementById("modal-root");
   _activeModalRef = null;
+  if (typeof saveUiState === "function") saveUiState();
   if (!root || !root.innerHTML.trim()) return;
   root.innerHTML = "";
   if (

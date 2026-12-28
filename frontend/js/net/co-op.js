@@ -410,12 +410,15 @@ function openChatDrawer() {
   if (listEl) listEl.scrollTop = listEl.scrollHeight;
   const input = document.getElementById("chat-input");
   if (input) input.focus({ preventScroll: true });
+  if (typeof saveUiState === "function") saveUiState();
 }
 
 function closeChatDrawer(returnFocus = true) {
   const root = document.getElementById("chat-root");
+  const wasOpen = PM.chatOpen || !!(root && root.innerHTML.trim());
   if (root) root.innerHTML = "";
   PM.chatOpen = false;
+  if (wasOpen && typeof saveUiState === "function") saveUiState();
   if (
     returnFocus &&
     _lastChatTrigger &&
