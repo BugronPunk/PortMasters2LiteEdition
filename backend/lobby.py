@@ -54,6 +54,7 @@ class LobbyMixin:
             "is_public": room.is_public,
             "mode": room.mode,
             "count": len(room.members),
+            "chat": room.chat[-50:],
             "members": [
                 {
                     "user_id": m.user_id,

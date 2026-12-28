@@ -1259,4 +1259,162 @@ const AVATARS = {
       <circle cx="32" cy="31" r="2.9" fill="url(#mt_cinnabar)" stroke="url(#mt_gold_hi)" stroke-width="1"/>
     </g>`,
   },
+
+  stage_sea_lane: {
+    tile: "dawn",
+    tex: "tx_meridian_light",
+    orn: "orn_chart_light",
+    svg: `
+    <g>
+      <path d="M16 46.5c6.5-10.5 14-6.5 19.5-14.5 4.2-6 7.4-9.8 11.2-13.2" fill="none" stroke="url(#mt_ink)" stroke-width="1.6" stroke-dasharray="3.2 2.6" stroke-linecap="round"/>
+      <path d="M29.6 33.4l5.4-1.2-1.4 5.2" fill="none" stroke="url(#mt_bronze)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="16" cy="46.5" r="3.4" fill="url(#mt_ivory)" stroke="url(#mt_ink)" stroke-width="1.35"/>
+      <circle cx="16" cy="46.5" r="1.2" fill="url(#mt_bronze)"/>
+      <path d="M47.4 13.6l4.6 4.6-4.6 4.6-4.6-4.6Z" fill="url(#mt_jade)" stroke="url(#mt_ink)" stroke-width="1"/>
+      <circle cx="47.4" cy="18.2" r="1.35" fill="#FFF9E6"/>
+      <path d="M16 20.5h7M19.5 17v7" stroke="#5A7268" stroke-opacity="0.45" stroke-width="0.9" stroke-linecap="round"/>
+    </g>`,
+  },
+
+  stage_boon: {
+    tile: "plum",
+    tex: "tx_twill_dark",
+    orn: "orn_guilloche_dark",
+    svg: `
+    <g>
+      <path d="M32 13.8l1.9 5.5 5.5 1.9-5.5 1.9L32 28.6l-1.9-5.5-5.5-1.9 5.5-1.9Z" fill="url(#mt_gold_hi)"/>
+      <circle cx="32" cy="21.2" r="2.1" fill="url(#mt_amber)"/>
+      <path d="M18.2 44.2c-3.1 0-5.2-2-5.2-4.6 0-2.4 1.8-4.3 4.3-4.6 1-3.1 3.7-5 7-5 1.5 0 2.9.4 4.1 1.2 1.1-.8 2.3-1.2 3.6-1.2s2.5.4 3.6 1.2c1.2-.8 2.6-1.2 4.1-1.2 3.3 0 6 1.9 7 5 2.5.3 4.3 2.2 4.3 4.6 0 2.6-2.1 4.6-5.2 4.6Z" fill="url(#mt_gold)"/>
+      <path d="M15.6 39.2c0-1.9 1.5-3.4 3.5-3.7 1-2.5 3.3-4.1 6-4.1 1.3 0 2.6.4 3.6 1.1 1-.7 2.1-1.1 3.3-1.1s2.3.4 3.3 1.1c1-.7 2.3-1.1 3.6-1.1 2.7 0 5 1.6 6 4.1 2 .3 3.5 1.8 3.5 3.7" fill="none" stroke="#FFF9E6" stroke-opacity="0.38" stroke-width="1" stroke-linecap="round"/>
+      <path d="M21 39.4c1.2-1.6 3.1-2.2 5-1.6M43 39.4c-1.2-1.6-3.1-2.2-5-1.6" fill="none" stroke="#5A3912" stroke-opacity="0.52" stroke-width="0.95" stroke-linecap="round"/>
+      <path d="M23.5 47.4h17" stroke="url(#mt_gold_hi)" stroke-opacity="0.58" stroke-width="1" stroke-linecap="round"/>
+    </g>`,
+  },
+
+  stage_market: {
+    tile: "ochre",
+    tex: "tx_linen_light",
+    svg: `
+    <g>
+      <path d="M32 16v30.4" stroke="url(#mt_ink)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M21.8 47.4h20.4l-2-3H23.8Z" fill="url(#mt_ink)"/>
+      <path d="M15.4 22.8h33.2" stroke="url(#mt_bronze)" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="32" cy="15.4" r="2.2" fill="url(#mt_gold_hi)" stroke="url(#mt_ink)" stroke-width="0.9"/>
+      <g stroke="url(#mt_ink)" stroke-opacity="0.65" stroke-width="0.85">
+        <path d="M18.4 23.2l-3.8 11.4M18.4 23.2l3.8 11.4M45.6 23.2l-3.8 11.4M45.6 23.2l3.8 11.4"/>
+      </g>
+      <path d="M13 34.6h10.8a5.4 4.2 0 0 1-10.8 0Z" fill="url(#mt_bronze)" stroke="url(#mt_ink)" stroke-width="0.8"/>
+      <path d="M40.2 34.6H51a5.4 4.2 0 0 1-10.8 0Z" fill="url(#mt_bronze)" stroke="url(#mt_ink)" stroke-width="0.8"/>
+      <circle cx="32" cy="22.8" r="1.6" fill="url(#mt_gold_hi)" stroke="url(#mt_ink)" stroke-width="0.7"/>
+    </g>`,
+  },
+
+  stage_workshop: {
+    tile: "washi",
+    tex: "tx_linen_light",
+    svg: `
+    <g>
+      <path d="M16.4 16.4h6.4v24.8h24.8v6.4H16.4Z" fill="url(#mt_ink)"/>
+      <g stroke="url(#mt_gold_hi)" stroke-opacity="0.78" stroke-width="0.8" stroke-linecap="round">
+        <path d="M20.2 21.6h2.6M20.2 26.8h2.6M20.2 32h2.6M20.2 37.2h2.6M28 43.8v3.2M33.6 43.8v3.2M39.2 43.8v3.2M44.2 43.8v3.2"/>
+      </g>
+      <g transform="rotate(-42 36.2 26.6)">
+        <rect x="27.2" y="25" width="16.4" height="3.2" rx="1.4" fill="url(#mt_bronze)"/>
+        <rect x="40.6" y="21.4" width="6.2" height="10.4" rx="1.4" fill="url(#mt_cinnabar)" stroke="url(#mt_gold)" stroke-width="0.85"/>
+        <path d="M42.4 22v9.2" stroke="#FCF4D8" stroke-opacity="0.52" stroke-width="0.65"/>
+      </g>
+    </g>`,
+  },
+
+  stage_event: {
+    tile: "indigo",
+    tex: "tx_meridian_dark",
+    orn: "orn_guilloche_dark",
+    svg: `
+    <g>
+      <polygon points="24.5,14 39.5,14 50,24.5 50,39.5 39.5,50 24.5,50 14,39.5 14,24.5" fill="#0F1C26" stroke="url(#mt_gold)" stroke-width="1.65" stroke-linejoin="round"/>
+      <polygon points="25.8,17.2 38.2,17.2 46.8,25.8 46.8,38.2 38.2,46.8 25.8,46.8 17.2,38.2 17.2,25.8" fill="none" stroke="#E8CC88" stroke-opacity="0.28" stroke-width="0.55"/>
+      <path d="M35.4 20.6l1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1Z" fill="url(#mt_gold_hi)"/>
+      <path d="M24.2 23.6l.8 1.6 1.6.8-1.6.8-.8 1.6-.8-1.6-1.6-.8 1.6-.8Z" fill="#E8CC88" opacity="0.8"/>
+      <path d="M17.6 36.2c4.4-3.4 9-3.6 13.8-.6 4.4 2.8 9.2 2.4 15-1.2v3.8l-8.2 8.2H25.8l-8.2-8.2Z" fill="url(#mt_jade)"/>
+      <path d="M18.6 35.8c4.2-3 8.6-3 13.2-.2 4.2 2.6 8.8 2.2 14-1" fill="none" stroke="url(#mt_gold_hi)" stroke-width="0.95" stroke-linecap="round"/>
+    </g>`,
+  },
+
+  stage_orders: {
+    tile: "linen",
+    tex: "tx_linen_light",
+    svg: `
+    <g>
+      <rect x="13.5" y="19.5" width="37" height="26.5" rx="2.4" fill="#182328" opacity="0.14" transform="translate(0 1.4)"/>
+      <rect x="13.5" y="19" width="37" height="26.5" rx="2.4" fill="url(#mt_ivory)" stroke="url(#mt_bronze)" stroke-width="1.15"/>
+      <path d="M14.4 20.2L32 34.4l17.6-14.2" fill="none" stroke="url(#mt_bronze)" stroke-width="1.15" stroke-linejoin="round"/>
+      <path d="M14.6 44.2l11.2-9.8M49.4 44.2l-11.2-9.8" stroke="#9B7940" stroke-opacity="0.34" stroke-width="0.8"/>
+      <circle cx="32" cy="34.2" r="5.6" fill="url(#mt_cinnabar)" stroke="url(#mt_gold_hi)" stroke-width="1.1"/>
+      <path d="M32 31.6l2.5 2.6-2.5 2.6-2.5-2.6Z" fill="url(#mt_gold_hi)"/>
+      <circle cx="32" cy="34.2" r="0.85" fill="#5A150D"/>
+    </g>`,
+  },
+
+  stage_dock: {
+    tile: "celadon",
+    tex: "tx_brushed_light",
+    svg: `
+    <g>
+      <path d="M13 44.6h38" stroke="url(#mt_ink)" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M23.4 44.4l2.2-21.2h12.8l2.2 21.2Z" fill="url(#mt_ink)"/>
+      <rect x="22" y="19.6" width="20" height="4.2" rx="1.6" fill="url(#mt_slate)" stroke="url(#mt_ink)" stroke-width="0.8"/>
+      <path d="M22.2 31.4c2.8 1.5 16.8 1.5 19.6 0M21.6 35.6c3.2 1.6 17.6 1.6 20.8 0" fill="none" stroke="url(#mt_gold)" stroke-width="2.3" stroke-linecap="round"/>
+      <path d="M40.8 35.6c3.4.8 6.4 3.4 8.2 8.4" fill="none" stroke="url(#mt_bronze)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M16 49.2c5.4-1.5 10.6-1.5 16 0s10.6 1.5 16 0" fill="none" stroke="url(#mt_jade)" stroke-width="1.25" stroke-linecap="round"/>
+    </g>`,
+  },
+
+  stage_shipyard: {
+    tile: "dusk",
+    tex: "tx_brushed_dark",
+    orn: "orn_chart_dark",
+    svg: `
+    <g>
+      <rect x="20.6" y="38.2" width="4.4" height="9.4" rx="0.8" fill="url(#mt_bronze)"/>
+      <rect x="39" y="38.2" width="4.4" height="9.4" rx="0.8" fill="url(#mt_bronze)"/>
+      <path d="M14.5 47.6h35" stroke="url(#mt_gold)" stroke-width="1.45" stroke-linecap="round"/>
+      <path d="M14.2 24.4h35.6l-3.6 11.4c-2.6 4.4-7.4 6.4-14.2 6.4s-11.6-2-14.2-6.4Z" fill="url(#mt_sapphire)" stroke="url(#mt_gold_hi)" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M17 29.8h30M19.8 35h24.4" stroke="#E8CC88" stroke-opacity="0.46" stroke-width="0.75"/>
+      <path d="M32 14.2v10.2M26.5 17.6h11" stroke="url(#mt_gold_hi)" stroke-width="1.35" stroke-linecap="round"/>
+      <circle cx="32" cy="14.2" r="1.45" fill="#FFF9E6"/>
+    </g>`,
+  },
+
+  stage_module_draft: {
+    tile: "spruce",
+    tex: "tx_brushed_dark",
+    orn: "orn_guilloche_dark",
+    svg: `
+    <g>
+      <path d="M20 15h24l5 5v24l-5 5H20l-5-5V20Z" fill="#0D1D1A" stroke="url(#mt_gold)" stroke-width="1.4" stroke-linejoin="round"/>
+      <g fill="url(#mt_gold_hi)">
+        <circle cx="19.6" cy="19.6" r="1.15"/><circle cx="44.4" cy="19.6" r="1.15"/>
+        <circle cx="19.6" cy="44.4" r="1.15"/><circle cx="44.4" cy="44.4" r="1.15"/>
+      </g>
+      <path d="M23.4 23.4h9.6v5.2h-4.4V33h-5.2Z" fill="url(#mt_jade_hi)"/>
+      <path d="M40.6 40.6H31v-5.2h4.4V31h5.2Z" fill="url(#mt_gold_hi)"/>
+      <circle cx="32" cy="32" r="2.4" fill="url(#mt_cinnabar)" stroke="#FCF4D8" stroke-width="0.8"/>
+    </g>`,
+  },
+
+  stage_module_swap: {
+    tile: "storm",
+    tex: "tx_brushed_dark",
+    orn: "orn_guilloche_dark",
+    svg: `
+    <g>
+      <path d="M19 23.6A15.8 15.8 0 0 1 45.4 22" fill="none" stroke="url(#mt_gold_hi)" stroke-width="1.85" stroke-linecap="round"/>
+      <path d="M41.6 18.8l4.4 3.4-4.2 3.4" fill="none" stroke="url(#mt_gold_hi)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M45 40.4A15.8 15.8 0 0 1 18.6 42" fill="none" stroke="url(#mt_silver)" stroke-width="1.85" stroke-linecap="round"/>
+      <path d="M22.4 45.2L18 41.8l4.2-3.4" fill="none" stroke="url(#mt_silver)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="25.2" y="25.2" width="13.6" height="13.6" rx="2.2" fill="url(#mt_sapphire)" stroke="url(#mt_gold)" stroke-width="1.2"/>
+      <path d="M32 28.6l3.4 3.4-3.4 3.4-3.4-3.4Z" fill="url(#mt_gold_hi)"/>
+    </g>`,
+  },
 };

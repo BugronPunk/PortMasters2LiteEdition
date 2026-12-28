@@ -61,6 +61,8 @@ const UI_ICON_V3 = {
     '<circle cx="12" cy="12" r="8.4" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-width="1.4"/><polygon points="15.5,8.5 13.3,13.3 8.5,15.5 10.7,10.7" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><circle cx="12" cy="12" r="0.9" fill="currentColor"/>',
   globe:
     '<circle cx="12" cy="12" r="8.4" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-width="1.4"/><path d="M4 12h16M12 3.6a11.8 11.8 0 0 1 0 16.8M12 3.6a11.8 11.8 0 0 0 0 16.8" fill="none" stroke="currentColor" stroke-width="1.2"/>',
+  chat: '<path d="M4.6 6.2A1.8 1.8 0 0 1 6.4 4.4h11.2a1.8 1.8 0 0 1 1.8 1.8v8.6a1.8 1.8 0 0 1-1.8 1.8H10.2l-4.4 3v-3H6.4a1.8 1.8 0 0 1-1.8-1.8V6.2Z" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.4 9.2h7.2M8.4 12.4h4.6" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>',
+  send: '<path d="M4.2 11.6 19.6 4.8l-3.4 14.4-4.5-4.3-3.2 2.4.5-4.1-4.8-1.6Z" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="M19.6 4.8 9 13.2" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>',
 };
 
 const AV_RIMS_V9 = {
@@ -213,6 +215,7 @@ function uiIcon(name, cls = "") {
 function hydrateStaticIcons() {
   const map = {
     "ico-ship-btn": "package",
+    "ico-chat-btn": "chat",
     "ico-lang-btn": "globe",
     "ico-save-btn": "save",
     "ico-more-btn": "more",

@@ -30,7 +30,7 @@ const I18N_CAPTAINS_ZH = {
   fleet_commander: {
     name: "舰队提督",
     title: "海战谋士",
-    desc: "开局拥有旗舰1级、110金币，以及使所有订单声望提高15%的六分铜仪。",
+    desc: "开局拥有旗舰1级、110金币，以及使所有订单基础声望提高15%的六分铜仪。",
   },
   silk_guildmaster: {
     name: "丝行会首",
@@ -50,7 +50,7 @@ const I18N_CAPTAINS_ZH = {
   imperial_envoy: {
     name: "钦差特使",
     title: "朝廷使节",
-    desc: "开局拥有105金币、所有订单声望提高10%，以及强化茶叶与香囊订单的青瓷茶壶。",
+    desc: "开局拥有105金币、所有订单基础声望提高10%，以及强化茶叶与香囊订单的青瓷茶壶。",
   },
   grand_navigator: {
     name: "大航海家",
@@ -68,7 +68,7 @@ const I18N_SHIPS_ZH = {
   swift_clipper: {
     name: "疾风快船",
     effectLabel: "运费减免3金",
-    desc: "流线型雪松帆索使每笔订单额外减免3金币运费，运费最低为4金币。",
+    desc: "流线型雪松帆索使每笔订单额外减免3金币运费，计入模块与航道效果前基础运费最低为4金币。",
   },
   treasure_carrack: {
     name: "宝船巨舰",
@@ -78,7 +78,7 @@ const I18N_SHIPS_ZH = {
   dragon_warship: {
     name: "御龙战舰",
     effectLabel: "抗风暴、15%声望、维护费+3金",
-    desc: "铁甲官船在海天风暴奇遇中免受货损并获得12声望、订单声望提高15%、强闯海盗封锁必胜，且船只维护费增加3金币。",
+    desc: "铁甲官船在海天风暴奇遇中免受货损并获得12声望、订单基础声望提高15%、强闯海盗封锁必胜，且船只维护费增加3金币。",
   },
 };
 
@@ -103,8 +103,8 @@ const I18N_LANES_ZH = {
     name: "御赐护航",
     tag: "威望",
     riskLabel: "55%奇遇概率",
-    desc: "订单声望提高20%，每次在货物市场购货须缴3金币御税，巡航海域奇遇略多于顺风商道。",
-    pros: ["每笔订单声望提高20%"],
+    desc: "订单基础声望提高20%，每次在货物市场购货须缴3金币御税，巡航海域奇遇略多于顺风商道。",
+    pros: ["每笔订单基础声望提高20%"],
     cons: ["每次市场购货额外征收3金御税", "巡逻海域，奇遇概率为55%"],
   },
   black_tide: {
@@ -134,7 +134,7 @@ const I18N_BOONS_ZH = {
     name: "商贾魅力",
     gain: "货物市场所有货批享15%优惠",
     focus: "适合大量采购货批",
-    desc: "本回合在货物市场购货花费降低15%。",
+    desc: "本回合货批价格降低15%，该优惠先于麻布专营的定额减免与御税计算。",
   },
   artisan_inspiration: {
     name: "匠人灵感",
@@ -163,8 +163,8 @@ const I18N_BOONS_ZH = {
   master_apprentice: {
     name: "学徒传承",
     gain: "所有工匠工资与遣散费减半",
-    focus: "适合雇佣或维持工坊",
-    desc: "本回合所有工匠的工资与遣散费减半，雇佣所需金币同步降低。",
+    focus: "适合管理已雇工匠",
+    desc: "本回合所有工匠的工资与遣散费减半。",
   },
   golden_manifest: {
     name: "金印货单",
@@ -179,37 +179,37 @@ const I18N_MODULES_ZH = {
     name: "走私暗舱",
     gain: "货物市场购货花费降低15%",
     tradeoff: "所得税税额提高20%",
-    desc: "货物市场购货花费降低15%，所得税税额提高20%。",
+    desc: "货批价格降低15%，随后再加征御税。所得税税额提高20%。",
   },
   bulk_hauler: {
     name: "散货索具",
     gain: "每件货物运费降低1金",
     tradeoff: "旗舰升级费用增加15金",
-    desc: "每件货物运费降低1金币，旗舰升级费用增加15金币。",
+    desc: "每件货物运费在4金币保底之后降低1金币；旗舰升级费用增加15金币。",
   },
   artisans_workshop: {
     name: "匠人工坊",
     gain: "工匠每次制作多产出1件",
     tradeoff: "工资提高20%",
-    desc: "工匠每次制作多产出1件，工资提高20%。",
+    desc: "工匠每次制作多产出1件，工资提高20%（向下取整）。",
   },
   tax_evasion: {
     name: "隐秘账册",
     gain: "增值税与所得税各减半",
     tradeoff: "每笔订单有15%稽查风险，罚款最高20金",
-    desc: "增值税与所得税各减半。每笔完成交付的订单有15%概率遭稽查，罚款最高20金币。",
+    desc: "增值税与所得税各减半（向下取整）。每笔完成交付的订单有15%概率遭稽查，罚款最高20金币。",
   },
   silk_monopoly: {
     name: "丝绸专营",
     gain: "含丝绸、布衣、锦缎或香囊的订单免运费且金币提高20%",
     tradeoff: null,
-    desc: "含丝绸、布衣、锦缎或香囊的订单免运费，且报酬金币提高20%。",
+    desc: "含丝绸、布衣、锦缎或香囊的订单即使招致藤壶覆底也免运费，且报酬金币提高20%。",
   },
   brokers_network: {
     name: "牙行网络",
-    gain: "牙行密语仅需2金，每次最多额外揭示1条线索",
+    gain: "牙行密语仅需2金，每次最多揭示2条线索",
     tradeoff: null,
-    desc: "购买牙行密语每次花费2金币，并最多额外揭示1条线索。",
+    desc: "每次购买牙行密语花费2金币并最多揭示2条线索。",
   },
   salvage_crane: {
     name: "打捞吊杆",
@@ -221,14 +221,14 @@ const I18N_MODULES_ZH = {
     name: "超载引擎",
     gain: "每笔订单运费降低5金",
     tradeoff: "船只维护费提高10金",
-    desc: "每笔订单运费降低5金币，船只维护费提高10金币。",
+    desc: "每笔订单运费在4金币保底之后降低5金币；船只维护费提高10金币。",
   },
 };
 
 const I18N_RELICS_ZH = {
   brass_sextant: {
     name: "六分铜仪",
-    desc: "所有已完成订单额外提供15%声望。",
+    desc: "所有已完成订单的基础声望额外提高15%。",
   },
   loom_of_suzhou: {
     name: "苏州织机",
@@ -263,11 +263,11 @@ const I18N_RELICS_ZH = {
 const I18N_BANES_ZH = {
   barnacle_hull: {
     name: "藤壶覆底",
-    desc: "每笔订单运费增加3金币，可在船坞花费20金币清除。",
+    desc: "每笔订单运费增加3金币（丝绸专营订单除外），可在船坞花费20金币清除。",
   },
   customs_scrutiny: {
     name: "关务稽核",
-    desc: "所得税率额外增加5%，可在船坞花费20金币清除。",
+    desc: "所得税率额外增加5个百分点，可在船坞花费20金币清除。",
   },
 };
 
@@ -289,7 +289,7 @@ const I18N_EVENTS_ZH = {
         detail: "免费招募1名纺织女工加入工坊",
         tags: [
           { tone: "gain", text: "+1名纺织女工" },
-          { tone: "cost", text: "每回合工资+8金" },
+          { tone: "cost", text: "每回合基础工资+8金" },
         ],
       },
       {
@@ -368,9 +368,10 @@ const I18N_EVENTS_ZH = {
     choices: [
       {
         label: "迎浪硬扛风暴",
-        detail: "拥有风暴提灯或御龙战舰可获12声望；否则随机损失1份原料",
+        detail:
+          "拥有风暴提灯或御龙战舰可获12声望；否则若舱中有原料，随机损失1份原料",
         tags: [
-          { tone: "risk", text: "损失1份原料" },
+          { tone: "risk", text: "若携带原料则损失1份" },
           { tone: "safe", text: "抗风暴装备得+12声望" },
         ],
       },
@@ -395,7 +396,7 @@ const I18N_EVENTS_ZH = {
         tags: [
           { tone: "cost", text: "-20金" },
           { tone: "gain", text: "+1件成品" },
-          { tone: "risk", text: "30%关务稽核（所得税+5%）" },
+          { tone: "risk", text: "30%关务稽核（税率+5个百分点）" },
         ],
       },
       {
@@ -461,7 +462,7 @@ const I18N_GLOSSARY_ZH = {
   rank: {
     term: "船长阶位与经验",
     short: "跨局永久保留的账号成长体系。",
-    body: "每交付一笔订单、完成一个回合或结束一局单人与联机对局都会获得经验。提升船长阶位可永久解锁更多船长身份与旗舰。",
+    body: "单人航行每交付1笔订单得15经验、精英订单得35经验、每通过1回合得25经验，胜利另得100 + floor(声望 / 5)经验；破产时得 max(15, 15乘以已通过回合数 + floor(声望 / 10))经验。多人联机在结算时一次性发放经验：破产20、落败45、平局65、获胜95，另加 floor(声望 / 8)与每通过1回合25经验。提升船长阶位可永久解锁更多船长身份与旗舰。",
   },
   crafted: {
     term: "成品",
@@ -471,12 +472,12 @@ const I18N_GLOSSARY_ZH = {
   elite: {
     term: "精英订单",
     short: "第3、5、7、8回合出现的高回报订单。",
-    body: "需同时交付1种原料与1种成品。奖励25点额外声望与1件永久遗物（若已集齐全部8件遗物则改为35点额外声望），且免征增值税。",
+    body: "需交付2至3份同一种原料与1份成品。奖励25点额外声望与1件永久遗物（若已集齐全部8件遗物则改为35点额外声望），且免征增值税。",
   },
   freight: {
     term: "运费",
     short: "交付每笔港口订单时扣除的运输费用。",
-    body: "基础运费为每件货物2金。每提升1级旗舰等级可减免5金运费，最低降至4金。模块、航道与福缘可进一步降低运费，甚至降至0金。",
+    body: "基础运费为每件货物2金。先减去保底前减免：每级旗舰5金、疾风快船3金，顺风顺水生效时再加4金，最低降至4金；随后散货索具按件数每件再减1金、超载引擎再减5金（最低均降至0金），再乘航道与丝路顺风倍率（向下取整）。之后藤壶覆底加3金；若订单含丝绸类货物，丝绸专营将运费降为0金。",
   },
   gold: {
     term: "金币（金）",
@@ -491,7 +492,7 @@ const I18N_GLOSSARY_ZH = {
   tax: {
     term: "所得税",
     short: "离开船坞时按回合净利润征收10%。",
-    body: "离开船坞进入下一回合时，按“回合收入减去回合支出”的10%征收。若支出高于收入则税额为0金。所得税至多扣除现有金币，绝不会导致破产。",
+    body: "离开船坞进入下一回合时，按“回合收入减去回合支出”的10%征收。收入包括订单报酬、翡翠算盘金币、应急贷款福缘金币与奇遇收益；支出包括增值税、运费、货批、货物市场与福缘刷新、牙行密语、工资、遣散费、维护费、升级、清除厄运、奇遇损失与稽查罚款；打捞吊杆退还的运费会冲减支出。若支出高于收入则税额为0金。所得税至多扣除现有金币，绝不会导致破产。",
   },
   keep: {
     term: "保留（市场货批）",
@@ -501,7 +502,7 @@ const I18N_GLOSSARY_ZH = {
   bane: {
     term: "海上厄运",
     short: "高风险奇遇留下的持续负面状态。",
-    body: "会跨回合持续生效，直到在船坞每项花费20金清除。藤壶覆底令每笔订单运费加3金；关务稽核令所得税率提高5%。",
+    body: "会跨回合持续生效，直到在船坞每项花费20金清除。藤壶覆底令每笔订单运费加3金（丝绸专营订单除外）；关务稽核令所得税率提高5个百分点。",
   },
   encounter: {
     term: "海上奇遇",
@@ -516,7 +517,7 @@ const I18N_GLOSSARY_ZH = {
   net_gold: {
     term: "净收益",
     short: "交付一笔港口订单后立即到手的金币净额。",
-    body: "等于订单报酬减去运费与增值税，再加上翡翠算盘等固定加成。绿色代表交付盈利，红色代表运费与税费高于报酬。",
+    body: "等于订单报酬减去运费与增值税，再加翡翠算盘（+4金）与打捞吊杆退还的运费，并扣除隐秘账册的稽查罚款。绿色代表交付盈利，红色代表运费、税费与罚款高于报酬。",
   },
   raw: {
     term: "原料",
@@ -571,7 +572,7 @@ const I18N_GLOSSARY_ZH = {
   vat: {
     term: "增值税",
     short: "对普通成品订单预估利润征收的5%税费。",
-    body: "仅针对普通成品订单，按“售价减去平均原料成本与工匠工资”的5%计征。原料订单与精英订单均免征增值税。",
+    body: "仅针对普通成品订单，按“售价减去平均原料成本与标准工匠基础工资”的5%计征。原料订单与精英订单均免征增值税。",
   },
   voyage: {
     term: "回合",
@@ -698,8 +699,8 @@ const I18N_STRINGS = {
     solo_ready_title: "Ready to cast off",
     solo_meta_survive: "Survive 8 rounds",
     solo_meta_rep: "Renown wins",
-    solo_guided_title: "Guided First Voyage",
-    solo_guided_sub: "First Mate highlights each step on Round 1",
+    solo_guided_title: "First Mate Guide",
+    solo_guided_sub: "First Mate highlights each step through one guided round",
     solo_on: "On",
     solo_off: "Off",
     solo_set_sail: "Set sail",
@@ -1160,7 +1161,7 @@ const I18N_STRINGS = {
     order_modal_net: "Net Gold",
     order_modal_rep: "Renown earned",
     order_modal_note:
-      "Net Gold is the immediate payout after Shipping and VAT, including fixed bonuses. Cargo Market purchases and end of round income tax are separate. Random effects such as Salvage Crane or Hidden Ledger may shift the final payout.",
+      "Net Gold is the immediate payout after Shipping and VAT, including fixed bonuses. Cargo Market purchases and end of round income tax are separate. Random effects such as Salvage Crane refunds, Shadow Ledger VAT waivers, or Hidden Ledger audit fines may shift the final payout.",
     warn_eyebrow: "Round {round} · Upkeep warning",
     warn_orders_title: "Dock short of Gold?",
     warn_bankrupt_title: "Declare bankruptcy?",
@@ -1179,11 +1180,9 @@ const I18N_STRINGS = {
     rumor_title: "Broker's Whisper",
     rumor_none_left: "No upcoming Port Orders remain to reveal.",
     rumor_desc_one:
-      "Each purchase yields 1 clue that reveals an upcoming Port Order so you know what to buy. Cost: {cost}.{extra}",
+      "Each purchase yields 1 clue that reveals an upcoming Port Order so you know what to buy. Cost: {cost}.",
     rumor_desc_many:
-      "Each purchase yields {n} clues that reveal upcoming Port Orders so you know what to buy. Cost: {cost}.{extra}",
-    rumor_broker_extra:
-      " Broker's Network reveals up to 1 extra clue per purchase.",
+      "Each purchase yields {n} clues that reveal upcoming Port Orders so you know what to buy. Cost: {cost}.",
     rumor_buy_one: "Buy Whisper · {cost}",
     rumor_buy_many: "Buy Whispers · {cost}",
     rumor_none_btn: "All Whispers gathered this round",
@@ -1208,10 +1207,11 @@ const I18N_STRINGS = {
       "Your current voyage, cargo, and upgrades will be cleared. Captain Rank, XP, and trophies are kept.",
     restart_sp_stay: "Keep playing",
     tour_eyebrow: "Quick tour · {cur} of {total}",
+    tour_steps_aria: "Quick tour steps",
     coach_hide: "Hide",
     fit_low_gold: "Great fit · boosts low Gold",
     fit_flex_gold: "Flexible Gold boost",
-    fit_silk_match: "Fits your {n} Silk goods",
+    fit_silk_match: "Matches your Silk stock ({n})",
     fit_silk_need: "Best with Silk stock",
     fit_hemp_good: "Good for stocking Hemp Cloth",
     fit_hemp_have: "Hold already has Hemp Cloth",
@@ -1237,7 +1237,7 @@ const I18N_STRINGS = {
     fit_free_refunds: "No downside · free refunds",
     fit_maint_warn: "Adds +10g Ship upkeep",
     fit_maint_heavy: "Heavy +10g Ship upkeep",
-    toast_guided_done: "First voyage complete! You have the helm now.",
+    toast_guided_done: "Guided round complete! You have the helm now.",
     toast_guided_hide:
       "First Mate guide hidden. Turn it back on anytime from the menu.",
     toast_guided_show: "First Mate guide enabled for this voyage.",
@@ -1292,6 +1292,24 @@ const I18N_STRINGS = {
     toast_finish_match_hist:
       "Finish or leave your match to view your match record.",
     toast_lang_switched: "Language set to English.",
+    chat_btn: "Chat",
+    chat_title_room: "Room Chat",
+    chat_title_match: "Fleet Chat",
+    chat_open_aria: "Open fleet chat",
+    chat_sub_captain: "1 captain in channel",
+    chat_sub_captains: "{n} captains in channel",
+    chat_quick_aria: "Quick messages",
+    chat_empty: "No messages yet. Say hello to your fellow captains.",
+    chat_placeholder: "Message fellow captains...",
+    chat_send: "Send",
+    chat_quick_1: "Good luck!",
+    chat_quick_2: "Ready!",
+    chat_quick_3: "Nice trade!",
+    chat_quick_4: "One moment",
+    chat_toast_preview: "{name}: {text}",
+    err_CHAT_EMPTY: "Message cannot be empty.",
+    err_CHAT_RATE_LIMIT: "Sending messages too quickly. Pause a moment.",
+    err_CHAT_NO_CHANNEL: "Join a co-op room or match to chat.",
     err_BAD_USERNAME:
       "Username must be 3 to 20 characters using letters, numbers, underscores, or dashes.",
     err_BAD_PASSWORD: "Password must be 6 to 128 characters.",
@@ -1335,6 +1353,8 @@ const I18N_STRINGS = {
     ev_bane_delta: "Bane: {name}",
     ev_out_wreck_bane:
       "Recovered 2 Silk and 2 Tea Leaves, though reef barnacles clung to the hull!",
+    ev_out_wreck_bane_owned:
+      "Recovered 2 Silk and 2 Tea Leaves. Barnacle Hull was already aboard, so no new Bane took hold.",
     ev_out_wreck_clean:
       "Recovered 2 Silk and 2 Tea Leaves cleanly from the drifting crates!",
     ev_out_wreck_weaver: "A grateful Weaver joined your workshop!",
@@ -1352,13 +1372,15 @@ const I18N_STRINGS = {
     ev_out_pirate_empty:
       "Grazed by cannon fire! With 0g Gold, no Gold was lost.",
     ev_out_squall_shield: "Rode out the storm safely! Gained 12 Renown!",
-    ev_out_squall_loss: "A rogue wave washed 1 lot of {good} overboard.",
+    ev_out_squall_loss: "A rogue wave washed 1 unit of {good} overboard.",
     ev_out_squall_empty:
-      "Weathered the squall with an empty deck and zero losses.",
+      "Weathered the squall with no raw goods aboard and zero losses.",
     ev_out_squall_pilot:
       "Skilled coastal pilot steered you clear for 10 Renown!",
     ev_out_auction_bane:
       "Won the auction! Unpacked 1 {good}, though harbor inspectors noted the ledger (Customs Scrutiny)!",
+    ev_out_auction_bane_owned:
+      "Won the auction! Unpacked 1 {good}. Customs Scrutiny was already active, so no new Bane took hold.",
     ev_out_auction_clean: "Won the auction! Unpacked 1 {good}!",
     ev_out_auction_intel:
       "Elders shared harbor manifests! 1 order is now guaranteed for Port Orders.",
@@ -1387,8 +1409,8 @@ const I18N_STRINGS = {
     menu_voyage: "当前航程",
     menu_save: "保存航程",
     menu_log: "航海日志",
-    menu_guided_show: "开启首航引导",
-    menu_guided_hide: "隐藏首航引导",
+    menu_guided_show: "开启大副引导",
+    menu_guided_hide: "隐藏大副引导",
     menu_lang_switch: "切换为英文",
     menu_session: "会话",
     menu_restart: "重新开局",
@@ -1477,8 +1499,8 @@ const I18N_STRINGS = {
     solo_ready_title: "扬帆待发",
     solo_meta_survive: "完成8个回合",
     solo_meta_rep: "声望决胜",
-    solo_guided_title: "首航引导",
-    solo_guided_sub: "大副将在第1回合逐项标亮操作要点",
+    solo_guided_title: "大副引导",
+    solo_guided_sub: "大副将在1个回合内逐项标亮操作要点",
     solo_on: "开启",
     solo_off: "关闭",
     solo_set_sail: "扬帆起航",
@@ -1913,7 +1935,7 @@ const I18N_STRINGS = {
     order_modal_net: "净收益",
     order_modal_rep: "获得声望",
     order_modal_note:
-      "净收益为订单报酬扣除运费与增值税并计入固定加成后的即时现金。市场采买支出与回合末所得税另行核算，打捞吊杆或隐秘账册等随机效果可能改变最终金额。",
+      "净收益为订单报酬扣除运费与增值税并计入固定加成后的即时现金。市场采买支出与回合末所得税另行核算，打捞吊杆退还运费、暗账秘录免除增值税或隐秘账册稽查罚款等随机效果可能改变最终金额。",
     warn_eyebrow: "第{round}回合 · 开支警报",
     warn_orders_title: "金币不足仍要进港？",
     warn_bankrupt_title: "确认宣告破产？",
@@ -1931,10 +1953,9 @@ const I18N_STRINGS = {
     rumor_title: "牙行密语",
     rumor_none_left: "本回合已无更多待揭示的港口订单。",
     rumor_desc_one:
-      "每次购买可揭示1条线索，提前锁定1笔即将出现的保底港口订单，助你精准备货。费用：{cost}。{extra}",
+      "每次购买可揭示1条线索，提前锁定1笔即将出现的保底港口订单，助你精准备货。费用：{cost}。",
     rumor_desc_many:
-      "每次购买可揭示{n}条线索，提前锁定{n}笔即将出现的保底港口订单，助你精准备货。费用：{cost}。{extra}",
-    rumor_broker_extra: "牙行网络每次最多额外揭示1条线索。",
+      "每次购买可揭示{n}条线索，提前锁定{n}笔即将出现的保底港口订单，助你精准备货。费用：{cost}。",
     rumor_buy_one: "购买密语 · {cost}",
     rumor_buy_many: "购买密语 · {cost}",
     rumor_none_btn: "本回合密语已全部探明",
@@ -1959,6 +1980,7 @@ const I18N_STRINGS = {
       "当前航程进度、货物与模块将被清空，船长阶位、经验与奖杯会完整保留。",
     restart_sp_stay: "继续航行",
     tour_eyebrow: "快速导览 · 第{cur}/{total}页",
+    tour_steps_aria: "快速导览步骤",
     coach_hide: "隐藏",
     fit_low_gold: "绝佳契合 · 缓解缺金",
     fit_flex_gold: "灵活补充资金",
@@ -1988,9 +2010,9 @@ const I18N_STRINGS = {
     fit_free_refunds: "无副作用 · 运费返还",
     fit_maint_warn: "船只维护费加10金",
     fit_maint_heavy: "维护压力较重（+10金）",
-    toast_guided_done: "首航圆满结束！接下来由您全权掌舵。",
-    toast_guided_hide: "已隐藏首航引导，随时可在右上菜单重新开启。",
-    toast_guided_show: "已为本航程开启首航引导。",
+    toast_guided_done: "大副引导回合完成！接下来由您全权掌舵。",
+    toast_guided_hide: "已隐藏大副引导，随时可在右上菜单重新开启。",
+    toast_guided_show: "已为本航程开启大副引导。",
     toast_boon_need_gold: "刷新福缘需要5金币。",
     toast_offer_released: "已取消货批保留。",
     toast_offer_switched: "已将保留货批切换为{port}。",
@@ -2041,6 +2063,24 @@ const I18N_STRINGS = {
     toast_reconnected: "已重新连回当前对局。",
     toast_finish_match_hist: "请先完成或退出当前对局再查看战绩档案。",
     toast_lang_switched: "已切换为中文界面。",
+    chat_btn: "聊天",
+    chat_title_room: "房间频道",
+    chat_title_match: "船队频道",
+    chat_open_aria: "打开船队聊天频道",
+    chat_sub_captain: "频道内共1位船长",
+    chat_sub_captains: "频道内共{n}位船长",
+    chat_quick_aria: "快捷消息",
+    chat_empty: "暂无消息，向同航的船长们打个招呼吧。",
+    chat_placeholder: "向同局船长发送消息…",
+    chat_send: "发送",
+    chat_quick_1: "祝各位顺风！",
+    chat_quick_2: "准备好了！",
+    chat_quick_3: "好交易！",
+    chat_quick_4: "稍等片刻",
+    chat_toast_preview: "{name}：{text}",
+    err_CHAT_EMPTY: "消息内容不能为空。",
+    err_CHAT_RATE_LIMIT: "发言过于频繁，请稍后再试。",
+    err_CHAT_NO_CHANNEL: "加入多人联机房间或对局后即可聊天。",
     err_BAD_USERNAME: "用户名须为3至20位，仅限字母、数字、下划线或连字符。",
     err_BAD_PASSWORD: "密码长度须为6至128位字符。",
     err_USERNAME_TAKEN: "该用户名已被注册。",
@@ -2079,6 +2119,8 @@ const I18N_STRINGS = {
     ev_relic_delta: "遗物：{name}",
     ev_bane_delta: "厄运：{name}",
     ev_out_wreck_bane: "打捞到2份丝绸与2份茶叶，但船底附上了藤壶！",
+    ev_out_wreck_bane_owned:
+      "打捞到2份丝绸与2份茶叶；船上本就有藤壶覆底，未再叠加新厄运。",
     ev_out_wreck_clean: "顺利从漂流木箱中打捞出2份丝绸与2份茶叶！",
     ev_out_wreck_weaver: "一位心怀感激的纺织女工加入了您的工坊！",
     ev_out_wreck_gold: "找到一只进水的铁匣，内藏24金币！",
@@ -2094,9 +2136,11 @@ const I18N_STRINGS = {
     ev_out_pirate_empty: "船舷遭炮火擦伤，但舱中并无余金可损。",
     ev_out_squall_shield: "安然渡过风暴！获得12声望！",
     ev_out_squall_loss: "巨浪卷走了甲板上的1份{good}。",
-    ev_out_squall_empty: "甲板空空如也，平安度过狂风毫发无损。",
+    ev_out_squall_empty: "舱中没有原料可损，平安度过狂风。",
     ev_out_squall_pilot: "老练领航员带路避险，获得10声望！",
     ev_out_auction_bane: "竞拍得手，开箱获1件{good}，但关务稽核盯上了账册！",
+    ev_out_auction_bane_owned:
+      "竞拍得手，开箱获1件{good}；关务稽核本已生效，未再叠加新厄运。",
     ev_out_auction_clean: "竞拍得手，开箱获1件{good}！",
     ev_out_auction_intel: "耆老分享了港口货单，港口订单阶段已锁定1笔保底订单。",
     ev_out_auction_none: "耆老手中已无更多货单可分享。",
@@ -2625,8 +2669,11 @@ function hydrateStaticLang() {
   setText("brand-name-text", "brand_name");
   setText("brand-sub-text", "brand_sub");
   setText("ship-btn-label", "ship_btn");
+  setText("chat-btn-label", "chat_btn");
   setText("save-btn-label", "save_btn");
   setText("lang-btn-label", "lang_toggle_label");
+  setAttr("btn-chat-drawer", "title", "chat_open_aria");
+  setAttr("btn-chat-drawer", "aria-label", "chat_open_aria");
   setAttr("btn-lang", "title", "lang_toggle_title");
   setAttr("btn-lang", "aria-label", "lang_toggle_title");
   setAttr("btn-save", "title", "save_tip");
@@ -2667,6 +2714,9 @@ function setLang(lang, silent = false) {
   if (typeof renderInviteBanners === "function") renderInviteBanners();
   if (typeof refreshOpenOverlayOnLangChange === "function") {
     refreshOpenOverlayOnLangChange();
+  }
+  if (typeof refreshOpenChatOnLangChange === "function") {
+    refreshOpenChatOnLangChange();
   }
   if (!silent && typeof showToast === "function") {
     showToast(t("toast_lang_switched"), "teal");

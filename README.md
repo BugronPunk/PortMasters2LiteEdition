@@ -2,7 +2,7 @@
 
 PortMasters 2 Lite Edition is a maritime trade and fleet management game set across five Silk Road ports: Quanzhou, Guangzhou, Ningbo, Yangzhou, and Hangzhou. Over eight rounds, you chart Sea Lanes, gather Fortunes, stock Raw and Crafted goods, hire workshop Artisans, fill Port Orders, pay Dock Upkeep, and upgrade your Flagship while building Renown.
 
-The project is organized into a modular Python WebSocket and HTTP backend (`server.py` and `backend/`) backed by SQLite, paired with a modular browser frontend (`frontend/`) with embedded fonts, full live English and Chinese bilingual support, and 64 original hand coded woodblock illustrations.
+The project is organized into a modular Python WebSocket and HTTP backend (`server.py` and `backend/`) backed by SQLite, paired with a modular browser frontend (`frontend/`) with embedded fonts, full live English and Chinese bilingual support, and 75 original hand coded woodblock illustrations.
 
 ## Running the Game
 
@@ -33,15 +33,15 @@ Switch seamlessly between English and Chinese at any time from the Auth Gate tog
 
 ## Game Modes
 
-### Solo Voyages and Guided First Voyage
+### Solo Voyages and First Mate Guide
 
-Choose any unlocked Captain and Flagship, then sail through eight rounds at your own pace. Brand new accounts start with **Guided First Voyage** enabled automatically, giving step by step First Mate highlights through all eight steps of Round 1 (toggleable anytime in the Solo Departure panel or game menu). Solo progress saves locally in your browser with the Save button or `Ctrl+S` and resumes from the Solo tab.
+Choose any unlocked Captain and Flagship, then sail through eight rounds at your own pace. Brand new accounts start with **First Mate Guide** enabled automatically, giving step by step First Mate highlights through all eight steps of one guided round (toggleable anytime in the Solo Departure panel or game menu). Solo progress saves locally in your browser with the Save button or `Ctrl+S` and resumes from the Solo tab.
 
 ### Co-op
 
 Co-op runs over the same WebSocket connection in two formats using the Captain and Flagship you selected on the Solo tab:
 
-- **Two player duels:** Invite any available captain listed under Captains in port. When they accept, both players enter a duel lobby and ready up to launch.
+- **2P Duels:** Invite any available captain listed under Captains in port. When they accept, both players enter a duel lobby and ready up to launch.
 - **Public rooms (2 to 5 players):** Host a room with a custom name and player cap up to 5. Anyone in the lobby can see open rooms, join, or leave freely. Hosts can invite idle players into open berths, remove players from the room, and start the match once at least two captains are seated.
 
 Declining a direct duel invite or a room invite places a 20 second cooldown on the sender for that specific player. Invites expire automatically after 45 seconds.
@@ -53,8 +53,8 @@ During an active co-op match, all captains sail through eight rounds and seven s
 Each run spans eight rounds, and every round follows four stages:
 
 1. **Route (Sea Lane and Fortune):** Pick a Sea Lane to set Shipping rates, order bonuses, Imperial Tariffs, and Maritime Encounter frequency for one round, then draft a free Fortune with no downside (optional 5 Gold rerolls are available, and the first Fortune reroll each round is free with Ivory Dice).
-2. **Cargo (Cargo Market and Artisan Workshop):** Visit the Cargo Market to buy up to five lots, **Keep** one unbought offer for the next round, **Reroll** the market for 6 Gold, or buy **Broker's Whispers** that reveal upcoming Port Orders. Afterward, you can optionally hire Weavers, Master Weavers, or Sachet Makers to turn Raw goods into Crafted goods delivered at Dock Settlement for the next round. Materials leave your hold as soon as you assign a task, and hired Artisans collect wages at Dock even if left idle.
-3. **Orders (Maritime Encounter and Port Orders):** Depending on your Sea Lane, a Maritime Encounter may interrupt the crossing with colored Cost, Gain, Risk, and Safe tags followed by an Outcome summary. Once in port, fill ready Port Orders for Net Gold and Renown. Surge orders pay 25% more Gold, and Elite Orders appear on Rounds 3, 5, 7, and 8 requiring one Raw good and one Crafted good for 25 bonus Renown and a Relic (or 35 bonus Renown if all Relics are owned). Standard crafted orders carry 5% VAT on estimated profit, while raw orders and Elite Orders do not.
+2. **Cargo (Cargo Market and Artisan Workshop):** Visit the Cargo Market to buy up to five lots, **Keep** one unbought offer for the next round, **Reroll** the market for 6 Gold (free once per round with Ivory Dice), or buy **Broker's Whispers** (5 Gold, or 2 Gold with Harbor Oracle or Broker's Network) that reveal upcoming Port Orders. Afterward, you can optionally hire Weavers, Master Weavers, or Sachet Makers to turn Raw goods into Crafted goods delivered at Dock Settlement for the next round. Materials leave your hold as soon as you assign a task, and hired Artisans collect wages at Dock even if left idle.
+3. **Orders (Maritime Encounter and Port Orders):** Depending on your Sea Lane, a Maritime Encounter may interrupt the crossing with colored Cost, Gain, Risk, and Safe tags followed by an Outcome summary. Once in port, fill ready Port Orders for Net Gold and Renown. Surge orders pay 25% more Gold, and Elite Orders appear on Rounds 3, 5, 7, and 8 requiring 2 to 3 units of one Raw good and 1 Crafted good for 25 bonus Renown and a Relic (or 35 bonus Renown if all Relics are owned). Standard crafted orders carry 5% VAT on estimated profit, while raw orders and Elite Orders do not.
 4. **Dock (Dock Settlement and Shipyard):** Artisan deliveries enter your hold and Artisan wages are settled automatically. Confirm Ship upkeep to enter the Shipyard, where you can upgrade your Flagship up to Flagship Level 3 (each level cuts Shipping by 5 Gold down to a 4 Gold floor and opens one module slot), draft or swap permanent Ship Modules for free (0 Gold), or cleanse Maritime Banes for 20 Gold each. Leaving the Shipyard settles 10% Income tax on net positive round profit and begins the next round. Clearing Round 4 awards a free Milestone Relic (or 35 bonus Renown if all Relics are owned).
 
 Running short of Gold for Upkeep (Artisan wages plus Ship upkeep) ends your fleet in bankruptcy, while keeping earned XP and Captain Rank progress. Income tax never causes bankruptcy.
@@ -73,27 +73,27 @@ Artisans promote to **Skilled** (double base output) after crafting 2 goods, or 
 
 Captains unlock permanently as your Captain Rank grows:
 
-- **Fleet Commander (Rank 1):** Starts with a Level 1 Flagship, 110 Gold, and the Brass Sextant for 15% extra order Renown.
+- **Fleet Commander (Rank 1):** Starts with a Level 1 Flagship, 110 Gold, and the Brass Sextant for 15% extra base order Renown.
 - **Silk Guildmaster (Rank 1):** Starts with 85 Gold, extra Silk, a hired Weaver, and the Loom of Suzhou.
 - **Shadow Corsair (Rank 2):** Starts with 135 Gold and the Shadow Ledger for 10% extra order Gold and a 25% chance to waive VAT.
 - **Harbor Oracle (Rank 3):** Starts with 95 Gold, Broker's Whispers that cost 2 Gold, 1 free Broker's Whisper each round, and the Jade Abacus.
-- **Imperial Envoy (Rank 5):** Starts with 105 Gold, 10% bonus order Renown, and the Porcelain Teapot.
+- **Imperial Envoy (Rank 5):** Starts with 105 Gold, 10% bonus base order Renown, and the Porcelain Teapot.
 - **Grand Navigator (Rank 7):** Starts with a Level 1 Flagship, 120 Gold, Ivory Dice for a free Cargo Market reroll and Fortune reroll every round, plus the Storm Lantern.
 
 ## Flagships
 
 - **Merchant Junk (Rank 1):** Dependable wooden Flagship with standard 15 Gold Ship upkeep and balanced cargo handling.
-- **Swift Clipper (Rank 2):** Adds 3 Gold to your Shipping discount on every order (4 Gold minimum Shipping).
+- **Swift Clipper (Rank 2):** Adds 3 Gold to your Shipping discount on every order (4 Gold minimum before modules and lanes).
 - **Treasure Carrack (Rank 4):** Grants 1 extra module slot at every Flagship Level and 10% bonus Gold on all orders.
-- **Dragon Warship (Rank 6):** Blocks storm cargo loss and adds 12 Renown when riding out a Tempest, grants 15% extra order Renown, always runs pirate blockades safely, and adds 3 Gold to Ship upkeep.
+- **Dragon Warship (Rank 6):** Blocks storm cargo loss and adds 12 Renown when riding out a Tempest, grants 15% extra base order Renown, always runs pirate blockades safely, and adds 3 Gold to Ship upkeep.
 
 ## Sea Lanes, Fortunes, Modules, Relics, Banes, and Encounters
 
-- **Sea Lanes (4):** Calm Tradewinds (balanced, 45% encounter chance), Monsoon Shortcut (halved Shipping, 5% extra order Gold, 85% encounter chance), Imperial Escort (20% extra Renown, 3 Gold Imperial Tariff per cargo purchase, 55% encounter chance), and Smuggler Cove (20% higher order Gold, more Crafted lots, 80% encounter chance).
+- **Sea Lanes (4):** Calm Tradewinds (balanced, 45% encounter chance), Monsoon Shortcut (halved Shipping, 5% extra order Gold, 85% encounter chance), Imperial Escort (20% extra base Renown, 3 Gold Imperial Tariff per cargo purchase, 55% encounter chance), and Smuggler Cove (20% higher order Gold, more Crafted lots, 80% encounter chance).
 - **Fortunes (9):** Free temporary one round bonuses: Silk Road Tailwind, Favorable Tides, Merchant's Charm, Artisan's Inspiration, Emergency Loan, Tax Relief, Hemp Monopoly, Apprentice Legacy, and Golden Manifest.
 - **Ship Modules (8):** Free permanent Shipyard refits occupying 1 module slot: Smuggler's Hold, Bulk Rigging, Artisan's Workshop, Hidden Ledger, Silk Monopoly, Broker's Network, Salvage Crane, and Overdrive Engine.
 - **Relics (8):** Permanent passive treasures with no downside: Brass Sextant, Loom of Suzhou, Shadow Ledger, Jade Abacus, Golden Anchor, Porcelain Teapot, Ivory Dice, and Storm Lantern.
-- **Maritime Banes (2):** Barnacle Hull (adds 3 Gold Shipping per order) and Customs Scrutiny (adds 5% Income tax), risked in encounters and cleansed at the Shipyard for 20 Gold.
+- **Maritime Banes (2):** Barnacle Hull (adds 3 Gold Shipping per order except Silk Monopoly orders) and Customs Scrutiny (adds 5 percentage points to your Income tax rate), risked in encounters and cleansed at the Shipyard for 20 Gold.
 - **Maritime Encounters (5):** Drifting Merchant Wreck, Wandering Antiquarian, Corsair Blockade, Tempest on the Horizon, and Secret Guild Auction.
 - **Trophies (6):** Sea Master (complete all 8 rounds), Silk Road Legend (finish with 300 or more Renown), Golden Fleet (hold 250 Gold at once), Relic Hunter (own 3 Relics in one run), Master Shipwright (reach Flagship Level 3), and Guild Magnate (employ 3 Artisans at once).
 
@@ -125,9 +125,9 @@ Keyboard shortcuts:
 - `frontend/`: Modular browser client served directly with no build step:
   - `index.html`: Semantic application shell and SVG definitions.
   - `styles/`: Modular stylesheets (`fonts.css`, `tokens.css`, `layout.css`, `components.css`, `screens.css`, `responsive.css`).
-  - `js/data/`: Game catalogs and A to Z glossary (`catalogs.js`), complete English and Chinese localization engine (`i18n.js`), engraved UI icons (`icons.js`), and 64 woodblock SVG illustrations (`avatars.js`).
+  - `js/data/`: Game catalogs and A to Z glossary (`catalogs.js`), complete English and Chinese localization engine (`i18n.js`), engraved UI icons (`icons.js`), and 75 woodblock SVG illustrations (`avatars.js`).
   - `js/engine/`: Core state (`state.js`), economy and generators (`economy.js`), round loop (`voyage.js`), dock and shipyard (`dock.js`), and local persistence plus Web Audio (`storage.js`).
-  - `js/ui/`: Guided First Voyage, Stage Tips, and five tab Game Manual (`coaching.js`), shell and action dock (`shell.js`), stage views (`phases.js`), and harbor lobby plus live co-op standings (`lobby.js`).
+  - `js/ui/`: First Mate Guide, Stage Tips, and five tab Game Manual (`coaching.js`), shell and action dock (`shell.js`), stage views (`phases.js`), and harbor lobby plus live co-op standings (`lobby.js`).
   - `js/net/`: WebSocket client (`client.js`), synchronized co-op runner (`co-op.js`), and keyboard plus startup wiring (`boot.js`).
 - `requirements.txt`: Python dependency pin (`websockets==16.0.0`).
 - `portmasters.db`: Local SQLite database created automatically at runtime (ignored by git).

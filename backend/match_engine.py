@@ -35,6 +35,7 @@ class MatchMixin:
             "finished": match.finished,
             "ready_count": ready_count,
             "active_count": len(active_players),
+            "chat": match.chat[-50:],
             "players": [
                 {
                     "user_id": p.user_id,
@@ -86,6 +87,7 @@ class MatchMixin:
             round=1,
             max_rounds=MAX_ROUNDS,
             phase="sea_lane",
+            chat=list(room.chat[-50:]),
         )
         for uid in room.order:
             m = room.members[uid]
@@ -362,12 +364,30 @@ class MatchMixin:
         self.matches.pop(match.id, None)
         await self.broadcast_lobby()
 
+    async def _room_disconnect_grace_expire(self, user_id: int) -> None:
+        try:
+            await asyncio.sleep(8.0)
+        except asyncio.CancelledError:
+            return
+        self.room_disconnect_tasks.pop(user_id, None)
+        if user_id not in self.clients and user_id in self.user_room:
+            await self._remove_from_room(user_id)
+            await self.broadcast_lobby()
+
     async def _handle_user_depart(
         self, user_id: int, explicit_logout: bool = False
     ) -> None:
         self._clear_user_invites(user_id)
         if user_id in self.user_room:
-            await self._remove_from_room(user_id)
+            old_task = self.room_disconnect_tasks.pop(user_id, None)
+            if old_task and not old_task.done():
+                old_task.cancel()
+            if explicit_logout:
+                await self._remove_from_room(user_id)
+            else:
+                self.room_disconnect_tasks[user_id] = asyncio.create_task(
+                    self._room_disconnect_grace_expire(user_id)
+                )
         mid = self.user_match.get(user_id)
         if mid and mid in self.matches:
             if explicit_logout:

@@ -533,6 +533,22 @@
 
           <button
             type="button"
+            id="btn-chat-drawer"
+            class="chat-toggle-btn"
+            onclick="toggleChatDrawer()"
+            aria-label="Open fleet chat"
+            aria-haspopup="dialog"
+            title="Open fleet chat"
+          >
+            <span id="ico-chat-btn"></span>
+            <span id="chat-btn-label">Chat</span>
+            <span id="chat-unread-badge" class="chat-unread-badge" hidden
+              >0</span
+            >
+          </button>
+
+          <button
+            type="button"
             id="btn-lang"
             class="lang-toggle-btn"
             onclick="toggleLang()"
@@ -782,6 +798,7 @@
     <div id="toast-root" aria-live="polite" aria-atomic="false"></div>
     <div id="modal-root"></div>
     <div id="drawer-root"></div>
+    <div id="chat-root"></div>
     <script src="js/data/catalogs.js"></script>
     <script src="js/data/i18n.js"></script>
     <script src="js/data/icons.js"></script>

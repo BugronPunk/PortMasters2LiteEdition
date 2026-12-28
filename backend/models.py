@@ -16,6 +16,7 @@ class ClientSession:
     user_id: int | None = None
     username: str | None = None
     token: str | None = None
+    chat_times: list[float] = field(default_factory=list)
 
 
 @dataclass
@@ -53,6 +54,7 @@ class Room:
     mode: str
     members: dict[int, RoomMember] = field(default_factory=dict)
     order: list[int] = field(default_factory=list)
+    chat: list[dict[str, Any]] = field(default_factory=list)
     created_at: float = field(default_factory=time.monotonic)
 
 
@@ -86,5 +88,6 @@ class Match:
     phase: str = "sea_lane"
     players: dict[int, MatchPlayer] = field(default_factory=dict)
     order: list[int] = field(default_factory=list)
+    chat: list[dict[str, Any]] = field(default_factory=list)
     finished: bool = False
     started_at: float = field(default_factory=time.monotonic)

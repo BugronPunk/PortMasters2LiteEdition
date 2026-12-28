@@ -69,6 +69,7 @@ function shouldStartGuided() {
 
 function toggleHubGuided() {
   PM.guidedPref = !shouldStartGuided();
+  if (typeof saveUiState === "function") saveUiState();
   render();
 }
 
@@ -190,18 +191,23 @@ function getGuidedBrief() {
   const safe = game.money >= reserve.total;
   const spendable = game.money - reserve.total;
   switch (game.phase) {
-    case "sea_lane":
+    case "sea_lane": {
+      const lanes = game._laneChoices || SEA_LANES.slice(0, 3);
+      const selectedOk = lanes.some((l) => l.id === _draftSelection.sea_lane);
+      const firstKey = lanes.some((l) => l.id === "tradewind")
+        ? "draft-lane-tradewind"
+        : lanes[0]
+          ? `draft-lane-${lanes[0].id}`
+          : "";
       return {
         stepLabel: zh ? "第1/8步 · 航道" : "Step 1 of 8 · Sea Lane",
         text: zh
-          ? "每回合都从选择航道开始。首回合推荐“顺风商道”，价格平稳且奇遇最少，选定后点击右下角确认启航。"
-          : "Each round begins with a Sea Lane. Calm Tradewinds is safest on Round 1 with normal prices and fewer storms. Select it, then confirm below.",
-        targetFocusKey:
-          _draftSelection.sea_lane === "tradewind"
-            ? "stage-continue"
-            : "draft-lane-tradewind",
+          ? "每回合都从选择航道开始。顺风商道价格平稳且奇遇最少，凶险航道回报更丰厚。选定航道后点击右下角确认启航。"
+          : "Each round begins with a Sea Lane. Calm Tradewinds keeps prices steady with fewer encounters, while riskier lanes can pay more. Select a lane, then confirm below.",
+        targetFocusKey: selectedOk ? "stage-continue" : firstKey,
         codexTab: "flow",
       };
+    }
     case 5:
       return {
         stepLabel: zh ? "第2/8步 · 福缘" : "Step 2 of 8 · Fortune",
@@ -220,7 +226,7 @@ function getGuidedBrief() {
               ? `采买货物以交付稍后的港口订单。扣除维护开支后您还有${tGold(spendable)}安全结余，也可先买条牙行密语锁定保底需求。`
               : "现有金币距进港维护开支较紧，除非现有存货足以交单，否则建议少买或直接推进。"
             : safe
-              ? `Buy goods to fill Port Orders next. You have ${spendable}g Safe above Upkeep, or buy a Broker's Whisper to preview guaranteed demand.`
+              ? `Buy goods to fill Port Orders next. You have ${spendable}g Safe Gold above Upkeep, or buy a Broker's Whisper to preview guaranteed demand.`
               : "Gold is tight for Dock Upkeep. Skip buying unless ready orders will cover Upkeep.",
           targetFocusKey:
             game.phase2DemandTags.length && safe
@@ -236,7 +242,7 @@ function getGuidedBrief() {
             ? `货舱已备货，扣除维护开支后仍余${tGold(spendable)}。可继续选购，或点击右下角前往工坊工匠。`
             : "金币已接近维护开支底线，请点击右下角前往工坊工匠。"
           : safe
-            ? `Stocked up with ${spendable}g still Safe above Upkeep. Buy another lot if useful, or click Artisans below to continue.`
+            ? `Stocked up with ${spendable}g Safe Gold still above Upkeep. Buy another lot if useful, or click Artisans below to continue.`
             : "Gold is close to Upkeep. Click Artisans below to move toward Port Orders.",
         targetFocusKey: "stage-continue",
         codexTab: "flow",
@@ -254,8 +260,8 @@ function getGuidedBrief() {
             ? "第4/8步 · 工坊工匠（可选）"
             : "Step 4 of 8 · Artisans (Optional)",
           text: zh
-            ? "工匠把原料制成成品，于进港时入舱供下一回合使用，并收取工资。第1回合可直接跳过以降低维护开支。"
-            : "Artisans craft raw goods into Crafted goods delivered at Dock for the NEXT round, and charge wages. Skip on Round 1 to keep Upkeep low.",
+            ? "工匠把原料制成成品，于进港时入舱供下一回合使用，并收取工资。本回合可直接跳过以降低维护开支。"
+            : "Artisans craft raw goods into Crafted goods delivered at Dock for the NEXT round, and charge wages. You can skip this round to keep Upkeep low.",
           targetFocusKey: "stage-continue",
           codexTab: "recipes",
         };
@@ -264,8 +270,8 @@ function getGuidedBrief() {
         return {
           stepLabel: zh ? "第4/8步 · 工坊工匠" : "Step 4 of 8 · Artisans",
           text: zh
-            ? "空闲工匠进港仍会领工资。若有原料可指派制作（成品于进港入舱供第2回合使用），或直接点击下方前往港口订单。"
-            : "Idle artisans still collect wages at Dock. Assign a craft if you have raw goods (arrives at Dock for Round 2), or sail on below.",
+            ? "空闲工匠进港仍会领工资。若有原料可指派制作（成品于进港入舱供下一回合使用），或直接点击下方前往港口订单。"
+            : "Idle artisans still collect wages at Dock. Assign a craft if you have raw goods (arrives at Dock for the next round), or sail on below.",
           targetFocusKey: "stage-continue",
           codexTab: "recipes",
         };
@@ -273,8 +279,8 @@ function getGuidedBrief() {
       return {
         stepLabel: zh ? "第4/8步 · 工坊工匠" : "Step 4 of 8 · Artisans",
         text: zh
-          ? "制作任务已安排，成品将在进港结算时入舱供第2回合交付。请点击右下角驶向港口订单。"
-          : "Tasks assigned. Crafted goods will land in your hold at Dock for Round 2. Click Port Orders below to set sail.",
+          ? "制作任务已安排，成品将在进港结算时入舱供下一回合交付。请点击右下角驶向港口订单。"
+          : "Tasks assigned. Crafted goods will land in your hold at Dock for the next round. Click Port Orders below to set sail.",
         targetFocusKey: "stage-continue",
         codexTab: "recipes",
       };
@@ -297,8 +303,8 @@ function getGuidedBrief() {
           ? "第5/8步 · 海上奇遇"
           : "Step 5 of 8 · Maritime Encounter",
         text: zh
-          ? "驶往港口途中触发外海事件。请先比对每个选项上的花费、收益与风险标签，再做出抉择。"
-          : "An open sea event interrupts the round. Compare the colored Cost, Gain, and Risk badges on each choice before deciding.",
+          ? "驶往港口途中触发外海事件。请先比对每个选项上的花费、收益、风险与稳妥标签，再做出抉择。"
+          : "An open sea event interrupts the round. Compare the colored Cost, Gain, Risk, and Safe badges on each choice before deciding.",
         targetFocusKey: "",
         codexTab: "modifiers",
       };
@@ -352,8 +358,8 @@ function getGuidedBrief() {
         return {
           stepLabel: zh ? "第8/8步 · 船坞" : "Step 8 of 8 · Shipyard",
           text: zh
-            ? "升级旗舰等级可永久减免5金运费并开启新模块槽位。资金充裕即可升级，或留金直接扬帆进入第2回合。"
-            : "Flagship upgrades raise Flagship Level, cutting Shipping by 5g and opening a module slot. Upgrade if you can spare the Gold, or sail on to Round 2.",
+            ? "升级旗舰等级可永久减免5金运费并开启新模块槽位。资金充裕即可升级，或留金直接扬帆进入下一回合。"
+            : "Flagship upgrades raise Flagship Level, cutting Shipping by 5g and opening a module slot. Upgrade if you can spare the Gold, or sail on to the next round.",
           targetFocusKey: "ship-upgrade",
           codexTab: "modifiers",
         };
@@ -361,8 +367,8 @@ function getGuidedBrief() {
       return {
         stepLabel: zh ? "第8/8步 · 船坞" : "Step 8 of 8 · Shipyard",
         text: zh
-          ? "整备就绪！点击右下角扬帆进入第2回合，即刻完成首航引导。"
-          : "Upkeep is settled and your Flagship is ready. Click Set sail below to finish your guided Round 1.",
+          ? "整备就绪！点击右下角扬帆进入下一回合，即刻完成本轮大副引导。"
+          : "Upkeep is settled and your Flagship is ready. Click Set sail below to finish your guided round.",
         targetFocusKey: "stage-continue",
         codexTab: "flow",
       };
@@ -452,7 +458,7 @@ function getCoaching() {
             steps: [
               "对比每条航道的绿色增益与奇遇概率、御税成本。",
               "点击选中一条航道，再在底栏确认启航。",
-              "第1回合推荐顺风商道，便于稳健上手。",
+              "顺风商道适合稳健起步，凶险航道回报更高。",
             ],
             terms: [
               "运费：每交付一笔港口订单扣除的运输费。",
@@ -470,7 +476,7 @@ function getCoaching() {
             steps: [
               "Compare each Sea Lane's green benefits against its encounter chance and tariffs.",
               "Select a Sea Lane card, then confirm in the bottom bar.",
-              "On Round 1, Calm Tradewinds is the safest route to learn the loop.",
+              "Calm Tradewinds is the safest route to start; riskier lanes can pay more.",
             ],
             terms: [
               "Shipping: fee deducted from every completed Port Order.",
@@ -571,7 +577,7 @@ function getCoaching() {
               "香囊匠人（20金）：香囊。",
               "遣散费：解雇空闲工匠需支付1回合工资。",
             ],
-            tip: "第1回合跳过工坊可保持低开支，先稳步积累金币。",
+            tip: "金币尚紧时跳过工坊可保持低开支，先稳步积累金币。",
           }
         : {
             title: "Artisan Workshop (Optional)",
@@ -589,7 +595,7 @@ function getCoaching() {
               "Sachet Maker (20g): Scented Sachet.",
               "Severance: dismissing an idle artisan pays 1 round of wages.",
             ],
-            tip: "On Round 1, skipping artisans keeps Upkeep low while you build Gold.",
+            tip: "Skipping artisans keeps Upkeep low while you build Gold.",
           };
     case "event":
       return zh
@@ -639,7 +645,7 @@ function getCoaching() {
               "净收益：报酬减去运费与增值税，再加固定加成。",
               "声望：决定单人评级与多人胜负的核心得分。",
               "热销订单：额外支付25%金币。",
-              "精英订单：需1原料与1成品，奖25声望与1件遗物（遗物集齐则改奖35声望），免增值税。",
+              "精英订单：需2至3份同一种原料与1份成品，奖25声望与1件遗物（遗物集齐则改奖35声望），免增值税。",
             ],
             tip: "带“最优组合”标记的绿色订单是当前货舱能交付的最高收益组合。",
           }
@@ -657,7 +663,7 @@ function getCoaching() {
               "Net Gold: Order Reward minus Shipping and VAT, plus fixed bonuses.",
               "Renown: your score for victory and co-op standings.",
               "Surge order: pays +25% Gold.",
-              "Elite Order: needs 1 raw good and 1 crafted good, pays +25 Renown and a Relic (or +35 Renown if all Relics are owned), with no VAT.",
+              "Elite Order: needs 2 to 3 units of one raw good and 1 crafted good, pays +25 Renown and a Relic (or +35 Renown if all Relics are owned), with no VAT.",
             ],
             tip: "Green Best payout tags mark the highest profit set your cargo hold can ship right now.",
           };
@@ -962,7 +968,7 @@ function showOrderDetailModal(id) {
   const o = game.customerCards[id];
   if (!o) return;
   const prev = getOrderPreview(o);
-  const repVal = `+${tRep(prev.repGain)}${prev.grantsRelic ? (isZh() ? " + 遗物" : " + Relic") : ""}`;
+  const repVal = `+${tRep(prev.repGain)}${prev.grantsRelic ? t("order_relic_suffix") : ""}`;
   showModal(
     `
     <div class="modal-head">
@@ -1059,7 +1065,7 @@ function showModal(html, opts = {}) {
   if (!root) return;
   if (!root.innerHTML.trim()) lastModalFocus = document.activeElement;
   _activeModalRef = opts.kind ? { kind: opts.kind, arg: opts.arg } : null;
-  root.innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal-card${opts.size === "lg" ? " modal-lg" : ""}" role="dialog" aria-modal="true">${html}</div></div>`;
+  root.innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal-card${opts.size === "lg" ? " modal-lg" : ""}${opts.size === "tour" ? " modal-tour" : ""}" role="dialog" aria-modal="true">${html}</div></div>`;
   const modalCard = root.querySelector(".modal-card");
   if (modalCard) {
     const head = modalCard.querySelector(":scope > .modal-head");
@@ -1109,15 +1115,18 @@ function showModal(html, opts = {}) {
     }
   }
   const focusTarget =
+    (opts.size === "tour" ? root.querySelector("[data-autofocus]") : null) ||
     root.querySelector(".modal-card .icon-btn") ||
     root.querySelector("[data-autofocus]") ||
     root.querySelector(".modal-card button");
   if (focusTarget) focusTarget.focus({ preventScroll: true });
+  if (typeof saveUiState === "function") saveUiState();
 }
 
 function closeModal() {
   const root = document.getElementById("modal-root");
   _activeModalRef = null;
+  if (typeof saveUiState === "function") saveUiState();
   if (!root || !root.innerHTML.trim()) return;
   root.innerHTML = "";
   if (
@@ -1172,14 +1181,11 @@ function showRumorBoard() {
   const canAfford = game.money >= cost;
   const perPurchase = hasModule("brokers_network") ? 2 : 1;
   const willReveal = Math.min(perPurchase, game.phase2DemandTags.length);
-  const extra =
-    !noMore && hasModule("brokers_network") ? t("rumor_broker_extra") : "";
   const purchaseText = noMore
     ? t("rumor_none_left")
     : t(willReveal === 1 ? "rumor_desc_one" : "rumor_desc_many", {
         n: willReveal,
         cost: tGold(cost),
-        extra,
       });
   const buyBtnText = noMore
     ? t("rumor_none_btn")
@@ -1272,14 +1278,14 @@ function buildCodexFlowHTML() {
           <h4>航道与福缘</h4>
           <ul>
             <li><strong>航道：</strong>决定本回合的运费倍率、订单加成、御税与海上奇遇概率。</li>
-            <li><strong>福缘：</strong>仅限本回合生效的免费临时增益，无副作用（刷新需5金）。</li>
+            <li><strong>福缘：</strong>仅限本回合生效的免费临时增益，无副作用（刷新需5金，象牙骰子每回合首次免费）。</li>
           </ul>
         </article>
         <article class="codex-step-card">
           <span class="codex-step-num">2 · 备货</span>
           <h4>货物市场与工坊工匠</h4>
           <ul>
-            <li><strong>货物市场：</strong>最多购入5份货批，可<strong>保留</strong>1份留待下回合，6金刷新，或5金购买<strong>牙行密语</strong>锁定保底订单。</li>
+            <li><strong>货物市场：</strong>最多购入5份货批，可<strong>保留</strong>1份留待下回合，6金刷新（象牙骰子每回合首次免费），或5金购买<strong>牙行密语</strong>（港口先知或牙行网络仅需2金）锁定保底订单。</li>
             <li><strong>工坊工匠：</strong>可选制作。原料立即扣除，成品在<strong>进港结算时入舱供下回合使用</strong>，已雇工匠皆领工资。</li>
           </ul>
         </article>
@@ -1287,8 +1293,8 @@ function buildCodexFlowHTML() {
           <span class="codex-step-num">3 · 订单</span>
           <h4>海上奇遇与港口订单</h4>
           <ul>
-            <li><strong>海上奇遇：</strong>按航道风险在进港前触发，附清晰花费、收益与风险标签及结果摘要。</li>
-            <li><strong>港口订单：</strong>交付货物赚取净收益与声望。<strong>热销</strong>多付25%金币，第3、5、7、8回合的<strong>精英订单</strong>额外奖25声望与遗物。</li>
+            <li><strong>海上奇遇：</strong>按航道风险在进港前触发，附清晰花费、收益、风险与稳妥标签及结果摘要。</li>
+            <li><strong>港口订单：</strong>交付货物赚取净收益与声望。<strong>热销</strong>多付25%金币，第3、5、7、8回合的<strong>精英订单</strong>需2至3份同一种原料与1份成品，额外奖25声望与1件遗物（遗物集齐则改奖35声望），且免增值税。</li>
           </ul>
         </article>
         <article class="codex-step-card">
@@ -1296,15 +1302,15 @@ function buildCodexFlowHTML() {
           <h4>进港结算与船坞</h4>
           <ul>
             <li><strong>进港结算：</strong>工坊成品入舱并自动扣除工资，确认缴纳船只维护费后进入船坞。</li>
-            <li><strong>船坞：</strong>升级旗舰等级（运费减5金并开1模块槽位）、<strong>免费（0金）</strong>抽取或替换船舶模块，或20金清除厄运，离港时结算所得税。</li>
+            <li><strong>船坞：</strong>升级旗舰等级（运费减5金，最低4金，并开1模块槽位）、<strong>免费（0金）</strong>抽取或替换船舶模块，或20金清除厄运，离港时结算所得税。</li>
           </ul>
         </article>
       </div>
       <div class="modal-section">
         <h3>${uiIcon("scale")} 核心规则与经济公式</h3>
         <ul>
-          <li><strong>运费：</strong>每件货物基础2金，每升1级旗舰等级减免5金（最低4金）；航道、福缘与模块可进一步减免至0金。</li>
-          <li><strong>增值税（5%）：</strong>仅对普通成品订单的预估利润征收，原料订单与精英订单免征。</li>
+          <li><strong>运费：</strong>每件货物基础2金，先减去保底前减免：每级旗舰5金、疾风快船3金，顺风顺水生效时再加4金，最低4金；随后散货索具按件数每件再减1金、超载引擎再减5金（最低0金），再乘航道与丝路顺风倍率（向下取整）。之后藤壶覆底加3金；若订单含丝绸类货物，丝绸专营将运费降为0金。</li>
+          <li><strong>增值税（5%）：</strong>仅对普通成品订单的预估利润征收（售价减平均原料成本与标准工匠基础工资），原料订单与精英订单免征。</li>
           <li><strong>维护开支：</strong>工匠工资加上船只维护费（基础15金），进港不足即告破产。</li>
           <li><strong>所得税（10%）：</strong>离港时按本回合正净盈利征收，绝不会导致破产。</li>
           <li><strong>第4回合里程碑：</strong>通过第4回合免费获赠1件遗物（遗物集齐则改赠35声望）。</li>
@@ -1325,14 +1331,14 @@ function buildCodexFlowHTML() {
         <h4>Sea Lane &amp; Fortune</h4>
         <ul>
           <li><strong>Sea Lane:</strong> sets Shipping, order Gold or Renown bonuses, Imperial Tariffs, and Maritime Encounter odds for 1 round.</li>
-          <li><strong>Fortune:</strong> free bonus lasting 1 round only with no downside (Reroll costs 5g).</li>
+          <li><strong>Fortune:</strong> free bonus lasting 1 round only with no downside (Reroll costs 5g; first reroll each round is free with Ivory Dice).</li>
         </ul>
       </article>
       <article class="codex-step-card">
         <span class="codex-step-num">2 · Cargo</span>
         <h4>Cargo Market &amp; Artisans</h4>
         <ul>
-          <li><strong>Cargo Market:</strong> buy up to 5 lots, <strong>Keep</strong> 1 unbought lot for next round, Reroll for 6g, or buy <strong>Broker's Whispers</strong> (5g) for guaranteed Port Orders.</li>
+          <li><strong>Cargo Market:</strong> buy up to 5 lots, <strong>Keep</strong> 1 unbought lot for next round, Reroll for 6g (first each round free with Ivory Dice), or buy <strong>Broker's Whispers</strong> (5g; 2g with Harbor Oracle or Broker's Network) for guaranteed Port Orders.</li>
           <li><strong>Artisan Workshop:</strong> optional crafting. Raw goods leave now; Crafted goods arrive at <strong>Dock for the next round</strong>. Hired artisans always charge wages.</li>
         </ul>
       </article>
@@ -1340,8 +1346,8 @@ function buildCodexFlowHTML() {
         <span class="codex-step-num">3 · Orders</span>
         <h4>Encounter &amp; Port Orders</h4>
         <ul>
-          <li><strong>Maritime Encounter:</strong> may trigger before port based on Sea Lane risk. Every choice shows Cost, Gain, and Risk pills plus an Outcome summary.</li>
-          <li><strong>Port Orders:</strong> ship cargo for Net Gold and Renown. <strong>Surge</strong> pays +25% Gold; <strong>Elite Orders</strong> (Rounds 3, 5, 7, 8) grant +25 Renown and a Relic.</li>
+          <li><strong>Maritime Encounter:</strong> may trigger before port based on Sea Lane risk. Every choice shows colored Cost, Gain, Risk, and Safe badges plus an Outcome summary.</li>
+          <li><strong>Port Orders:</strong> ship cargo for Net Gold and Renown. <strong>Surge</strong> pays +25% Gold; <strong>Elite Orders</strong> (Rounds 3, 5, 7, 8) need 2 to 3 units of one raw good and 1 crafted good, grant +25 Renown and a Relic (or +35 Renown if all 8 Relics are owned), and pay zero VAT.</li>
         </ul>
       </article>
       <article class="codex-step-card">
@@ -1349,15 +1355,15 @@ function buildCodexFlowHTML() {
         <h4>Settlement &amp; Shipyard</h4>
         <ul>
           <li><strong>Dock Settlement:</strong> workshop goods enter your hold, Artisan wages pay automatically, then confirm Ship upkeep.</li>
-          <li><strong>Shipyard:</strong> upgrade Flagship Level (cuts Shipping 5g and opens 1 module slot), draft or swap Ship Modules for <strong>free (0g)</strong>, or cleanse Banes (20g). Leaving settles Income tax.</li>
+          <li><strong>Shipyard:</strong> upgrade Flagship Level (cuts Shipping 5g down to a 4g floor and opens 1 module slot), draft or swap Ship Modules for <strong>free (0g)</strong>, or cleanse Banes (20g). Leaving settles Income tax.</li>
         </ul>
       </article>
     </div>
     <div class="modal-section">
       <h3>${uiIcon("scale")} Core Rules &amp; Economy</h3>
       <ul>
-        <li><strong>Shipping:</strong> 2g per item minus 5g per Flagship Level (floor 4g). Sea Lanes, Fortunes, and Modules can lower it to 0g.</li>
-        <li><strong>VAT (5%):</strong> charged on estimated profit of standard crafted orders only. Raw orders and Elite Orders never pay VAT.</li>
+        <li><strong>Shipping:</strong> 2g per item, minus a discount before the floor: 5g per Flagship Level, 3g for Swift Clipper, and 4g while Favorable Tides is active, with a 4g floor. Bulk Rigging then subtracts 1g per item and Overdrive Engine subtracts 5g (both floor at 0g), followed by Sea Lane and Silk Road Tailwind multipliers (rounded down). Barnacle Hull then adds 3g unless Silk Monopoly waives a silk order's Shipping to 0g.</li>
+        <li><strong>VAT (5%):</strong> charged on estimated profit (selling price minus average material cost and standard artisan base wage) of standard crafted orders only. Raw orders and Elite Orders never pay VAT.</li>
         <li><strong>Upkeep:</strong> Artisan wages plus Ship upkeep (15g base). Falling short at Dock ends your fleet in bankruptcy.</li>
         <li><strong>Income Tax (10%):</strong> collected on positive net round profit when leaving the Shipyard. Cannot cause bankruptcy.</li>
         <li><strong>Round 4 Milestone:</strong> clearing Round 4 grants 1 free permanent Relic (or +35 Renown if all 8 Relics are owned).</li>
@@ -1649,7 +1655,7 @@ function showTips() {
         "在货物市场大额采买前先看绿色结余，避免进港维护开支告急。",
         "购货前先买一条牙行密语，精准锁定本回合必然出现的港口订单。",
         "尽早升级至旗舰1级，永久减免5金运费并开启首个免费模块槽位。",
-        "第3、5、7、8回合刷新精英订单，完成可获25点额外声望与永久遗物。",
+        "第3、5、7、8回合刷新精英订单，需2至3份同一种原料与1份成品，完成可获25点额外声望与永久遗物（遗物集齐则改获35声望）。",
         "对任何术语有疑问时，随时点击顶栏“手册”翻阅完整术语辞典。",
       ]
     : [
@@ -1657,7 +1663,7 @@ function showTips() {
         "Watch your Safe Gold balance before buying big Cargo Market lots so Dock Upkeep never catches you short.",
         "Buy a Broker's Whisper before shopping to target guaranteed Port Orders.",
         "Upgrade to Flagship Level 1 early to cut Shipping by 5g and open a free module slot.",
-        "Elite Orders appear on Rounds 3, 5, 7, and 8 and award +25 Renown plus a permanent Relic.",
+        "Elite Orders appear on Rounds 3, 5, 7, and 8, need 2 to 3 units of one raw good plus 1 crafted good, and award +25 Renown plus a permanent Relic (or +35 Renown if all Relics are owned).",
         "Unsure about any term? Open Manual in the header or press F1 to view the complete A to Z term dictionary.",
       ];
   showModal(
@@ -1701,8 +1707,8 @@ function getTutorialSteps() {
       },
       {
         icon: "compass",
-        title: "首航引导与游戏手册",
-        content: `<p>在单人启航面板保持<strong>首航引导</strong>开启，大副将在第1回合逐项为您提示。随时点击<strong>手册</strong>即可查阅完整规则与术语辞典。</p>`,
+        title: "大副引导与游戏手册",
+        content: `<p>在单人启航面板保持<strong>大副引导</strong>开启，大副将在1个回合内逐项为您提示。随时点击<strong>手册</strong>即可查阅完整规则与术语辞典。</p>`,
       },
     ];
   }
@@ -1729,8 +1735,8 @@ function getTutorialSteps() {
     },
     {
       icon: "compass",
-      title: "Guided Voyage & Full Manual",
-      content: `<p>Keep <strong>Guided First Voyage</strong> enabled in Solo Departure and your First Mate will guide every step of Round 1. Open <strong>Manual</strong> (or press <strong>F1</strong>) anytime for the full rules and A to Z term dictionary.</p>`,
+      title: "First Mate Guide & Full Manual",
+      content: `<p>Keep <strong>First Mate Guide</strong> enabled in Solo Departure and your First Mate will highlight each step through one guided round. Open <strong>Manual</strong> (or press <strong>F1</strong>) anytime for the full rules and A to Z term dictionary.</p>`,
     },
   ];
 }
@@ -1747,18 +1753,27 @@ function showTutorial(step = 0) {
       <div><p class="stage-eyebrow">${t("tour_eyebrow", { cur: safeStep + 1, total })}</p><h2 class="modal-title">${s.title}</h2></div>
       <button type="button" class="icon-btn" onclick="closeTutorial()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
     </div>
-    <div class="tutorial-icon-box">${uiIcon(s.icon)}</div>
-    <div class="modal-body-text">${s.content}</div>
-    <div class="modal-footer">
-      <div class="tutorial-dots" aria-hidden="true">${steps.map((_, i) => `<span class="tutorial-dot${i === safeStep ? " is-active" : ""}"></span>`).join("")}</div>
-      <div class="modal-footer-end">
-        ${safeStep > 0 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="showTutorial(${safeStep - 1})">${t("btn_back")}</button>` : ""}
-        ${isLast ? `<button type="button" class="btn btn-primary btn-sm" onclick="closeTutorial()" data-autofocus>${t("btn_done")}</button>` : `<button type="button" class="btn btn-primary btn-sm" onclick="showTutorial(${safeStep + 1})" data-autofocus>${t("btn_next")}</button>`}
+    <div class="tour-layout">
+      <div class="tour-emblem" aria-hidden="true">${uiIcon(s.icon)}</div>
+      <div class="tour-copy">${s.content}</div>
+    </div>
+    <div class="modal-footer tour-footer">
+      <div class="tour-stepper" role="group" aria-label="${t("tour_steps_aria")}">
+        ${steps.map((st, i) => `<button type="button" class="tour-step${i < safeStep ? " is-done" : ""}${i === safeStep ? " is-active" : ""}" ${i === safeStep ? 'aria-current="step"' : ""} aria-label="${escapeHtml(st.title)}" title="${escapeHtml(st.title)}" onclick="showTutorial(${i})">${i + 1}</button>`).join("")}
+      </div>
+      <div class="modal-footer-end tour-nav">
+        ${safeStep > 0 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="showTutorial(${safeStep - 1})">${uiIcon("arrowLeft")}<span>${t("btn_back")}</span></button>` : ""}
+        ${isLast ? `<button type="button" class="btn btn-primary btn-sm" onclick="closeTutorial()" data-autofocus>${t("btn_done")}</button>` : `<button type="button" class="btn btn-primary btn-sm" onclick="showTutorial(${safeStep + 1})" data-autofocus><span>${t("btn_next")}</span>${uiIcon("arrowRight")}</button>`}
       </div>
     </div>
   `,
-    { kind: "tutorial", arg: safeStep },
+    { kind: "tutorial", arg: safeStep, size: "tour" },
   );
+  const card = document.querySelector("#modal-root .modal-card.modal-tour");
+  if (card) {
+    card.dataset.tourStep = String(safeStep);
+    card.dataset.tourTotal = String(total);
+  }
 }
 
 function closeTutorial() {

@@ -23,6 +23,11 @@ const PM = {
   match: null,
   mpWaiting: false,
   mpResult: null,
+  chatMessages: [],
+  chatChannelKey: null,
+  chatOpen: false,
+  chatUnread: 0,
+  _pendingUiRestore: null,
   _syncTimer: null,
   _reconnectTimer: null,
 };
@@ -83,6 +88,13 @@ function clearAuthSessionState() {
   PM.incomingInvites = [];
   PM.outgoingInvites = [];
   PM.cooldowns = {};
+  PM.chatMessages = [];
+  PM.chatChannelKey = null;
+  PM.chatOpen = false;
+  PM.chatUnread = 0;
+  PM._pendingUiRestore = null;
+  if (typeof closeChatDrawer === "function") closeChatDrawer(false);
+  if (typeof updateChatChrome === "function") updateChatChrome();
   try {
     localStorage.removeItem("pm_session_token");
   } catch {}
@@ -192,17 +204,45 @@ function handleServerMsg(msg) {
       try {
         localStorage.setItem("pm_session_token", msg.token);
       } catch {}
+      const savedUi =
+        !wasAuthed && typeof loadUiState === "function" ? loadUiState() : null;
+      if (savedUi && typeof applyUiPrefsFromSaved === "function") {
+        applyUiPrefsFromSaved(savedUi);
+      }
+      if (!wasAuthed && savedUi) {
+        PM._pendingUiRestore = { ...savedUi };
+      }
       if (msg.has_active_match) {
         break;
       }
       PM.match = null;
       PM.mpWaiting = false;
       PM.mpResult = null;
+      let resumedSolo = false;
       if (!wasAuthed || hadMatch) {
-        resetGameState();
-        game.phase = 0;
+        if (
+          !hadMatch &&
+          typeof tryAutoResumeSolo === "function" &&
+          tryAutoResumeSolo()
+        ) {
+          resumedSolo = true;
+        } else {
+          resetGameState();
+          game.phase = 0;
+          if (savedUi && typeof applyUiPrefsFromSaved === "function") {
+            applyUiPrefsFromSaved(savedUi);
+          }
+        }
+      }
+      if (game.phase === 0) {
+        if (PM.hubTab === "history") wsSend({ type: "history_list" });
+        else if (PM.hubTab === "multi") wsSend({ type: "lobby_refresh" });
       }
       render();
+      if (typeof restoreUiOverlays === "function") restoreUiOverlays("auth");
+      if (resumedSolo) {
+        showToast(t("toast_resumed"), "teal");
+      }
       break;
     }
     case "session_replaced":
@@ -229,6 +269,13 @@ function handleServerMsg(msg) {
       PM.myRoom = msg.my_room || null;
       PM.incomingInvites = msg.incoming_invites || [];
       PM.outgoingInvites = msg.outgoing_invites || [];
+      if (!isMpActive()) {
+        if (PM.myRoom && typeof syncChatHistoryFromChannel === "function") {
+          syncChatHistoryFromChannel(`room:${PM.myRoom.id}`, PM.myRoom.chat);
+        } else if (typeof resetChatState === "function") {
+          resetChatState();
+        }
+      }
 
       const now = Date.now();
       PM.cooldowns = {};
@@ -238,7 +285,22 @@ function handleServerMsg(msg) {
         }
       }
       renderInviteBanners();
-      if (PM.authed && game.phase === 0 && !PM.mpResult) refreshHubRight();
+      if (
+        PM.authed &&
+        PM.myRoom &&
+        !isMpActive() &&
+        game.phase === 0 &&
+        !PM.mpResult &&
+        PM.hubTab !== "multi"
+      ) {
+        PM.hubTab = "multi";
+        render();
+      } else if (PM.authed && game.phase === 0 && !PM.mpResult) {
+        refreshHubRight();
+      }
+      if (PM.authed && typeof restoreUiOverlays === "function") {
+        restoreUiOverlays("lobby");
+      }
       break;
     case "invite_received":
       showToast(
@@ -295,13 +357,22 @@ function handleServerMsg(msg) {
       else if (msg.deleted_id) showToast(t("toast_hist_deleted"), "emerald");
       if (game.phase === 0 && PM.hubTab === "history") refreshHubRight();
       break;
+    case "chat_message":
+      if (typeof handleIncomingChatMessage === "function") {
+        handleIncomingChatMessage(msg);
+      }
+      break;
     case "match_started":
       startMpMatchLocal(msg.match);
       break;
     case "match_resume": {
+      PM.myRoom = null;
       PM.match = msg.match;
       PM.mpResult = null;
       PM.mpWaiting = false;
+      if (typeof syncChatHistoryFromChannel === "function") {
+        syncChatHistoryFromChannel(`match:${msg.match.id}`, msg.match.chat);
+      }
       const meR = findMpMe(msg.match);
       if (!(msg.snapshot && applyState(msg.snapshot))) {
         initializeMpPlayerState(msg.match);
@@ -319,6 +390,7 @@ function handleServerMsg(msg) {
       } else {
         enterMpPhase(msg.match.round, msg.match.phase);
       }
+      if (typeof restoreUiOverlays === "function") restoreUiOverlays("match");
       break;
     }
     case "match_state":
@@ -343,6 +415,7 @@ function handleServerMsg(msg) {
       PM.match = null;
       PM.mpWaiting = false;
       PM.mpResult = msg;
+      if (typeof resetChatState === "function") resetChatState();
       if (msg.user) PM.user = msg.user;
       if (Array.isArray(msg.history)) PM.history = msg.history;
       game.gameOver = true;
@@ -385,6 +458,7 @@ function setAuthMode(mode) {
   PM.authMode = mode;
   PM.authError = "";
   PM.authErrorMsg = null;
+  if (typeof saveAuthUiState === "function") saveAuthUiState();
   render();
 }
 
@@ -414,6 +488,8 @@ function submitAuthForm(ev) {
 }
 
 function pmLogout() {
+  if (typeof autoSaveSolo === "function") autoSaveSolo(true);
+  if (typeof saveUiState === "function") saveUiState({ clearOverlays: true });
   wsSend({ type: "logout" });
   clearAuthSessionState();
   render();
@@ -422,6 +498,7 @@ function pmLogout() {
 
 function setHubTab(tab) {
   PM.hubTab = tab;
+  if (typeof saveUiState === "function") saveUiState();
   if (tab === "history") wsSend({ type: "history_list" });
   if (tab === "multi") wsSend({ type: "lobby_refresh" });
   render();
@@ -432,9 +509,11 @@ function openHistoryFromMenu() {
     showToast(t("toast_finish_match_hist"), "amber");
     return;
   }
+  if (typeof autoSaveSolo === "function") autoSaveSolo(false);
   PM.mpResult = null;
   PM.hubTab = "history";
   game.phase = 0;
+  if (typeof saveUiState === "function") saveUiState();
   wsSend({ type: "history_list" });
   render();
 }
@@ -534,6 +613,7 @@ function pmRespondInvite(inviteId, accept) {
 
 function setHistoryFilter(f) {
   PM.historyFilter = f;
+  if (typeof saveUiState === "function") saveUiState();
   refreshHubRight();
 }
 

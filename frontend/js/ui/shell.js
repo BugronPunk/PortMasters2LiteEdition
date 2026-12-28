@@ -80,6 +80,7 @@ function pickDraft(kind, val) {
   _draftSelection[kind] = val;
   renderPhase();
   renderControls();
+  if (!isMpActive() && typeof autoSaveSolo === "function") autoSaveSolo(true);
 }
 
 function confirmDraft(kind) {
@@ -137,6 +138,7 @@ function render() {
       renderTopbarHUD();
       renderStatus();
       renderControls();
+      if (typeof updateChatChrome === "function") updateChatChrome();
       const p = document.getElementById("phase-panel");
       if (p) renderAuthScreen(p);
       return;
@@ -159,13 +161,30 @@ function render() {
     if (game.phase !== _lastRenderedPhase) {
       if (game.phase === "sea_lane") {
         const lanes = game._laneChoices || SEA_LANES.slice(0, 3);
-        _draftSelection.sea_lane = lanes.some((l) => l.id === "tradewind")
-          ? "tradewind"
-          : lanes[0]?.id;
+        if (
+          !_draftSelection.sea_lane ||
+          !lanes.some((l) => l.id === _draftSelection.sea_lane)
+        ) {
+          _draftSelection.sea_lane = lanes.some((l) => l.id === "tradewind")
+            ? "tradewind"
+            : lanes[0]?.id;
+        }
       } else if (game.phase === 5) {
-        _draftSelection.boon = game.currentBoonChoices?.[0]?.id || null;
+        const boons = game.currentBoonChoices || [];
+        if (
+          !_draftSelection.boon ||
+          !boons.some((b) => b.id === _draftSelection.boon)
+        ) {
+          _draftSelection.boon = boons[0]?.id || null;
+        }
       } else if (game.phase === "module_draft") {
-        _draftSelection.module = 0;
+        const mods = game._draftChoices || [];
+        if (
+          typeof _draftSelection.module !== "number" ||
+          !mods[_draftSelection.module]
+        ) {
+          _draftSelection.module = 0;
+        }
       }
     }
 
@@ -176,8 +195,10 @@ function render() {
     renderPhase();
     renderControls();
     applyCoachSpotlight();
+    if (typeof updateChatChrome === "function") updateChatChrome();
     _lastRenderedPhase = game.phase;
     if (isMpActive()) pmScheduleSync();
+    else if (typeof autoSaveSolo === "function") autoSaveSolo(true);
   } catch (err) {
     console.error("Render Error:", err);
   }
@@ -220,11 +241,13 @@ function buildMpRouteRightHTML() {
   if (!isMpActive() || !PM.match) return "";
   const total = Math.max(1, PM.match.active_count || 2);
   const ready = PM.match.ready_count || 0;
+  const unread = PM.chatUnread || 0;
+  const badgeTxt = unread > 99 ? "99+" : String(unread);
   const bars = Array.from(
     { length: total },
     (_, i) => `<i${i < ready ? ' class="is-filled"' : ""}></i>`,
   ).join("");
-  return `<button type="button" class="mp-fleet-btn" onclick="showMpStandingsModal()" title="${t("mp_fleet_standings")}">${uiIcon("users")}<span>${t("mp_standings_btn")}</span></button><span class="ready-pips"><span class="ready-pips-bars" aria-hidden="true">${bars}</span><span>${t("mp_ready_pips", { ready, total })}</span></span>`;
+  return `<button type="button" class="mp-fleet-btn mp-chat-btn" onclick="toggleChatDrawer()" title="${t("chat_btn")}">${uiIcon("chat")}<span>${t("chat_btn")}</span><span class="chat-inline-badge"${unread > 0 ? "" : " hidden"}>${badgeTxt}</span></button><button type="button" class="mp-fleet-btn" onclick="showMpStandingsModal()" title="${t("mp_fleet_standings")}">${uiIcon("users")}<span>${t("mp_standings_btn")}</span></button><span class="ready-pips"><span class="ready-pips-bars" aria-hidden="true">${bars}</span><span>${t("mp_ready_pips", { ready, total })}</span></span>`;
 }
 
 function renderFolioRouteHTML() {
@@ -483,6 +506,7 @@ function isDrawerOpen() {
 function openShipDrawer() {
   const root = document.getElementById("drawer-root");
   if (!root || isSoloMode()) return;
+  if (typeof isChatOpen === "function" && isChatOpen()) closeChatDrawer(false);
   lastDrawerTrigger = document.activeElement;
   root.innerHTML = `
     <div class="drawer-backdrop" onclick="closeShipDrawer()"></div>
@@ -496,10 +520,13 @@ function openShipDrawer() {
   `;
   const closeBtn = root.querySelector(".icon-btn");
   if (closeBtn) closeBtn.focus();
+  if (typeof saveUiState === "function") saveUiState();
 }
 function closeShipDrawer() {
   const root = document.getElementById("drawer-root");
+  const wasOpen = !!(root && root.innerHTML.trim());
   if (root) root.innerHTML = "";
+  if (wasOpen && typeof saveUiState === "function") saveUiState();
   if (
     lastDrawerTrigger &&
     document.contains(lastDrawerTrigger) &&

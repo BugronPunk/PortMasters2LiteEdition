@@ -3,6 +3,7 @@
 function showWelcome() {
   hydrateStaticIcons();
   hydrateStaticLang();
+  if (typeof loadAuthUiState === "function") loadAuthUiState();
   game.phase = 0;
   log("welcome", {});
   render();
@@ -74,8 +75,9 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "Tab") {
     const openModal = document.querySelector(".modal-card");
+    const openChat = document.querySelector(".chat-drawer");
     const openDrawer = document.querySelector(".ship-drawer");
-    const trapRoot = openModal || openDrawer;
+    const trapRoot = openModal || openChat || openDrawer;
     if (trapRoot) {
       const focusables = getFocusable(trapRoot);
       if (focusables.length) {
@@ -100,6 +102,10 @@ document.addEventListener("keydown", (e) => {
     }
   }
   if (e.key === "Escape") {
+    if (typeof isChatOpen === "function" && isChatOpen()) {
+      closeChatDrawer();
+      return;
+    }
     if (isDrawerOpen()) {
       closeShipDrawer();
       return;
@@ -117,6 +123,23 @@ document.addEventListener("keydown", (e) => {
     e.target.closest &&
     e.target.closest("input, textarea, select")
   );
+  const tourCard = modalOpen
+    ? document.querySelector("#modal-root .modal-card.modal-tour")
+    : null;
+  if (tourCard && !inField && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const cur = Number(tourCard.dataset.tourStep);
+    const total = Number(tourCard.dataset.tourTotal);
+    if (e.key === "ArrowRight" && cur < total - 1) {
+      e.preventDefault();
+      showTutorial(cur + 1);
+      return;
+    }
+    if (e.key === "ArrowLeft" && cur > 0) {
+      e.preventDefault();
+      showTutorial(cur - 1);
+      return;
+    }
+  }
   if (e.ctrlKey && e.key.toLowerCase() === "s") {
     e.preventDefault();
     if (PM.authed) handleSaveClick();
@@ -127,6 +150,7 @@ document.addEventListener("keydown", (e) => {
       PM.authed &&
       !modalOpen &&
       !isDrawerOpen() &&
+      !(typeof isChatOpen === "function" && isChatOpen()) &&
       ([1, "worker_mgmt", 2, 3, 4].includes(game.phase) ||
         (game.phase === "event" && !!game.eventOutcome))
     )
@@ -134,7 +158,13 @@ document.addEventListener("keydown", (e) => {
   } else if (e.ctrlKey && e.key.toLowerCase() === "r") {
     if (inField) return;
     e.preventDefault();
-    if (PM.authed && !modalOpen && !isDrawerOpen()) confirmRestart();
+    if (
+      PM.authed &&
+      !modalOpen &&
+      !isDrawerOpen() &&
+      !(typeof isChatOpen === "function" && isChatOpen())
+    )
+      confirmRestart();
   } else if (e.key === "F1") {
     e.preventDefault();
     showInstructions();
