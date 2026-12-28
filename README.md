@@ -23,7 +23,7 @@ HOST=127.0.0.1 PORT=9000 PM_DB_PATH=my_harbor.db python3 server.py
 
 ## Accounts and Match Record
 
-Every player signs up and signs in with a username (3 to 20 characters) and password (at least 6 characters). Passwords are stored as salted scrypt hashes in SQLite, and session tokens keep you signed in across reloads.
+Every player signs up and signs in with a username (3 to 20 characters) and password (at least 6 characters). Passwords are stored as salted scrypt hashes in SQLite, and session tokens keep you signed in across reloads. While you are signed in, the game quietly syncs with the server every 5 seconds and reconnects by itself if the connection drops, without reloading the page or interrupting what you are doing.
 
 Your account stores Captain Rank, total XP, best Renown, unlocked Trophies, and a complete Match record covering both solo voyages and co-op matches. From the Record tab, you can filter records by Solo or Co-op, delete any individual match record, or delete all match records at once.
 

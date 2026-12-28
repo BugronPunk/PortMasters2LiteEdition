@@ -181,6 +181,15 @@ class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
 
         await self.broadcast_lobby()
 
+    async def handle_sync(self, user_id: int) -> None:
+        match = self.matches.get(self.user_match.get(user_id, ""))
+        if match:
+            await self.send_user(
+                user_id, {"type": "match_state", "match": self.serialize_match(match)}
+            )
+        else:
+            await self.send_lobby_to(user_id)
+
     async def handle_logout(self, sess: ClientSession) -> None:
         if sess.token:
             self.db.delete_session(sess.token)
@@ -467,6 +476,8 @@ class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
 
                 if t == "logout":
                     await self.handle_logout(sess)
+                elif t == "sync":
+                    await self.handle_sync(sess.user_id)
                 elif t == "lobby_refresh":
                     await self.send_lobby_to(sess.user_id)
                 elif t == "solo_record":
