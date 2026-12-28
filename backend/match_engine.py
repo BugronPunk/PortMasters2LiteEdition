@@ -35,6 +35,7 @@ class MatchMixin:
             "finished": match.finished,
             "ready_count": ready_count,
             "active_count": len(active_players),
+            "chat": match.chat[-50:],
             "players": [
                 {
                     "user_id": p.user_id,
@@ -86,6 +87,7 @@ class MatchMixin:
             round=1,
             max_rounds=MAX_ROUNDS,
             phase="sea_lane",
+            chat=list(room.chat[-50:]),
         )
         for uid in room.order:
             m = room.members[uid]

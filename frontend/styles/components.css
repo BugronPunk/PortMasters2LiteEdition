@@ -874,6 +874,202 @@
   gap: 10px;
 }
 
+.chat-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 490;
+  width: min(364px, 94vw);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(18px);
+  border-left: 1px solid var(--glass-ring);
+  box-shadow: var(--sh-modal);
+  color: var(--ink-1);
+}
+.chat-head-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.chat-head-copy .modal-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-head-sub {
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: linear-gradient(
+    180deg,
+    rgba(241, 248, 247, 0.72) 0%,
+    rgba(255, 255, 255, 0.35) 100%
+  );
+}
+.chat-empty {
+  margin: auto;
+  max-width: 240px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+  line-height: 1.45;
+}
+.chat-empty svg {
+  width: 24px;
+  height: 24px;
+  color: var(--jade-mid);
+  opacity: 0.65;
+}
+.chat-msg {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 88%;
+  align-self: flex-start;
+}
+.chat-msg.is-self {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+.chat-msg-av {
+  flex-shrink: 0;
+  display: inline-flex;
+}
+.chat-msg-bubble {
+  padding: 8px 11px;
+  border-radius: 12px 12px 12px 4px;
+  background: #fff;
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 2px 8px -6px rgba(18, 58, 62, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.chat-msg.is-self .chat-msg-bubble {
+  border-radius: 12px 12px 4px 12px;
+  background: linear-gradient(
+    160deg,
+    rgba(28, 140, 118, 0.14),
+    rgba(20, 96, 88, 0.08)
+  );
+  border-color: rgba(28, 140, 118, 0.28);
+}
+.chat-msg-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  line-height: 1.2;
+}
+.chat-msg-meta strong {
+  color: var(--jade-bot);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-msg.is-self .chat-msg-meta strong {
+  color: var(--ink-2);
+}
+.chat-msg-meta time {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.chat-msg-text {
+  font-size: var(--t-sm);
+  color: var(--ink-1);
+  line-height: 1.42;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.chat-quick-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-top: 1px solid var(--rule-soft);
+  background: rgba(255, 255, 255, 0.88);
+}
+.chat-quick-bar::-webkit-scrollbar {
+  display: none;
+}
+.chat-quick-chip {
+  flex-shrink: 0;
+  height: 25px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--rule-strong);
+  background: rgba(20, 96, 88, 0.05);
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 120ms var(--ease),
+    border-color 120ms var(--ease),
+    color 120ms var(--ease);
+}
+.chat-quick-chip:hover {
+  background: var(--jade-wash);
+  border-color: rgba(28, 140, 118, 0.34);
+  color: var(--jade-bot);
+}
+.chat-form {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px 12px;
+  background: rgba(255, 255, 255, 0.94);
+}
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 11px;
+  font-size: var(--t-sm);
+}
+.chat-send-btn {
+  height: 34px;
+  padding: 0 12px;
+  flex-shrink: 0;
+}
+.chat-send-btn svg {
+  width: 13px;
+  height: 13px;
+}
+.mp-room-chat-btn svg {
+  width: 13px;
+  height: 13px;
+  color: var(--jade-mid);
+}
+
 .rail-header,
 .rail-section {
   padding: 10px;

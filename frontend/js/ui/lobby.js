@@ -343,6 +343,8 @@ function buildMultiLobbyHTML() {
         : amHost
           ? `<div style="display:flex;gap:8px;align-items:center">${canInvFooter ? `<button type="button" class="btn btn-secondary" onclick="openInviteRoomModal()">${t("mp_btn_invite")}</button>` : ""}<button type="button" class="btn btn-brass" onclick="wsSend({type:'room_start'})" ${myRoom.count < 2 ? "disabled" : ""}>${myRoom.count < 2 ? t("mp_btn_need_two") : t("mp_btn_start_match")}${uiIcon("arrowRight")}</button></div>`
           : `<span class="chip">${t("mp_wait_host")}</span>`;
+    const chatUnread = PM.chatUnread || 0;
+    const chatBadgeTxt = chatUnread > 99 ? "99+" : String(chatUnread);
     return `<div class="mp-shell in-room">
       <div class="mp-hero-bar slate-card">
         <div class="mp-hero-copy">
@@ -350,6 +352,7 @@ function buildMultiLobbyHTML() {
           <span>${t("mp_berths_seated", { cur: myRoom.count, max: myRoom.max_players })}</span>
         </div>
         <div class="mp-hero-right">
+          <button type="button" class="btn btn-secondary btn-sm mp-room-chat-btn" onclick="toggleChatDrawer()">${uiIcon("chat")}<span>${t("chat_btn")}</span><span class="chat-inline-badge"${chatUnread > 0 ? "" : " hidden"}>${chatBadgeTxt}</span></button>
           <span class="harbor-link${PM.connected ? "" : " is-off"}">${t(PM.connected ? "mp_connected" : "mp_reconnecting")}</span>
         </div>
       </div>
@@ -578,7 +581,7 @@ function buildHistoryPaneHTML() {
                         })
                       : t("hist_solo_voyage");
                   return `<div class="history-card">
-                ${gameIcon(r.captain_id || "fleet_commander", "art-md")}
+                ${gameIcon(r.captain_id || "player_avatar", "art-md")}
                 <div class="history-meta">
                   <div class="history-top">
                     <span class="chip ${outcomeTone[r.outcome] || ""}">${outcomeText[r.outcome] || r.outcome}</span>

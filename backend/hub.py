@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import secrets
 import sqlite3
+import time
 from pathlib import Path
 from typing import Any
 
@@ -296,6 +298,94 @@ class PortMastersServer(LobbyMixin, MatchMixin):
             },
         )
 
+    async def handle_chat_send(
+        self, sess: ClientSession, msg: dict[str, Any]
+    ) -> None:
+        assert sess.user_id is not None and sess.username is not None
+        raw = msg.get("text")
+        if not isinstance(raw, str):
+            await self.send_error(sess.ws, "Message cannot be empty.", code="CHAT_EMPTY")
+            return
+        text = re.sub(r"[\x00-\x1f\x7f]+", " ", raw).strip()
+        text = re.sub(r"\s+", " ", text)[:240].strip()
+        if not text:
+            await self.send_error(sess.ws, "Message cannot be empty.", code="CHAT_EMPTY")
+            return
+
+        now_mono = time.monotonic()
+        sess.chat_times = [t for t in sess.chat_times if now_mono - t < 4.0]
+        if len(sess.chat_times) >= 5:
+            await self.send_error(
+                sess.ws,
+                "Sending messages too quickly. Pause a moment.",
+                code="CHAT_RATE_LIMIT",
+            )
+            return
+        sess.chat_times.append(now_mono)
+
+        uid = sess.user_id
+        channel: str | None = None
+        channel_id: str | None = None
+        captain_id = "player_avatar"
+        recipients: list[int] = []
+        chat_log: list[dict[str, Any]] | None = None
+
+        mid = self.user_match.get(uid)
+        match = self.matches.get(mid) if mid else None
+        if match and not match.finished and uid in match.players:
+            mp = match.players[uid]
+            if mp.status != "left":
+                channel = "match"
+                channel_id = match.id
+                captain_id = mp.captain_id or "player_avatar"
+                recipients = [
+                    p.user_id
+                    for p in match.players.values()
+                    if p.connected and p.status != "left"
+                ]
+                chat_log = match.chat
+
+        if channel is None:
+            rid = self.user_room.get(uid)
+            room = self.rooms.get(rid) if rid else None
+            if room and uid in room.members:
+                channel = "room"
+                channel_id = room.id
+                captain_id = room.members[uid].captain_id or "player_avatar"
+                recipients = [
+                    m_uid for m_uid in room.order if m_uid in self.clients
+                ]
+                chat_log = room.chat
+
+        if channel is None or channel_id is None or chat_log is None:
+            await self.send_error(
+                sess.ws,
+                "Join a multiplayer room or match to chat.",
+                code="CHAT_NO_CHANNEL",
+            )
+            return
+
+        entry = {
+            "id": secrets.token_hex(6),
+            "user_id": uid,
+            "username": sess.username,
+            "captain_id": captain_id,
+            "text": text,
+            "ts": int(time.time()),
+        }
+        chat_log.append(entry)
+        if len(chat_log) > 60:
+            del chat_log[:-60]
+
+        payload = {
+            "type": "chat_message",
+            "channel": channel,
+            "channel_id": channel_id,
+            "message": entry,
+        }
+        for r_uid in recipients:
+            await self.send_user(r_uid, payload)
+
     async def handle_history_clear(self, sess: ClientSession) -> None:
         assert sess.user_id is not None
         count = self.db.clear_match_records(sess.user_id)
@@ -385,6 +475,8 @@ class PortMastersServer(LobbyMixin, MatchMixin):
                     await self.handle_mp_bankrupt(sess, msg)
                 elif t == "mp_leave":
                     await self.handle_mp_leave(sess)
+                elif t == "chat_send":
+                    await self.handle_chat_send(sess, msg)
                 else:
                     await self.send_error(
                         ws, f"Unknown command: {t}", code="UNKNOWN_COMMAND", command=str(t)

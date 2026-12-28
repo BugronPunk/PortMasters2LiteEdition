@@ -1292,6 +1292,22 @@ const I18N_STRINGS = {
     toast_finish_match_hist:
       "Finish or leave your match to view your match record.",
     toast_lang_switched: "Language set to English.",
+    chat_btn: "Chat",
+    chat_title_room: "Room Chat",
+    chat_title_match: "Fleet Chat",
+    chat_open_aria: "Open fleet chat",
+    chat_sub_captains: "{n} captains in channel",
+    chat_empty: "No messages yet. Say hello to your fellow captains.",
+    chat_placeholder: "Message fellow captains...",
+    chat_send: "Send",
+    chat_quick_1: "Good luck!",
+    chat_quick_2: "Ready!",
+    chat_quick_3: "Nice trade!",
+    chat_quick_4: "One moment",
+    chat_toast_preview: "{name}: {text}",
+    err_CHAT_EMPTY: "Message cannot be empty.",
+    err_CHAT_RATE_LIMIT: "Sending messages too quickly. Pause a moment.",
+    err_CHAT_NO_CHANNEL: "Join a multiplayer room or match to chat.",
     err_BAD_USERNAME:
       "Username must be 3 to 20 characters using letters, numbers, underscores, or dashes.",
     err_BAD_PASSWORD: "Password must be 6 to 128 characters.",
@@ -2041,6 +2057,22 @@ const I18N_STRINGS = {
     toast_reconnected: "已重新连回当前对局。",
     toast_finish_match_hist: "请先完成或退出当前对局再查看战绩档案。",
     toast_lang_switched: "已切换为中文界面。",
+    chat_btn: "聊天",
+    chat_title_room: "房间频道",
+    chat_title_match: "船队频道",
+    chat_open_aria: "打开船队聊天频道",
+    chat_sub_captains: "频道内共{n}位船长",
+    chat_empty: "暂无消息，向同航的船长们打个招呼吧。",
+    chat_placeholder: "向同局船长发送消息…",
+    chat_send: "发送",
+    chat_quick_1: "祝各位顺风！",
+    chat_quick_2: "准备好了！",
+    chat_quick_3: "好交易！",
+    chat_quick_4: "稍等片刻",
+    chat_toast_preview: "{name}：{text}",
+    err_CHAT_EMPTY: "消息内容不能为空。",
+    err_CHAT_RATE_LIMIT: "发言过于频繁，请稍后再试。",
+    err_CHAT_NO_CHANNEL: "加入多人房间或对局后即可聊天。",
     err_BAD_USERNAME: "用户名须为3至20位，仅限字母、数字、下划线或连字符。",
     err_BAD_PASSWORD: "密码长度须为6至128位字符。",
     err_USERNAME_TAKEN: "该用户名已被注册。",
@@ -2625,8 +2657,11 @@ function hydrateStaticLang() {
   setText("brand-name-text", "brand_name");
   setText("brand-sub-text", "brand_sub");
   setText("ship-btn-label", "ship_btn");
+  setText("chat-btn-label", "chat_btn");
   setText("save-btn-label", "save_btn");
   setText("lang-btn-label", "lang_toggle_label");
+  setAttr("btn-chat-drawer", "title", "chat_open_aria");
+  setAttr("btn-chat-drawer", "aria-label", "chat_open_aria");
   setAttr("btn-lang", "title", "lang_toggle_title");
   setAttr("btn-lang", "aria-label", "lang_toggle_title");
   setAttr("btn-save", "title", "save_tip");
@@ -2667,6 +2702,9 @@ function setLang(lang, silent = false) {
   if (typeof renderInviteBanners === "function") renderInviteBanners();
   if (typeof refreshOpenOverlayOnLangChange === "function") {
     refreshOpenOverlayOnLangChange();
+  }
+  if (typeof refreshOpenChatOnLangChange === "function") {
+    refreshOpenChatOnLangChange();
   }
   if (!silent && typeof showToast === "function") {
     showToast(t("toast_lang_switched"), "teal");

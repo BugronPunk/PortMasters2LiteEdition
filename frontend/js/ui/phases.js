@@ -38,25 +38,25 @@ function getStageGuide() {
 function getStageEmblemKey() {
   switch (game.phase) {
     case "sea_lane":
-      return game.selectedLane?.id || "tradewind";
+      return "stage_sea_lane";
     case 5:
-      return game.currentBoonChoices?.[0]?.id || "golden_manifest";
+      return "stage_boon";
     case 1:
-      return game.surgeItem || "Silk";
+      return "stage_market";
     case "worker_mgmt":
-      return "crew_master";
+      return "stage_workshop";
     case "event":
-      return game.currentEvent?.id || "floating_wreck";
+      return "stage_event";
     case 2:
-      return "golden_manifest";
+      return "stage_orders";
     case 3:
-      return game.shipTypeId || "merchant_junk";
+      return "stage_dock";
     case 4:
-      return game.shipTypeId || "merchant_junk";
+      return "stage_shipyard";
     case "module_draft":
-      return "artisans_workshop";
+      return "stage_module_draft";
     case "module_swap":
-      return game._newModule?.id || "artisans_workshop";
+      return "stage_module_swap";
     default:
       return "fallback";
   }

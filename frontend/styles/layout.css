@@ -184,6 +184,7 @@ body:not(.is-authed) .topbar {
 .icon-action,
 .save-ghost-btn,
 .ship-toggle-btn,
+.chat-toggle-btn,
 .lang-toggle-btn {
   height: 32px;
   padding: 0 11px;
@@ -208,6 +209,7 @@ body:not(.is-authed) .topbar {
 }
 .lang-toggle-btn svg,
 .ship-toggle-btn svg,
+.chat-toggle-btn svg,
 .save-ghost-btn svg {
   width: 14px;
   height: 14px;
@@ -219,6 +221,7 @@ body:not(.is-authed) .topbar {
 .icon-action:hover,
 .save-ghost-btn:hover,
 .ship-toggle-btn:hover,
+.chat-toggle-btn:hover,
 .lang-toggle-btn:hover {
   background: #fff;
   border-color: var(--glass-border-hi);
@@ -270,6 +273,32 @@ body.is-run .menu-hub-only {
 }
 .ship-toggle-btn {
   display: none;
+}
+.chat-toggle-btn {
+  display: none;
+}
+body.has-chat .chat-toggle-btn {
+  display: inline-flex;
+}
+.chat-unread-badge,
+.chat-inline-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(155deg, var(--cinnabar-top), var(--cinnabar-bot));
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.chat-unread-badge[hidden],
+.chat-inline-badge[hidden] {
+  display: none !important;
 }
 .cargo-badge {
   min-width: 19px;

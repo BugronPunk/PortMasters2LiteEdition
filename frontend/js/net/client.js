@@ -23,6 +23,10 @@ const PM = {
   match: null,
   mpWaiting: false,
   mpResult: null,
+  chatMessages: [],
+  chatChannelKey: null,
+  chatOpen: false,
+  chatUnread: 0,
   _syncTimer: null,
   _reconnectTimer: null,
 };
@@ -83,6 +87,12 @@ function clearAuthSessionState() {
   PM.incomingInvites = [];
   PM.outgoingInvites = [];
   PM.cooldowns = {};
+  PM.chatMessages = [];
+  PM.chatChannelKey = null;
+  PM.chatOpen = false;
+  PM.chatUnread = 0;
+  if (typeof closeChatDrawer === "function") closeChatDrawer(false);
+  if (typeof updateChatChrome === "function") updateChatChrome();
   try {
     localStorage.removeItem("pm_session_token");
   } catch {}
@@ -198,11 +208,23 @@ function handleServerMsg(msg) {
       PM.match = null;
       PM.mpWaiting = false;
       PM.mpResult = null;
+      let resumedSolo = false;
       if (!wasAuthed || hadMatch) {
-        resetGameState();
-        game.phase = 0;
+        if (
+          !hadMatch &&
+          typeof tryAutoResumeSolo === "function" &&
+          tryAutoResumeSolo()
+        ) {
+          resumedSolo = true;
+        } else {
+          resetGameState();
+          game.phase = 0;
+        }
       }
       render();
+      if (resumedSolo) {
+        showToast(t("toast_resumed"), "teal");
+      }
       break;
     }
     case "session_replaced":
@@ -229,6 +251,13 @@ function handleServerMsg(msg) {
       PM.myRoom = msg.my_room || null;
       PM.incomingInvites = msg.incoming_invites || [];
       PM.outgoingInvites = msg.outgoing_invites || [];
+      if (!isMpActive()) {
+        if (PM.myRoom && typeof syncChatHistoryFromChannel === "function") {
+          syncChatHistoryFromChannel(`room:${PM.myRoom.id}`, PM.myRoom.chat);
+        } else if (typeof resetChatState === "function") {
+          resetChatState();
+        }
+      }
 
       const now = Date.now();
       PM.cooldowns = {};
@@ -295,13 +324,22 @@ function handleServerMsg(msg) {
       else if (msg.deleted_id) showToast(t("toast_hist_deleted"), "emerald");
       if (game.phase === 0 && PM.hubTab === "history") refreshHubRight();
       break;
+    case "chat_message":
+      if (typeof handleIncomingChatMessage === "function") {
+        handleIncomingChatMessage(msg);
+      }
+      break;
     case "match_started":
       startMpMatchLocal(msg.match);
       break;
     case "match_resume": {
+      PM.myRoom = null;
       PM.match = msg.match;
       PM.mpResult = null;
       PM.mpWaiting = false;
+      if (typeof syncChatHistoryFromChannel === "function") {
+        syncChatHistoryFromChannel(`match:${msg.match.id}`, msg.match.chat);
+      }
       const meR = findMpMe(msg.match);
       if (!(msg.snapshot && applyState(msg.snapshot))) {
         initializeMpPlayerState(msg.match);
@@ -343,6 +381,7 @@ function handleServerMsg(msg) {
       PM.match = null;
       PM.mpWaiting = false;
       PM.mpResult = msg;
+      if (typeof resetChatState === "function") resetChatState();
       if (msg.user) PM.user = msg.user;
       if (Array.isArray(msg.history)) PM.history = msg.history;
       game.gameOver = true;
@@ -414,6 +453,7 @@ function submitAuthForm(ev) {
 }
 
 function pmLogout() {
+  if (typeof autoSaveSolo === "function") autoSaveSolo(true);
   wsSend({ type: "logout" });
   clearAuthSessionState();
   render();
@@ -432,6 +472,7 @@ function openHistoryFromMenu() {
     showToast(t("toast_finish_match_hist"), "amber");
     return;
   }
+  if (typeof autoSaveSolo === "function") autoSaveSolo(false);
   PM.mpResult = null;
   PM.hubTab = "history";
   game.phase = 0;

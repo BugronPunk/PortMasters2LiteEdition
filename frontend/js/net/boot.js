@@ -74,8 +74,9 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "Tab") {
     const openModal = document.querySelector(".modal-card");
+    const openChat = document.querySelector(".chat-drawer");
     const openDrawer = document.querySelector(".ship-drawer");
-    const trapRoot = openModal || openDrawer;
+    const trapRoot = openModal || openChat || openDrawer;
     if (trapRoot) {
       const focusables = getFocusable(trapRoot);
       if (focusables.length) {
@@ -100,6 +101,10 @@ document.addEventListener("keydown", (e) => {
     }
   }
   if (e.key === "Escape") {
+    if (typeof isChatOpen === "function" && isChatOpen()) {
+      closeChatDrawer();
+      return;
+    }
     if (isDrawerOpen()) {
       closeShipDrawer();
       return;
@@ -127,6 +132,7 @@ document.addEventListener("keydown", (e) => {
       PM.authed &&
       !modalOpen &&
       !isDrawerOpen() &&
+      !(typeof isChatOpen === "function" && isChatOpen()) &&
       ([1, "worker_mgmt", 2, 3, 4].includes(game.phase) ||
         (game.phase === "event" && !!game.eventOutcome))
     )
@@ -134,7 +140,13 @@ document.addEventListener("keydown", (e) => {
   } else if (e.ctrlKey && e.key.toLowerCase() === "r") {
     if (inField) return;
     e.preventDefault();
-    if (PM.authed && !modalOpen && !isDrawerOpen()) confirmRestart();
+    if (
+      PM.authed &&
+      !modalOpen &&
+      !isDrawerOpen() &&
+      !(typeof isChatOpen === "function" && isChatOpen())
+    )
+      confirmRestart();
   } else if (e.key === "F1") {
     e.preventDefault();
     showInstructions();

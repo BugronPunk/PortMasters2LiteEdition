@@ -248,7 +248,8 @@
 }
 
 @media (max-width: 780px) {
-  body.is-run #ship-btn-label {
+  body.is-run #ship-btn-label,
+  body.is-run #chat-btn-label {
     display: none;
   }
   body.is-run .hud-k {
@@ -380,10 +381,16 @@
   body.is-run .captain-rail {
     display: none;
   }
-  body.is-run .ship-toggle-btn {
-    display: inline-flex;
+  body.is-run .ship-toggle-btn,
+  body.has-chat .chat-toggle-btn {
     height: 26px;
     padding: 0 7px;
+  }
+  body.is-run .ship-toggle-btn {
+    display: inline-flex;
+  }
+  body.is-run #chat-btn-label {
+    display: none;
   }
   body.is-run .dock-crest {
     display: inline-flex;
@@ -995,6 +1002,39 @@
   .drawer-head {
     padding: 10px 12px;
   }
+  .chat-drawer {
+    width: min(336px, 86vw);
+  }
+  .chat-messages {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .chat-msg-bubble {
+    padding: 6px 9px;
+  }
+  .chat-msg-text {
+    font-size: var(--t-xs);
+  }
+  .chat-quick-bar {
+    padding: 5px 10px 3px;
+    gap: 5px;
+  }
+  .chat-quick-chip {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+  .chat-form {
+    padding: 6px 10px 8px;
+    gap: 5px;
+  }
+  .chat-input,
+  .chat-send-btn {
+    height: 30px;
+  }
+  .mp-hero-right {
+    gap: 6px;
+  }
   #toast-root,
   #invite-banner-root {
     bottom: calc(var(--dock-h) + 8px);
@@ -1041,13 +1081,15 @@
   }
   .brand-sub,
   .voyage-track,
-  #save-btn-label {
+  #save-btn-label,
+  #chat-btn-label {
     display: none;
   }
   .brand-name {
     font-size: var(--t-md);
   }
-  .lang-toggle-btn {
+  .lang-toggle-btn,
+  .chat-toggle-btn {
     height: 28px;
     padding: 0 7px;
     font-size: var(--t-xs);
