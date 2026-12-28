@@ -1,0 +1,545 @@
+"use strict";
+
+const PM = {
+  ws: null,
+  connected: false,
+  authed: false,
+  token: null,
+  user: null,
+  authMode: "login",
+  authError: "",
+  authDraftUser: "",
+  hubTab: "solo",
+  historyFilter: "all",
+  history: [],
+  online: [],
+  rooms: [],
+  myRoom: null,
+  incomingInvites: [],
+  outgoingInvites: [],
+  cooldowns: {},
+  match: null,
+  mpWaiting: false,
+  mpResult: null,
+  _syncTimer: null,
+  _reconnectTimer: null,
+};
+window.PM = PM;
+
+function getSaveKey() {
+  const u =
+    PM.user && PM.user.username
+      ? PM.user.username.toLowerCase()
+      : "guest";
+  return `portmasters_save_${u}`;
+}
+
+function isMpActive() {
+  return !!(PM.match && !PM.match.finished);
+}
+
+function formatSeconds(n) {
+  return n === 1 ? "1 second" : `${n} seconds`;
+}
+
+function formatSignedGold(n) {
+  if (n > 0) return `+${n}g`;
+  if (n < 0) return `-${Math.abs(n)}g`;
+  return "0g";
+}
+
+function netGoldTone(n) {
+  return n > 0 ? "is-pos" : n < 0 ? "is-neg" : "";
+}
+
+function matchModeLabel(mode) {
+  return mode === "duel" ? "2P Duel" : "Public room";
+}
+
+function findMpMe(match) {
+  return match && Array.isArray(match.players)
+    ? match.players.find((p) => p.user_id === PM.user?.id)
+    : null;
+}
+
+function getLocalMpPhaseKey() {
+  if (game.phase === "sea_lane") return "sea_lane";
+  if (game.phase === 5) return "boon";
+  if (game.phase === 1) return "cargo";
+  if (game.phase === "worker_mgmt") return "artisans";
+  if (game.phase === "event" || game.phase === 2) return "orders";
+  if (game.phase === 3) return "maintenance";
+  if (
+    game.phase === 4 ||
+    game.phase === "module_draft" ||
+    game.phase === "module_swap"
+  )
+    return "shipyard";
+  if (game.phase === "bankruptcy") return "bankrupt";
+  return null;
+}
+
+function clearAuthSessionState() {
+  PM.authed = false;
+  PM.user = null;
+  PM.token = null;
+  PM.match = null;
+  PM.mpWaiting = false;
+  PM.mpResult = null;
+  PM.history = [];
+  PM.online = [];
+  PM.rooms = [];
+  PM.myRoom = null;
+  PM.incomingInvites = [];
+  PM.outgoingInvites = [];
+  PM.cooldowns = {};
+  try {
+    localStorage.removeItem("pm_session_token");
+  } catch {}
+  resetGameState();
+}
+
+function getWsUrl() {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  const host = location.host || "localhost:8765";
+  return `${proto}//${host}/ws`;
+}
+
+function wsSend(payload) {
+  if (PM.ws && PM.ws.readyState === WebSocket.OPEN) {
+    try {
+      PM.ws.send(JSON.stringify(payload));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  return false;
+}
+
+function connectWS() {
+  if (
+    PM.ws &&
+    (PM.ws.readyState === WebSocket.OPEN ||
+      PM.ws.readyState === WebSocket.CONNECTING)
+  )
+    return;
+  clearTimeout(PM._reconnectTimer);
+  try {
+    const ws = new WebSocket(getWsUrl());
+    PM.ws = ws;
+    ws.addEventListener("open", () => {
+      PM.connected = true;
+      try {
+        PM.token = localStorage.getItem("pm_session_token") || null;
+      } catch {
+        PM.token = null;
+      }
+      if (PM.token) {
+        wsSend({ type: "auth_resume", token: PM.token });
+      } else {
+        updateAuthConnUI();
+      }
+    });
+    ws.addEventListener("message", (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        handleServerMsg(msg);
+      } catch {}
+    });
+    ws.addEventListener("close", () => {
+      PM.connected = false;
+      updateAuthConnUI();
+      PM._reconnectTimer = setTimeout(connectWS, 2000);
+    });
+    ws.addEventListener("error", () => {
+      PM.connected = false;
+      updateAuthConnUI();
+    });
+  } catch {
+    PM._reconnectTimer = setTimeout(connectWS, 2500);
+  }
+}
+
+function updateAuthConnUI() {
+  const dot = document.getElementById("auth-conn-dot");
+  const txt = document.getElementById("auth-conn-text");
+  if (dot) dot.classList.toggle("is-on", PM.connected);
+  if (txt)
+    txt.textContent = PM.connected
+      ? "Harbor server online"
+      : "Connecting to harbor...";
+}
+
+function handleServerMsg(msg) {
+  switch (msg.type) {
+    case "auth_required":
+      clearAuthSessionState();
+      render();
+      renderInviteBanners();
+      break;
+    case "auth_ok": {
+      const wasAuthed = PM.authed;
+      const hadMatch = isMpActive();
+      PM.authed = true;
+      PM.authError = "";
+      PM.user = msg.user;
+      PM.token = msg.token;
+      PM.history = Array.isArray(msg.history) ? msg.history : [];
+      try {
+        localStorage.setItem("pm_session_token", msg.token);
+      } catch {}
+      if (msg.has_active_match) {
+        break;
+      }
+      PM.match = null;
+      PM.mpWaiting = false;
+      PM.mpResult = null;
+      if (!wasAuthed || hadMatch) {
+        resetGameState();
+        game.phase = 0;
+      }
+      render();
+      break;
+    }
+    case "session_replaced":
+      clearAuthSessionState();
+      showToast("Signed in from another tab.", "amber");
+      render();
+      renderInviteBanners();
+      break;
+    case "error":
+      if (!PM.authed) {
+        PM.authError = msg.message || "Authentication failed.";
+        const errEl = document.getElementById("auth-error");
+        if (errEl) {
+          errEl.textContent = PM.authError;
+          errEl.hidden = false;
+        }
+      } else {
+        if (msg.code === "COOLDOWN" && msg.target_id) {
+          PM.cooldowns[String(msg.target_id)] =
+            Date.now() + (msg.retry_after || 20) * 1000;
+          refreshHubRight();
+        }
+        showToast(msg.message || "Action failed.", "rose");
+      }
+      break;
+    case "lobby_state":
+      PM.online = msg.online || [];
+      PM.rooms = msg.rooms || [];
+      PM.myRoom = msg.my_room || null;
+      PM.incomingInvites = msg.incoming_invites || [];
+      PM.outgoingInvites = msg.outgoing_invites || [];
+
+      const now = Date.now();
+      PM.cooldowns = {};
+      if (msg.cooldowns) {
+        for (const [tid, secs] of Object.entries(msg.cooldowns)) {
+          if (secs > 0) PM.cooldowns[tid] = now + secs * 1000;
+        }
+      }
+      renderInviteBanners();
+      if (PM.authed && game.phase === 0 && !PM.mpResult)
+        refreshHubRight();
+      break;
+    case "invite_received":
+      showToast(`Invite from ${msg.invite.sender_name}!`, "teal");
+      break;
+    case "invite_sent":
+      showToast(`Invite sent to ${msg.invite.target_name}.`, "emerald");
+      break;
+    case "invite_rejected":
+      if (msg.target_id) {
+        PM.cooldowns[String(msg.target_id)] =
+          Date.now() + (msg.cooldown || 20) * 1000;
+      }
+      showToast(
+        `${msg.target_name} declined. ${formatSeconds(msg.cooldown || 20)} cooldown.`,
+        "amber",
+      );
+      if (game.phase === 0 && PM.hubTab === "multi") refreshHubRight();
+      break;
+    case "invite_accepted":
+      showToast(`${msg.target_name} accepted your invite!`, "emerald");
+      PM.hubTab = "multi";
+      if (game.phase === 0) render();
+      break;
+    case "invite_expired":
+      if (msg.target_name)
+        showToast(`Invite to ${msg.target_name} expired.`, "amber");
+      else if (msg.sender_name)
+        showToast(`Invite from ${msg.sender_name} expired.`, "amber");
+      break;
+    case "room_kicked":
+      showToast(`You were removed from ${msg.room_name}.`, "rose");
+      break;
+    case "duel_cancelled":
+      showToast(msg.message || "Duel cancelled.", "amber");
+      break;
+    case "meta_updated":
+      if (msg.user) PM.user = msg.user;
+      if (Array.isArray(msg.history)) PM.history = msg.history;
+      if (game.phase === 0) render();
+      break;
+    case "history_data":
+      PM.history = Array.isArray(msg.history) ? msg.history : [];
+      if (msg.cleared_count !== undefined)
+        showToast("All match records deleted.", "emerald");
+      else if (msg.deleted_id)
+        showToast("Match record deleted.", "emerald");
+      if (game.phase === 0 && PM.hubTab === "history") refreshHubRight();
+      break;
+    case "match_started":
+      startMpMatchLocal(msg.match);
+      break;
+    case "match_resume": {
+      PM.match = msg.match;
+      PM.mpResult = null;
+      PM.mpWaiting = false;
+      const meR = findMpMe(msg.match);
+      if (!(msg.snapshot && applyState(msg.snapshot))) {
+        initializeMpPlayerState(msg.match);
+      }
+      showToast("Reconnected to match.", "emerald");
+      if (meR && meR.status !== "active") {
+        enterMpBankruptView();
+      } else if (
+        game.currentRound === msg.match.round &&
+        getLocalMpPhaseKey() === msg.match.phase
+      ) {
+        PM.mpWaiting = !!(meR && meR.ready);
+        game._mpPhaseKey = `${msg.match.round}:${msg.match.phase}`;
+        render();
+      } else {
+        enterMpPhase(msg.match.round, msg.match.phase);
+      }
+      break;
+    }
+    case "match_state":
+      PM.match = msg.match;
+      syncMpFromMatch(msg.match);
+      break;
+    case "match_advance": {
+      PM.match = msg.match;
+      const meA = findMpMe(msg.match);
+      if (meA && meA.status !== "active") {
+        enterMpBankruptView();
+        break;
+      }
+      PM.mpWaiting = false;
+      enterMpPhase(msg.match.round, msg.match.phase);
+      break;
+    }
+    case "match_ended": {
+      const localUnlocked = Array.isArray(PM.user?.unlocked)
+        ? [...PM.user.unlocked]
+        : [];
+      PM.match = null;
+      PM.mpWaiting = false;
+      PM.mpResult = msg;
+      if (msg.user) PM.user = msg.user;
+      if (Array.isArray(msg.history)) PM.history = msg.history;
+      game.gameOver = true;
+      game.phase = 0;
+      game._mpPhaseKey = null;
+      if (PM.user && localUnlocked.length) {
+        const merged = Array.from(
+          new Set([...(PM.user.unlocked || []), ...localUnlocked]),
+        );
+        if (merged.length !== (PM.user.unlocked || []).length) {
+          PM.user.unlocked = merged;
+          saveMetaStats(getMetaStats());
+        }
+      }
+      const maxRounds = msg.match?.max_rounds || MAX_ROUNDS;
+      const meSt = Array.isArray(msg.standings)
+        ? msg.standings.find(
+            (st) =>
+              st.user_id === PM.user?.id ||
+              st.username === PM.user?.username,
+          )
+        : null;
+      if (
+        meSt &&
+        meSt.status === "active" &&
+        (meSt.rounds_cleared || 0) >= maxRounds
+      ) {
+        unlockAchievement("first_win");
+        if ((meSt.score || 0) >= 300) unlockAchievement("tycoon_300");
+      }
+      triggerJuice();
+      render();
+      break;
+    }
+  }
+}
+
+function setAuthMode(mode) {
+  const input = document.getElementById("auth-username");
+  if (input) PM.authDraftUser = input.value;
+  PM.authMode = mode;
+  PM.authError = "";
+  render();
+}
+
+function submitAuthForm(ev) {
+  ev.preventDefault();
+  const u = (
+    document.getElementById("auth-username")?.value || ""
+  ).trim();
+  const pw = document.getElementById("auth-password")?.value || "";
+  PM.authDraftUser = u;
+  if (!PM.connected) {
+    PM.authError = "Still connecting to server. Please wait a second.";
+    const errEl = document.getElementById("auth-error");
+    if (errEl) {
+      errEl.textContent = PM.authError;
+      errEl.hidden = false;
+    }
+    return;
+  }
+  PM.authError = "";
+  wsSend({
+    type: PM.authMode === "register" ? "auth_register" : "auth_login",
+    username: u,
+    password: pw,
+  });
+}
+
+function pmLogout() {
+  wsSend({ type: "logout" });
+  clearAuthSessionState();
+  render();
+  renderInviteBanners();
+}
+
+function setHubTab(tab) {
+  PM.hubTab = tab;
+  if (tab === "history") wsSend({ type: "history_list" });
+  if (tab === "multi") wsSend({ type: "lobby_refresh" });
+  render();
+}
+
+function openHistoryFromMenu() {
+  if (isMpActive()) {
+    showToast(
+      "Finish or leave your match to view your match archive.",
+      "amber",
+    );
+    return;
+  }
+  PM.mpResult = null;
+  PM.hubTab = "history";
+  game.phase = 0;
+  wsSend({ type: "history_list" });
+  render();
+}
+
+function refreshHubRight() {
+  const pane = document.getElementById("hub-right-pane");
+  if (!pane || game.phase !== 0 || PM.mpResult) return;
+  if (PM.hubTab === "multi") {
+        const focus = pane.contains(document.activeElement) ? document.activeElement.dataset.focusKey : "";
+        const scroll = Array.from(pane.querySelectorAll(".mp-scroll"),el=>el.scrollTop);
+        pane.innerHTML = buildMultiLobbyHTML();
+        pane.querySelectorAll(".mp-scroll").forEach((el,i)=>{el.scrollTop=scroll[i] || 0});
+        if (focus) pane.querySelector(`[data-focus-key="${CSS.escape(focus)}"]`)?.focus({preventScroll:true});
+      }
+  else if (PM.hubTab === "history")
+    pane.innerHTML = buildHistoryPaneHTML();
+}
+
+function getCdLeft(targetId) {
+  const end = PM.cooldowns[String(targetId)];
+  if (!end) return 0;
+  const left = Math.ceil((end - Date.now()) / 1000);
+  if (left <= 0) {
+    delete PM.cooldowns[String(targetId)];
+    return 0;
+  }
+  return left;
+}
+
+function submitHostRoom(ev) {
+  ev.preventDefault();
+  const name = (
+    document.getElementById("host-room-name")?.value || ""
+  ).trim();
+  const max_players = parseInt(
+    document.getElementById("host-room-max")?.value || "5",
+    10,
+  );
+  wsSend({
+    type: "room_create",
+    name,
+    max_players,
+    captain_id: game.selectedCaptainId || "fleet_commander",
+    ship_id: game.selectedShipTypeId || "merchant_junk",
+  });
+  closeModal();
+}
+
+function pmJoinRoom(roomId) {
+  wsSend({
+    type: "room_join",
+    room_id: roomId,
+    captain_id: game.selectedCaptainId || "fleet_commander",
+    ship_id: game.selectedShipTypeId || "merchant_junk",
+  });
+}
+
+function pmInviteDirect(targetId) {
+  wsSend({
+    type: "invite_direct",
+    target_id: targetId,
+    captain_id: game.selectedCaptainId || "fleet_commander",
+    ship_id: game.selectedShipTypeId || "merchant_junk",
+  });
+}
+
+function pmInviteRoom(targetId) {
+  wsSend({ type: "room_invite", target_id: targetId });
+}
+
+function pmKick(targetId) {
+  wsSend({ type: "room_kick", target_id: targetId });
+}
+
+function pmRespondInvite(inviteId, accept) {
+  wsSend({
+    type: "invite_respond",
+    invite_id: inviteId,
+    accept,
+    captain_id: game.selectedCaptainId || "fleet_commander",
+    ship_id: game.selectedShipTypeId || "merchant_junk",
+  });
+}
+
+function setHistoryFilter(f) {
+  PM.historyFilter = f;
+  refreshHubRight();
+}
+
+function pmDeleteRecord(id) {
+  wsSend({ type: "history_delete", id });
+}
+
+function pmRecordSolo(outcome) {
+  if (!PM.authed) return;
+  wsSend({
+    type: "solo_record",
+    outcome,
+    score: game.score,
+    gold: game.money,
+    rounds_cleared:
+      outcome === "victory"
+        ? game.maxRounds
+        : Math.max(0, game.currentRound - 1),
+    captain_id: game.captainId || "fleet_commander",
+    ship_id: game.shipTypeId || "merchant_junk",
+    relics_count: game.relics.length,
+    xp: PM.user?.xp || 0,
+    unlocked: PM.user?.unlocked || [],
+  });
+}

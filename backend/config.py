@@ -1,0 +1,45 @@
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR / "frontend"
+DB_PATH = Path(os.environ.get("PM_DB_PATH", str(BASE_DIR / "portmasters.db")))
+
+HOST = os.environ.get("HOST", "0.0.0.0")
+PORT = int(os.environ.get("PORT", "8765"))
+
+USERNAME_RE = re.compile(r"^[A-Za-z0-9_-]{3,20}$")
+INVITE_EXPIRE_SECONDS = 45.0
+REJECT_COOLDOWN_SECONDS = 20.0
+RECONNECT_GRACE_SECONDS = 60.0
+SESSION_TTL_DAYS = 30
+MAX_ROUNDS = 8
+
+CAPTAIN_UNLOCK_RANKS = {
+    "fleet_commander": 1,
+    "silk_guildmaster": 1,
+    "shadow_corsair": 2,
+    "harbor_oracle": 3,
+    "imperial_envoy": 5,
+    "grand_navigator": 7,
+}
+SHIP_UNLOCK_RANKS = {
+    "merchant_junk": 1,
+    "swift_clipper": 2,
+    "treasure_carrack": 4,
+    "dragon_warship": 6,
+}
+
+RANK_THRESHOLDS = [0, 100, 240, 420, 650, 920, 1250, 1650]
+PHASE_ORDER = [
+    "sea_lane",
+    "boon",
+    "cargo",
+    "artisans",
+    "orders",
+    "maintenance",
+    "shipyard",
+]
