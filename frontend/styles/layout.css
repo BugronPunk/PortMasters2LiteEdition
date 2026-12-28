@@ -5,7 +5,10 @@
   max-width: 1440px;
   height: 100dvh;
   margin: 0 auto;
-  padding: var(--pad-outer) 14px;
+  padding: max(var(--pad-outer), env(safe-area-inset-top))
+    max(14px, env(safe-area-inset-right))
+    max(var(--pad-outer), env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
   display: grid;
   grid-template-rows: var(--topbar-h) minmax(0, 1fr);
   gap: var(--gutter);
@@ -25,7 +28,7 @@ body:not(.is-authed) .topbar {
   height: var(--topbar-h);
   padding: 0 14px;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   border-radius: var(--r-lg);
@@ -41,6 +44,7 @@ body:not(.is-authed) .topbar {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  overflow: hidden;
 }
 .brand-seal {
   width: 32px;
@@ -52,6 +56,8 @@ body:not(.is-authed) .topbar {
   display: flex;
   flex-direction: column;
   line-height: 1.08;
+  min-width: 0;
+  overflow: hidden;
 }
 .brand-name {
   font-family: var(--font-serif);
@@ -59,6 +65,9 @@ body:not(.is-authed) .topbar {
   font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--ink-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .brand-sub {
   font-size: var(--t-2xs);
@@ -197,7 +206,9 @@ body:not(.is-authed) .topbar {
 .lang-toggle-btn {
   color: var(--ink-2);
 }
-.lang-toggle-btn svg {
+.lang-toggle-btn svg,
+.ship-toggle-btn svg,
+.save-ghost-btn svg {
   width: 14px;
   height: 14px;
 }
@@ -282,6 +293,10 @@ body.is-run .menu-hub-only {
   top: calc(100% + 8px);
   right: 0;
   min-width: 218px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - var(--topbar-h) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   border-radius: var(--r-md);
   background: rgba(255, 255, 255, 0.95);
@@ -432,6 +447,7 @@ body.in-port #phase-panel.stage-folio {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
   padding: 0 2px 9px;
   border-bottom: 1px solid var(--rule-soft);
   flex-shrink: 0;
@@ -442,6 +458,11 @@ body.in-port #phase-panel.stage-folio {
   gap: 6px;
   min-width: 0;
   flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.stage-stepper::-webkit-scrollbar {
+  display: none;
 }
 .stepper-item {
   display: inline-flex;
@@ -618,7 +639,12 @@ body:not(.is-run) .action-dock {
   align-items: center;
   gap: 9px;
   min-width: 0;
-  max-width: 74%;
+  max-width: 76%;
+}
+.dock-right-cluster > .btn,
+.dock-right-cluster > .waiting-pill,
+.dock-right-cluster > .ready-pips {
+  flex-shrink: 0;
 }
 .dock-mp-pips {
   display: inline-flex;

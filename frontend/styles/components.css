@@ -372,7 +372,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 0;
+  min-height: 20px;
+  padding: 1px 0;
   border: 0;
   background: transparent;
   font-size: var(--t-xs);
@@ -540,7 +541,7 @@
 }
 .modal-card {
   width: min(560px, 100%);
-  max-height: min(84dvh, 720px);
+  max-height: min(88dvh, 720px);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   border-radius: var(--r-xl);
@@ -843,6 +844,7 @@
   bottom: 0;
   z-index: 490;
   width: min(332px, 92vw);
+  padding-left: env(safe-area-inset-left);
   display: flex;
   flex-direction: column;
   background: rgba(255, 255, 255, 0.96);
@@ -941,7 +943,10 @@
   filter: brightness(1.03);
 }
 .rail-term-btn {
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 1px 0;
   border: 0;
   background: transparent;
   color: var(--ink-3);
@@ -1331,7 +1336,8 @@
 #invite-banner-root {
   position: fixed;
   bottom: calc(var(--dock-h) + 22px);
-  right: 18px;
+  right: max(18px, env(safe-area-inset-right));
+  max-width: calc(100vw - 24px);
   z-index: 620;
   display: flex;
   flex-direction: column;
@@ -1343,7 +1349,7 @@ body:not(.is-run) #invite-banner-root {
 }
 .invite-toast {
   pointer-events: auto;
-  width: 312px;
+  width: min(312px, 100%);
   padding: 14px 15px 13px;
   border-radius: var(--r-md);
   background: rgba(255, 255, 255, 0.95);
@@ -1410,6 +1416,7 @@ body:not(.is-run) #invite-banner-root {
   bottom: calc(var(--dock-h) + 22px);
   left: 50%;
   transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
   z-index: 610;
   display: flex;
   flex-direction: column;

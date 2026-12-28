@@ -2,9 +2,40 @@
   .stepper-label .stepper-hint {
     display: none;
   }
+  .desk-actions .btn {
+    font-size: var(--t-xs);
+    padding: 0 6px;
+  }
 }
 
 @media (max-height: 780px) and (min-height: 501px) {
+  #phase-panel.stage-folio,
+  body.in-port #phase-panel.stage-folio {
+    padding: 10px 14px 11px;
+    gap: 7px;
+  }
+  .folio-route {
+    padding-bottom: 6px;
+  }
+  .stage-head {
+    padding-bottom: 5px;
+    gap: 10px;
+  }
+  .stage-title {
+    font-size: var(--t-xl);
+  }
+  .stage-emblem .art-md {
+    width: 36px;
+    height: 36px;
+  }
+  .coach-strip {
+    padding: 5px 10px;
+    gap: 8px;
+  }
+  .coach-text {
+    font-size: var(--t-xs);
+    line-height: 1.35;
+  }
   .draft-card {
     padding: 11px 14px 10px;
     gap: 6px;
@@ -18,7 +49,7 @@
   }
   .draft-desc {
     font-size: var(--t-sm);
-    line-height: 1.46;
+    line-height: 1.44;
   }
   .effect-item {
     padding: 5px 4px;
@@ -32,8 +63,8 @@
     gap: 5px;
   }
   .manifest-badge .art-lg {
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
   }
   .manifest-name,
   .port-name {
@@ -46,23 +77,108 @@
     gap: 7px;
   }
   .guild-col {
-    padding: 10px 12px;
+    padding: 9px 11px;
     gap: 6px;
   }
   .guild-head {
-    padding-bottom: 6px;
+    padding-bottom: 5px;
+    gap: 8px;
+  }
+  .guild-head .art-lg {
+    width: 40px;
+    height: 40px;
   }
   .guild-tasks {
     gap: 4px;
   }
   .task-btn {
     padding: 5px 8px;
+    gap: 6px;
+  }
+  .task-btn strong {
+    font-size: var(--t-xs);
   }
   .guild-roster {
-    min-height: 26px;
+    min-height: 24px;
   }
   .worker-row {
     padding: 4px 2px;
+  }
+  .guild-foot .btn {
+    height: 30px;
+    font-size: var(--t-sm);
+  }
+  .event-story {
+    padding: 14px 18px;
+    gap: 7px;
+  }
+  .event-art-frame .art-xl {
+    width: 72px;
+    height: 72px;
+  }
+  .event-opt {
+    padding: 10px 14px;
+  }
+  .dock-left-plate,
+  .dock-right-ledger {
+    padding: 13px 16px;
+    gap: 8px;
+  }
+  .account-lines > div {
+    padding: 6px 4px;
+    font-size: var(--t-sm);
+  }
+  .bane-strip {
+    padding: 4px 10px;
+  }
+  .ship-hero {
+    padding: 8px 12px;
+  }
+  .ship-hero-medallion .art-xl {
+    width: 50px;
+    height: 50px;
+  }
+  .ship-hero-name {
+    font-size: var(--t-lg);
+  }
+  .yard-installed {
+    padding: 8px 11px;
+    gap: 5px;
+  }
+  .installed-grid {
+    grid-auto-rows: minmax(38px, 1fr);
+    gap: 4px;
+  }
+  .installed-row {
+    padding: 4px 8px;
+    gap: 8px;
+  }
+  .installed-row .art-md {
+    width: 30px;
+    height: 30px;
+  }
+  .yard-action-card {
+    padding: 10px 13px;
+    gap: 5px;
+  }
+  .yard-action-card h3 {
+    font-size: var(--t-lg);
+  }
+  .yard-action-card p {
+    font-size: var(--t-xs);
+    line-height: 1.4;
+  }
+  .yard-forecast {
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .yard-action-card .btn {
+    height: 32px;
+    font-size: var(--t-sm);
+  }
+  .result-card {
+    padding: 18px 22px;
+    gap: 9px;
   }
 }
 
@@ -110,15 +226,153 @@
   }
 }
 
+@media (max-width: 880px) {
+  .topbar {
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .topbar-right {
+    gap: 5px;
+  }
+  .hud-pill {
+    padding: 0 9px;
+    gap: 7px;
+  }
+  body.is-run #save-btn-label {
+    display: none;
+  }
+  body.is-run #btn-save {
+    width: 32px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 780px) {
+  body.is-run #ship-btn-label {
+    display: none;
+  }
+  body.is-run .hud-k {
+    display: none;
+  }
+  body.is-run .brand-name {
+    font-size: var(--t-md);
+  }
+}
+
+@media (max-width: 720px) {
+  body.is-run .brand-text {
+    display: none;
+  }
+}
+
+/* Tablet Portrait (iPad 768x1024, iPad Air 820x1180, etc.) */
+@media (max-width: 960px) and (min-width: 681px) and (orientation: portrait) {
+  .hub-pane {
+    display: block;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .solo-rect {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    align-items: stretch;
+  }
+  .solo-roster-col {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .roster-box,
+  .manifest-folio {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    flex: 0 0 auto;
+  }
+  .pick-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    height: auto;
+  }
+  .pick-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    height: auto;
+  }
+  .pick-card {
+    height: auto;
+    min-height: 68px;
+  }
+  .board-3x2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+  .workshop-3x1,
+  .draft-grid,
+  .event-rect,
+  .dock-rect,
+  .shipyard-rect,
+  .mp-grid {
+    grid-template-columns: 1fr;
+    height: auto;
+    flex: 0 0 auto;
+  }
+  .guild-col,
+  .draft-card,
+  .event-story,
+  .event-choices,
+  .event-opt,
+  .dock-left-plate,
+  .dock-right-ledger,
+  .yard-left,
+  .yard-right,
+  .yard-installed,
+  .yard-action-card,
+  .mp-pane {
+    height: auto;
+    min-height: auto;
+  }
+  .mp-shell {
+    overflow-y: auto;
+  }
+  .berth-deck {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: auto;
+  }
+  .berth-col {
+    height: auto;
+    min-height: 210px;
+  }
+  .auth-shell {
+    grid-template-columns: 1fr;
+    height: auto;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+  }
+  .auth-scenic {
+    padding: 24px 26px;
+    gap: 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .auth-form-pane {
+    padding: 24px 26px;
+  }
+}
+
+/* Landscape Phones (iPhone SE 667x375, iPhone 844x390, iPhone Plus 932x430, Android landscape) */
 @media (max-height: 500px) and (orientation: landscape) {
   :root {
     --topbar-h: 36px;
-    --dock-h: 42px;
+    --dock-h: 40px;
     --gutter: 5px;
     --pad-outer: 4px;
   }
   #app.game-frame {
-    padding: 4px 8px;
+    padding: max(4px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
   }
   body.is-run .workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -135,8 +389,8 @@
     display: inline-flex;
   }
   .topbar {
-    padding: 0 9px;
-    gap: 7px;
+    padding: 0 8px;
+    gap: 6px;
     border-radius: var(--r-md);
   }
   .brand-seal {
@@ -146,11 +400,6 @@
   .brand-name {
     font-size: var(--t-md);
   }
-  .lang-toggle-btn {
-    height: 28px;
-    padding: 0 7px;
-    font-size: var(--t-xs);
-  }
   .brand-sub,
   .course-pips,
   .folio-route,
@@ -159,25 +408,6 @@
   .stage-sub {
     display: none;
   }
-  .coach-strip {
-    padding: 3px 8px;
-    gap: 6px;
-  }
-  .coach-badge {
-    padding: 1px 6px;
-    font-size: 9px;
-  }
-  .coach-text {
-    font-size: 10px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .coach-link {
-    height: 18px;
-    padding: 0 6px;
-    font-size: 9px;
-  }
   .voyage-track {
     height: 24px;
     padding: 0 8px;
@@ -185,7 +415,7 @@
   .hud-pill {
     height: 24px;
     padding: 0 8px;
-    gap: 7px;
+    gap: 6px;
   }
   .icon-action,
   .save-ghost-btn,
@@ -196,8 +426,43 @@
     padding: 0 7px;
     font-size: var(--t-xs);
   }
-  .icon-action {
+  .icon-action,
+  body.is-run #btn-save {
     width: 26px;
+    padding: 0;
+  }
+  body.is-run #save-btn-label {
+    display: none;
+  }
+  .overflow-menu {
+    max-height: calc(100dvh - var(--topbar-h) - 12px);
+    padding: 4px;
+  }
+  .menu-label {
+    padding: 4px 9px 2px;
+  }
+  .menu-item {
+    padding: 6px 9px;
+    font-size: var(--t-xs);
+  }
+  .coach-strip {
+    padding: 3px 8px;
+    gap: 6px;
+  }
+  .coach-badge {
+    padding: 1px 6px;
+    font-size: 9px;
+  }
+  .coach-text {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .coach-link {
+    height: 20px;
+    padding: 0 7px;
+    font-size: 10px;
   }
   #phase-panel.stage-folio,
   body.in-port #phase-panel.stage-folio {
@@ -207,6 +472,7 @@
   }
   .stage-head {
     padding-bottom: 3px;
+    gap: 8px;
   }
   .stage-title {
     font-size: var(--t-md);
@@ -218,12 +484,15 @@
   }
   .board-3x2 {
     gap: 5px;
+    grid-template-rows: auto;
+    height: auto;
+    flex: 0 0 auto;
   }
   .slot-card,
   .desk-slot {
-    padding: 5px 8px;
-    gap: 3px;
-    overflow: hidden;
+    height: auto;
+    padding: 6px 8px;
+    gap: 4px;
   }
   .slot-head,
   .desk-slot-head {
@@ -239,21 +508,26 @@
     font-size: 12px;
   }
   .slot-head .chip,
-  .desk-slot-head .chip,
+  .desk-slot-head .chip {
+    height: 18px;
+    font-size: 9.5px;
+    padding: 0 6px;
+  }
   .keep-btn {
-    height: 16px;
-    font-size: 9px;
-    padding: 0 5px;
+    height: 20px;
+    font-size: 10px;
+    padding: 0 6px;
   }
   .manifest-body {
     gap: 2px;
+    overflow: visible;
   }
   .manifest-single {
     gap: 7px;
   }
   .manifest-badge .art-lg {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
   }
   .manifest-name {
     font-size: 12px;
@@ -275,15 +549,15 @@
     display: none;
   }
   .line-row {
-    padding: 1.5px 2px;
-    font-size: 10px;
+    padding: 2px;
+    font-size: 10.5px;
   }
   .line-row .art-sm {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
   }
   .line-right {
-    font-size: 9px;
+    font-size: 9.5px;
   }
   .slot-foot-bar {
     padding-top: 3px;
@@ -294,13 +568,13 @@
   }
   .desk-row {
     padding: 2px 0;
-    font-size: 10px;
+    font-size: 10.5px;
   }
   .desk-kpi {
     padding: 2px 0;
   }
   .desk-kpi span {
-    font-size: 9px;
+    font-size: 9.5px;
   }
   .desk-kpi strong {
     font-size: 11px;
@@ -310,25 +584,38 @@
     gap: 4px;
   }
   .btn-sm {
-    height: 22px;
+    height: 23px;
     padding: 0 7px;
-    font-size: 10px;
+    font-size: 10.5px;
   }
   .btn-lg {
     height: 29px;
     padding: 0 12px;
     font-size: var(--t-sm);
   }
+  .draft-grid,
+  .workshop-3x1,
+  .event-rect,
+  .dock-rect,
+  .shipyard-rect {
+    height: auto;
+    flex: 0 0 auto;
+    align-items: start;
+  }
   .draft-card {
+    height: auto;
     padding: 7px 10px;
     gap: 4px;
+  }
+  .draft-body-wrap {
+    overflow: visible;
   }
   .draft-art-plate {
     padding: 3px;
   }
   .draft-art-plate .art-xl {
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
   }
   .draft-title {
     font-size: var(--t-md);
@@ -342,19 +629,51 @@
   }
   .draft-state-bar {
     padding-top: 4px;
-    font-size: 9px;
+    font-size: 9.5px;
   }
   .guild-col {
-    padding: 7px 10px;
-    gap: 4px;
+    height: auto;
+    padding: 7px 9px;
+    gap: 5px;
+    overflow: visible;
+    grid-template-rows: auto auto auto auto;
+  }
+  .guild-head {
+    padding-bottom: 4px;
+    gap: 7px;
   }
   .guild-head .art-lg {
     width: 30px;
     height: 30px;
   }
+  .guild-head-copy h3 {
+    font-size: var(--t-md);
+  }
+  .task-btn {
+    padding: 4px 7px;
+    gap: 5px;
+  }
+  .task-btn strong {
+    font-size: 11px;
+  }
+  .task-btn small {
+    font-size: 10px;
+  }
+  .guild-roster {
+    overflow: visible;
+  }
+  .guild-foot .btn {
+    height: 26px;
+    font-size: 11px;
+  }
   .event-story {
+    height: auto;
     padding: 10px 14px;
     gap: 5px;
+  }
+  .event-choices {
+    height: auto;
+    gap: 6px;
   }
   .event-art-frame .art-xl {
     width: 48px;
@@ -368,33 +687,147 @@
     line-height: 1.35;
   }
   .event-opt {
+    height: auto;
     padding: 7px 11px;
   }
   .event-opt-label {
     font-size: var(--t-base);
   }
-  .event-opt-detail {
+  .dock-left-plate,
+  .dock-right-ledger {
+    height: auto;
+    padding: 9px 12px;
+    gap: 5px;
+  }
+  .account-lines > div {
+    padding: 4px 4px;
+    font-size: var(--t-sm);
+  }
+  .bane-strip {
+    padding: 4px 9px;
+    gap: 6px;
+  }
+  .yard-left,
+  .yard-right {
+    height: auto;
+    grid-template-rows: auto auto;
+    gap: 6px;
+    overflow: visible;
+  }
+  .ship-hero {
+    padding: 7px 10px;
+  }
+  .ship-hero-medallion .art-xl {
+    width: 40px;
+    height: 40px;
+  }
+  .ship-hero-name {
+    font-size: var(--t-md);
+  }
+  .yard-installed {
+    height: auto;
+    padding: 7px 10px;
+    gap: 4px;
+    overflow: visible;
+  }
+  .installed-grid {
+    grid-auto-rows: auto;
+    overflow: visible;
+    gap: 4px;
+  }
+  .installed-row {
+    padding: 4px 8px;
+  }
+  .installed-row .art-md {
+    width: 28px;
+    height: 28px;
+  }
+  .yard-action-card {
+    height: auto;
+    padding: 8px 11px;
+    gap: 4px;
+    overflow: visible;
+  }
+  .yard-action-card h3 {
+    font-size: var(--t-md);
+  }
+  .yard-action-card p {
+    font-size: var(--t-xs);
+    line-height: 1.35;
+  }
+  .yard-forecast {
+    margin-bottom: 4px;
+    gap: 8px;
+  }
+  .yard-action-card .btn {
+    height: 28px;
     font-size: var(--t-xs);
   }
   .auth-wrap {
-    padding: 8px;
+    padding: 6px max(8px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   }
   .auth-shell {
-    height: calc(100dvh - 16px);
+    height: calc(100dvh - 12px);
   }
   .auth-scenic,
   .auth-form-pane {
-    padding: 14px 18px;
+    padding: 12px 16px;
+    gap: 8px;
+  }
+  .auth-eyebrow {
+    margin-bottom: 6px;
   }
   .auth-scenic h1 {
-    font-size: 25px;
+    font-size: 22px;
+    margin-bottom: 6px;
+  }
+  .auth-scenic p {
+    font-size: var(--t-xs);
+    line-height: 1.4;
+  }
+  .auth-form-head h2 {
+    font-size: var(--t-lg);
+  }
+  .auth-form-head p {
+    font-size: var(--t-xs);
+  }
+  .auth-form-mid {
+    gap: 8px;
+  }
+  .form-stack {
+    gap: 6px;
+  }
+  .field-wrap {
+    gap: 3px;
+  }
+  .text-input {
+    height: 32px;
+    font-size: var(--t-sm);
+  }
+  .conn-pill {
+    padding-top: 6px;
   }
   .hub-bar {
     padding: 4px 10px;
   }
+  .hub-pane {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .solo-rect {
+    grid-template-columns: minmax(0, 1.38fr) minmax(220px, 0.62fr);
+    height: auto;
+    align-items: start;
+  }
+  .solo-roster-col {
+    height: auto;
+    grid-template-rows: auto auto;
+  }
   .roster-box {
+    height: auto;
     padding: 6px 9px;
-    gap: 4px;
+    gap: 5px;
   }
   .roster-head {
     padding-bottom: 3px;
@@ -402,25 +835,39 @@
   .roster-head h2 {
     font-size: var(--t-base);
   }
+  .pick-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    height: auto;
+    gap: 5px;
+  }
+  .pick-grid-2 {
+    grid-template-rows: auto;
+    height: auto;
+    gap: 5px;
+  }
   .pick-card {
-    padding: 4px 7px;
-    gap: 6px;
+    height: auto;
+    min-height: 44px;
+    padding: 5px 8px;
+    gap: 7px;
   }
   .pick-card .art-lg,
   .pick-card .art-md {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
   }
   .pick-name {
     font-size: var(--t-xs);
   }
   .manifest-folio {
+    height: auto;
     padding: 8px 10px;
-    gap: 5px;
-    overflow: hidden;
+    gap: 6px;
+    overflow: visible;
   }
   .folio-top {
-    gap: 5px;
+    gap: 6px;
   }
   .folio-head {
     padding-bottom: 5px;
@@ -448,37 +895,57 @@
     display: none;
   }
   .guide-toggle-row {
-    padding: 4px 7px;
+    padding: 5px 8px;
   }
   .folio-foot {
-    padding-top: 5px;
-    gap: 4px;
-  }
-  .ship-hero {
-    padding: 8px 11px;
-  }
-  .ship-hero-medallion .art-xl {
-    width: 42px;
-    height: 42px;
-  }
-  .yard-action-card {
-    padding: 9px 11px;
-    gap: 4px;
-  }
-  .yard-action-card h3 {
-    font-size: var(--t-md);
-  }
-  .yard-action-card p {
-    font-size: var(--t-xs);
-  }
-  .dock-left-plate,
-  .dock-right-ledger {
-    padding: 9px 12px;
+    padding-top: 6px;
     gap: 5px;
   }
-  .account-lines > div {
-    padding: 4px 4px;
-    font-size: var(--t-sm);
+  .mp-shell {
+    overflow-y: auto;
+  }
+  .mp-shell.in-room {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .mp-grid {
+    height: auto;
+  }
+  .mp-pane {
+    height: auto;
+    min-height: 170px;
+  }
+  .berth-deck {
+    flex: 0 0 auto;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    height: auto;
+  }
+  .berth-col {
+    height: auto;
+    overflow: visible;
+    padding: 8px;
+    gap: 6px;
+  }
+  .room-footer {
+    flex: 0 0 auto;
+  }
+  .result-wrap {
+    padding: 4px;
+  }
+  .result-card {
+    padding: 12px 16px;
+    gap: 7px;
+  }
+  .result-card .art-xl {
+    width: 52px;
+    height: 52px;
+  }
+  .result-stat {
+    padding: 6px 8px;
+  }
+  .result-stat strong {
+    font-size: var(--t-md);
   }
   .action-dock {
     padding: 0 9px;
@@ -499,6 +966,56 @@
   }
   .cap-medallion.med-lg {
     --med-size: 40px;
+  }
+  .modal-backdrop {
+    padding: 8px max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  }
+  .modal-card {
+    max-height: calc(100dvh - 16px);
+  }
+  .modal-head {
+    padding: 10px 14px;
+  }
+  .modal-title {
+    font-size: var(--t-lg);
+  }
+  .modal-body {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .modal-footer {
+    padding: 8px 14px;
+  }
+  .codex-tab {
+    height: 28px;
+    padding: 0 6px;
+    font-size: var(--t-xs);
+  }
+  .drawer-head {
+    padding: 10px 12px;
+  }
+  #toast-root,
+  #invite-banner-root {
+    bottom: calc(var(--dock-h) + 8px);
+  }
+}
+
+/* Compact Landscape Phones <= 720px wide (iPhone SE 667x375, older Android landscape) */
+@media (max-width: 720px) and (max-height: 500px) and (orientation: landscape) {
+  .board-3x2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workshop-3x1,
+  .draft-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .solo-rect {
+    grid-template-columns: minmax(0, 1.25fr) minmax(200px, 0.75fr);
+  }
+  .hub-bar-actions .btn-lacquer-ghost {
+    padding: 0 8px;
+    font-size: var(--t-xs);
   }
 }
 
