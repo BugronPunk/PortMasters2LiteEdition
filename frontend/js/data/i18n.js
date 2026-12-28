@@ -263,7 +263,7 @@ const I18N_RELICS_ZH = {
 const I18N_BANES_ZH = {
   barnacle_hull: {
     name: "藤壶覆底",
-    desc: "每笔订单运费增加3金币（丝绸专营订单除外），可在船坞花费20金币清除。",
+    desc: "每笔订单运费增加3金币，可在船坞花费20金币清除；若订单含丝绸类货物，丝绸专营仍会使运费降为0金。",
   },
   customs_scrutiny: {
     name: "关务稽核",
@@ -452,7 +452,12 @@ const I18N_GLOSSARY_ZH = {
   bankruptcy: {
     term: "破产",
     short: "进港结算时金币不足以支付维护开支。",
-    body: "若进港时金币不足以支付工匠工资（且至少余留1金）或船只维护费，舰队即告破产。单人航行会立即结束但保留经验与船长阶位；多人联机中该船长暂离角逐，等待其余船长完赛。",
+    body: "若进港时金币不足以支付工匠工资（且至少余留1金）或船只维护费，舰队即告破产。单人航行会立即结束但保留经验与船长阶位；多人联机中可先请其他船长代付或借出金币；破产后可留下观战或退出对局。",
+  },
+  loan: {
+    term: "代付与借款",
+    short: "多人联机中船长之间的金币互助。",
+    body: "付款时金币不足，可点击底栏的求助按钮，向同局船长发送求助消息。其他船长可选择代付（无需偿还）或借出（不计利息）。借款可随时在船队排行中归还，余款会在对局结束时于所得税之后自动扣还，金币不足者将宣告破产。任一方中途破产或离场，借款即作废。互助金币不计入回合收支，也不增加声望。",
   },
   rumor: {
     term: "牙行密语",
@@ -502,7 +507,7 @@ const I18N_GLOSSARY_ZH = {
   bane: {
     term: "海上厄运",
     short: "高风险奇遇留下的持续负面状态。",
-    body: "会跨回合持续生效，直到在船坞每项花费20金清除。藤壶覆底令每笔订单运费加3金（丝绸专营订单除外）；关务稽核令所得税率提高5个百分点。",
+    body: "会跨回合持续生效，直到在船坞每项花费20金清除。藤壶覆底令每笔订单运费加3金，丝绸专营仍会使含丝绸类货物的订单免运费；关务稽核令所得税率提高5个百分点。",
   },
   encounter: {
     term: "海上奇遇",
@@ -643,7 +648,6 @@ const I18N_STRINGS = {
     tax_tip: "10% tax on net round profit paid when leaving the Shipyard",
     rep_pill_tip: "Renown raises your score",
     order_relic_suffix: " · Relic",
-    mp_state_playing: "Playing",
     mp_match_finished: "Match finished",
     mp_status_active: "Active",
     hist_fleet_fallback: "Fleet",
@@ -747,7 +751,7 @@ const I18N_STRINGS = {
       "Renown is your winning score. Complete Port Orders to raise it. Click for details.",
     rail_tax_tip: "Estimated Income tax due when leaving the Shipyard.",
     rail_upkeep_tip:
-      "Upkeep is artisan wages plus Ship upkeep, paid at Dock settlement.",
+      "Upkeep is Artisan wages plus Ship upkeep, paid at Dock Settlement.",
     rail_safe_tax_tip: "Gold left after setting aside estimated Income tax.",
     rail_short_tax_tip: "Gold still needed for estimated Income tax.",
     rail_safe_upkeep_tip: "Gold left after setting aside Upkeep.",
@@ -788,21 +792,21 @@ const I18N_STRINGS = {
     guide_yard:
       "Upgrade your Flagship Level permanently or draft a free Ship Module into an open module slot.",
     guide_yard_final:
-      "Final permanent upgrades before settling income tax and closing the ledger.",
+      "Final permanent upgrades before settling Income tax and closing the ledger.",
     guide_mod_draft:
       "Free permanent Ship Module filling 1 module slot. Compare Gain against Tradeoff.",
     guide_mod_swap: "Choose which installed Ship Module to replace.",
-    h_sea_lane: "Choose a sea lane",
+    h_sea_lane: "Choose a Sea Lane",
     h_boon: "Pick a Fortune",
-    h_market: "Cargo market",
-    h_artisans: "Artisan workshop",
+    h_market: "Cargo Market",
+    h_artisans: "Artisan Workshop",
     h_event: "At sea",
     h_event_out: "Encounter resolved",
-    h_orders: "Port orders",
-    h_maint: "Dock settlement",
+    h_orders: "Port Orders",
+    h_maint: "Dock Settlement",
     h_shipyard: "Shipyard",
-    h_mod_draft: "Draft a ship module",
-    h_mod_swap_draft: "Swap in a module",
+    h_mod_draft: "Draft a Ship Module",
+    h_mod_swap_draft: "Swap in a Module",
     h_mod_swap: "Make room for {name}",
     best_v1: "Best for Round 1",
     one_voyage_risk: "1 round · {risk}",
@@ -840,7 +844,7 @@ const I18N_STRINGS = {
     wages_chip: "Wages {gold}",
     guild_weaver: "Weavers",
     guild_master: "Master Weavers",
-    guild_sachet: "Sachet makers",
+    guild_sachet: "Sachet Makers",
     hire_weaver: "Hire weaver",
     hire_master: "Hire master",
     hire_sachet: "Hire maker",
@@ -855,7 +859,7 @@ const I18N_STRINGS = {
     outcome_resolved: "Outcome resolved",
     changes_fleet: "Changes to your fleet",
     next_up_orders:
-      "Next up: <strong>Port orders</strong> · deliver cargo for Net Gold and Renown.",
+      "Next up: <strong>Port Orders</strong> · deliver cargo for Net Gold and Renown.",
     btn_choose: "Choose",
     btn_locked: "Locked",
     open_water: "Open water",
@@ -884,7 +888,7 @@ const I18N_STRINGS = {
     kpi_short: "Short {gold}",
     kpi_left: "{gold} left",
     kpi_after_ship: "After shipping",
-    orders_foot_note: "{wages} wages · {maint} ship upkeep · {n} ready now",
+    orders_foot_note: "{wages} wages · {maint} Ship upkeep · {n} ready now",
     dock_short_title: "Short of Upkeep",
     dock_settled_title: "Upkeep settled",
     dock_arrived_title: "Docked at port",
@@ -903,7 +907,7 @@ const I18N_STRINGS = {
     dock_short_note:
       "Without enough Gold to cover Upkeep, this run ends in port.",
     dock_tax_note:
-      "Estimated income tax: <strong>{tax}</strong>. Shipyard upgrades can shift that figure.",
+      "Estimated Income tax: <strong>{tax}</strong>. Shipyard upgrades can shift that figure.",
     est_income_tax: "Est. Income tax {tax}",
     hull_of_3: "Flagship Level {lv} of 3 · {effect}",
     bays_fitted: "{used}/{max} fitted",
@@ -970,7 +974,7 @@ const I18N_STRINGS = {
     dock_short_maint: "{gold} short of Ship upkeep",
     dock_enter_yard: "Enter Shipyard",
     dock_pay_maint: "Pay {gold} Ship upkeep",
-    dock_est_tax: "Est. income tax {tax} · {carry} carried forward",
+    dock_est_tax: "Est. Income tax {tax} · {carry} carried forward",
     dock_close_ledger: "Close round ledger",
     dock_set_sail_next: "Set sail · Round {n}",
     dock_sel_mod: "Selected Ship Module: <strong>{name}</strong>",
@@ -1103,7 +1107,7 @@ const I18N_STRINGS = {
     bankrupt_chip_mp: "Bankrupt",
     bankrupt_chip_sp: "Run complete",
     bankrupt_mp_p:
-      "Gold fell short of Upkeep. Waiting for the remaining captains to finish the match.",
+      "Gold fell short of Upkeep. Stay to watch the other captains, or leave now. Your match record is saved either way.",
     bankrupt_sp_p:
       "Gold fell short of Upkeep. Your Captain Rank and XP stay with you.",
     btn_start_new_run: "Start a new run",
@@ -1161,7 +1165,7 @@ const I18N_STRINGS = {
     order_modal_net: "Net Gold",
     order_modal_rep: "Renown earned",
     order_modal_note:
-      "Net Gold is the immediate payout after Shipping and VAT, including fixed bonuses. Cargo Market purchases and end of round income tax are separate. Random effects such as Salvage Crane refunds, Shadow Ledger VAT waivers, or Hidden Ledger audit fines may shift the final payout.",
+      "Net Gold is the immediate payout after Shipping and VAT, including fixed bonuses. Cargo Market purchases and end of round Income tax are separate. Random effects such as Salvage Crane refunds, Shadow Ledger VAT waivers, or Hidden Ledger audit fines may shift the final payout.",
     warn_eyebrow: "Round {round} · Upkeep warning",
     warn_orders_title: "Dock short of Gold?",
     warn_bankrupt_title: "Declare bankruptcy?",
@@ -1222,7 +1226,7 @@ const I18N_STRINGS = {
     fit_buy_lots: "Best when buying lots",
     fit_all_round: "Strong all round",
     fit_every_order: "Helps every order",
-    fit_tax_big: "Saves big on income tax",
+    fit_tax_big: "Saves big on Income tax",
     fit_tax_early: "Mild early impact",
     fit_econ_strong: "Strong economy pick",
     fit_lv3_free: "No downside at Flagship Level 3",
@@ -1250,7 +1254,7 @@ const I18N_STRINGS = {
     toast_no_more_rumors: "No more Broker's Whispers this round.",
     toast_rumor_need_one: "Need {gold} for a Broker's Whisper.",
     toast_rumor_need_many: "Need {gold} for Broker's Whispers.",
-    toast_wage_warn: "Keep enough Gold to cover upcoming artisan wages.",
+    toast_wage_warn: "Keep enough Gold to cover upcoming Artisan wages.",
     toast_sev_need: "Need {gold} for severance.",
     toast_hire_first: "Hire an artisan of this class first.",
     toast_short_mat: "Short on {good} to craft {product}.",
@@ -1302,10 +1306,81 @@ const I18N_STRINGS = {
     chat_empty: "No messages yet. Say hello to your fellow captains.",
     chat_placeholder: "Message fellow captains...",
     chat_send: "Send",
-    chat_quick_1: "Good luck!",
-    chat_quick_2: "Ready!",
-    chat_quick_3: "Nice trade!",
-    chat_quick_4: "One moment",
+    quick_raw: "Raw goods",
+    quick_crafted: "Crafted goods",
+    quick_artisans: "Artisans",
+    quick_cargo: "Cargo card",
+    quick_order: "Order card",
+    quick_card: "Share a card",
+    quick_card_tip:
+      "Share one of your cards during Cargo Market or Port Orders.",
+    quick_none: "none",
+    quick_raw_text: "Raw goods in hold: {items}",
+    quick_crafted_text: "Crafted goods in hold: {items}",
+    quick_artisans_text: "Artisans: {items}",
+    quick_skilled: "{name} ×{n} (Skilled)",
+    quick_unskilled: "{name} ×{n} (not Skilled)",
+    quick_cargo_text: "Cargo card from {port}: {items} for {gold}",
+    quick_order_text: "Order card for {port}: {items}, pays {gold}",
+    quick_elite_text: "Elite Order card for {port}: {items}, pays {gold}",
+    aid_ask: "Ask captains for {gold}",
+    aid_asked: "Asked for {gold}",
+    aid_need_one: "{name} needs {gold}",
+    aid_need_many: "{n} captains need Gold",
+    aid_message: "I am {gold} short for {reason}. Can anyone help?",
+    aid_for_upkeep: "Upkeep",
+    aid_for_loan: "a loan due now",
+    aid_for_fortune: "a Fortune reroll",
+    aid_for_market: "a Cargo Market reroll",
+    aid_for_cargo: "a cargo lot",
+    aid_for_whisper: "a Broker's Whisper",
+    aid_for_severance: "Artisan severance",
+    aid_for_shipping: "Shipping",
+    aid_for_upgrade: "a Flagship upgrade",
+    aid_for_cleanse: "a Bane cleanse",
+    aid_mode_aria: "Pay or lend",
+    aid_pay: "Pay",
+    aid_lend: "Lend",
+    aid_send: "Send {gold}",
+    aid_cancel: "Cancel request",
+    aid_pay_note: "A gift that never needs to be repaid.",
+    aid_lend_note:
+      "No interest. Collected after Income tax when the match ends.",
+    aid_cannot_spare: "You need this Gold for your own costs.",
+    aid_state_paid: "{name} paid {gold}",
+    aid_state_lent: "{name} lent {gold}",
+    aid_state_closed: "Request closed",
+    gold_pay_in: "{name} paid {gold} for you.",
+    gold_pay_out: "You paid {gold} for {name}.",
+    gold_lend_in: "{name} lent you {gold}.",
+    gold_lend_out: "You lent {gold} to {name}.",
+    gold_repay_in: "{name} repaid you {gold}.",
+    gold_repay_out: "You repaid {gold} to {name}.",
+    loans_title: "Open loans",
+    loans_note:
+      "Loans carry no interest. Any balance is collected after Income tax when the match ends, and a captain who cannot cover it goes bankrupt. Repay any time from Fleet Standings.",
+    loan_you_owe: "You owe {lender} <strong>{gold}</strong>",
+    loan_owes_you: "{borrower} owes you <strong>{gold}</strong>",
+    loan_between: "{borrower} owes {lender} <strong>{gold}</strong>",
+    loan_repay: "Repay {gold}",
+    loan_chip: "You owe {gold}",
+    loan_warn_body:
+      "You owe {debt} in loans and are {short} short. Closing the match now ends in bankruptcy.",
+    loan_warn_close: "Close anyway",
+    loan_result_paid: "{borrower} repaid {lender} {gold}",
+    loan_result_unpaid: "{borrower} could not repay {lender} {gold}",
+    dock_loans_due: "{debt} in loans and {tax} Income tax due now",
+    dock_wages_due: "Artisan wages due",
+    dock_short_note_mp:
+      "Ask the other captains to pay or lend the missing Gold. Without it, your fleet goes bankrupt.",
+    btn_watch_match: "Watch the match",
+    watch_title: "Fleet status",
+    watch_eyebrow: "Round {cur} of {max} · {stage}",
+    err_AID_INVALID: "That Gold request is not valid.",
+    err_AID_OPEN: "You already have an open Gold request.",
+    err_AID_GONE: "That Gold request is no longer open.",
+    err_AID_SHORT: "You do not have enough Gold.",
+    err_LOAN_GONE: "That loan is already settled.",
     chat_toast_preview: "{name}: {text}",
     err_CHAT_EMPTY: "Message cannot be empty.",
     err_CHAT_RATE_LIMIT: "Sending messages too quickly. Pause a moment.",
@@ -1444,7 +1519,6 @@ const I18N_STRINGS = {
     tax_tip: "离开船坞时按本回合净盈利征收10%所得税",
     rep_pill_tip: "声望是最终胜负得分",
     order_relic_suffix: " · 遗物",
-    mp_state_playing: "进行中",
     mp_match_finished: "对局结束",
     mp_status_active: "在场",
     hist_fleet_fallback: "联机船队",
@@ -1879,7 +1953,8 @@ const I18N_STRINGS = {
     res_match_record: "查看战绩档案",
     bankrupt_chip_mp: "已破产",
     bankrupt_chip_sp: "航程结束",
-    bankrupt_mp_p: "金币不足以支付维护开支，正等待其余船长完成本局。",
+    bankrupt_mp_p:
+      "金币不足以支付维护开支。您可留下观看其余船长的战况，也可直接退出，战绩均会保存。",
     bankrupt_sp_p: "金币不足以支付维护开支，您的船长阶位与经验已永久保留。",
     btn_start_new_run: "开启新航程",
     btn_strategy_tips: "进阶策略",
@@ -2073,10 +2148,79 @@ const I18N_STRINGS = {
     chat_empty: "暂无消息，向同航的船长们打个招呼吧。",
     chat_placeholder: "向同局船长发送消息…",
     chat_send: "发送",
-    chat_quick_1: "祝各位顺风！",
-    chat_quick_2: "准备好了！",
-    chat_quick_3: "好交易！",
-    chat_quick_4: "稍等片刻",
+    quick_raw: "原料库存",
+    quick_crafted: "成品库存",
+    quick_artisans: "工匠名单",
+    quick_cargo: "分享货批",
+    quick_order: "分享订单",
+    quick_card: "分享卡片",
+    quick_card_tip: "可在货物市场或港口订单阶段分享一张卡片。",
+    quick_none: "无",
+    quick_raw_text: "我的原料库存：{items}",
+    quick_crafted_text: "我的成品库存：{items}",
+    quick_artisans_text: "我的工匠：{items}",
+    quick_skilled: "{name} ×{n}（熟练）",
+    quick_unskilled: "{name} ×{n}（未熟练）",
+    quick_cargo_text: "{port}货批：{items}，售价{gold}",
+    quick_order_text: "{port}订单：{items}，报酬{gold}",
+    quick_elite_text: "{port}精英订单：{items}，报酬{gold}",
+    aid_ask: "向船长求助{gold}",
+    aid_asked: "已求助{gold}",
+    aid_need_one: "{name}急需{gold}",
+    aid_need_many: "{n}位船长急需金币",
+    aid_message: "我还差{gold}用于{reason}，哪位船长能帮忙？",
+    aid_for_upkeep: "维护开支",
+    aid_for_loan: "到期借款",
+    aid_for_fortune: "刷新福缘",
+    aid_for_market: "刷新货物市场",
+    aid_for_cargo: "购买货批",
+    aid_for_whisper: "牙行密语",
+    aid_for_severance: "工匠遣散费",
+    aid_for_shipping: "订单运费",
+    aid_for_upgrade: "升级旗舰",
+    aid_for_cleanse: "清除厄运",
+    aid_mode_aria: "选择代付或借出",
+    aid_pay: "代付",
+    aid_lend: "借出",
+    aid_send: "支付{gold}",
+    aid_cancel: "取消求助",
+    aid_pay_note: "无偿赠予，对方无需偿还。",
+    aid_lend_note: "不计利息，对局结束时在所得税之后自动扣还。",
+    aid_cannot_spare: "您需留足金币支付自身开支。",
+    aid_state_paid: "{name}已代付{gold}",
+    aid_state_lent: "{name}已借出{gold}",
+    aid_state_closed: "求助已关闭",
+    gold_pay_in: "{name}为您代付了{gold}。",
+    gold_pay_out: "您为{name}代付了{gold}。",
+    gold_lend_in: "{name}借给您{gold}。",
+    gold_lend_out: "您借给{name}{gold}。",
+    gold_repay_in: "{name}已向您还款{gold}。",
+    gold_repay_out: "您已向{name}还款{gold}。",
+    loans_title: "未结借款",
+    loans_note:
+      "借款不计利息。对局结束时在所得税之后自动扣还余款，金币不足者将宣告破产。可随时在船队排行中提前还款。",
+    loan_you_owe: "您欠{lender}<strong>{gold}</strong>",
+    loan_owes_you: "{borrower}欠您<strong>{gold}</strong>",
+    loan_between: "{borrower}欠{lender}<strong>{gold}</strong>",
+    loan_repay: "还款{gold}",
+    loan_chip: "您欠款{gold}",
+    loan_warn_body:
+      "您尚有{debt}借款未还，目前还差{short}。现在结束对局将宣告破产。",
+    loan_warn_close: "执意结束",
+    loan_result_paid: "{borrower}已向{lender}还清{gold}",
+    loan_result_unpaid: "{borrower}未能向{lender}偿还{gold}",
+    dock_loans_due: "现需偿还借款{debt}并缴纳所得税{tax}",
+    dock_wages_due: "待付工匠工资",
+    dock_short_note_mp:
+      "可请其他船长代付或借出所缺金币，若无人相助，船队将宣告破产。",
+    btn_watch_match: "留下观战",
+    watch_title: "船队状态",
+    watch_eyebrow: "第{cur}/{max}回合 · {stage}",
+    err_AID_INVALID: "该金币求助无效。",
+    err_AID_OPEN: "您已有一项进行中的求助。",
+    err_AID_GONE: "该求助已关闭。",
+    err_AID_SHORT: "您的金币不足。",
+    err_LOAN_GONE: "该借款已结清。",
     chat_toast_preview: "{name}：{text}",
     err_CHAT_EMPTY: "消息内容不能为空。",
     err_CHAT_RATE_LIMIT: "发言过于频繁，请稍后再试。",
@@ -2376,7 +2520,7 @@ function tLogEntry(entry) {
     case "choose_lane":
       return zh
         ? `第${p.round}回合：请选择航道。`
-        : `Round ${p.round}: Choose a sea lane.`;
+        : `Round ${p.round}: Choose a Sea Lane.`;
     case "charted_lane": {
       const lane = tLane(SEA_LANES.find((l) => l.id === p.laneId));
       return zh
@@ -2490,13 +2634,13 @@ function tLogEntry(entry) {
     case "paid_wages":
       return zh
         ? `支付工匠工资：${tGold(p.total)}。`
-        : `Paid artisan wages: ${p.total}g.`;
+        : `Paid Artisan wages: ${p.total}g.`;
     case "wages_failed":
-      return zh ? "金币不足以支付工匠工资。" : "Unable to pay artisan wages.";
+      return zh ? "金币不足以支付工匠工资。" : "Unable to pay Artisan wages.";
     case "paid_maint":
       return zh
         ? `缴纳船只维护费：${tGold(p.cost)}。`
-        : `Paid ship upkeep: ${p.cost}g.`;
+        : `Paid Ship upkeep: ${p.cost}g.`;
     case "bankrupt":
       return zh
         ? "资金耗尽，船队宣告破产。"
@@ -2586,6 +2730,13 @@ function tLogEntry(entry) {
       return zh
         ? `多人对局已开始（${p.mode === "duel" ? "双人对决" : p.name}）。`
         : `Co-op match started (${p.mode === "duel" ? "Duel" : p.name}).`;
+    case "gold_pay_in":
+    case "gold_pay_out":
+    case "gold_lend_in":
+    case "gold_lend_out":
+    case "gold_repay_in":
+    case "gold_repay_out":
+      return t(entry.key, { name: p.name, gold: tGoldWord(p.amount) });
     default:
       return String(p.fallback || entry.key);
   }
@@ -2634,7 +2785,7 @@ function tLossReason(lr) {
   if (lr.cause === "wages") {
     return zh
       ? `船队进港时仅剩${tGold(lr.money)}，不足以支付工匠工资${tGold(lr.wagesDue)}。`
-      : `Your fleet reached dock with ${lr.money}g, but artisan wages due totaled ${lr.wagesDue}g.`;
+      : `Your fleet reached dock with ${lr.money}g, but Artisan wages due totaled ${lr.wagesDue}g.`;
   }
   if (lr.cause === "zero_after_wages") {
     if (lr.workerWages > 0) {
@@ -2644,7 +2795,7 @@ function tLossReason(lr) {
     }
     return zh
       ? `旗舰进港时金币为0金，仍欠船只维护费${tGold(lr.maintDue)}。`
-      : `Your Flagship reached dock with 0g Gold and ${lr.maintDue}g in ship upkeep due.`;
+      : `Your Flagship reached dock with 0g Gold and ${lr.maintDue}g in Ship upkeep due.`;
   }
   return zh
     ? `船只维护费为${tGold(lr.maintDue)}，支付工资后仅余${tGold(lr.money)}。`

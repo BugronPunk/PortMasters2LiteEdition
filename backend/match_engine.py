@@ -36,6 +36,7 @@ class MatchMixin:
             "ready_count": ready_count,
             "active_count": len(active_players),
             "chat": match.chat[-50:],
+            **self.serialize_aid(match),
             "players": [
                 {
                     "user_id": p.user_id,
@@ -126,7 +127,7 @@ class MatchMixin:
         if client_phase != match.phase or client_round != match.round:
             return
         mp.score = safe_int(msg.get("score"), mp.score, 0, 50_000)
-        mp.gold = safe_int(msg.get("gold"), mp.gold, 0, 100_000)
+        self._record_reported_gold(match, mp, msg)
         mp.relics_count = safe_int(msg.get("relics_count"), mp.relics_count, 0, 20)
         mp.ship_level = safe_int(msg.get("ship_level"), mp.ship_level, 0, 3)
         mp.rounds_cleared = max(
@@ -157,7 +158,7 @@ class MatchMixin:
             )
             return
         mp.score = safe_int(msg.get("score"), mp.score, 0, 50_000)
-        mp.gold = safe_int(msg.get("gold"), mp.gold, 0, 100_000)
+        self._record_reported_gold(match, mp, msg)
         mp.relics_count = safe_int(msg.get("relics_count"), mp.relics_count, 0, 20)
         mp.ship_level = safe_int(msg.get("ship_level"), mp.ship_level, 0, 3)
         if isinstance(msg.get("snapshot"), dict):
@@ -166,6 +167,7 @@ class MatchMixin:
                 mp.snapshot = msg["snapshot"]
 
         mp.ready = True
+        self._close_aid(match, mp.user_id)
         await self._check_match_barrier(match)
 
     async def handle_mp_bankrupt(
@@ -184,6 +186,7 @@ class MatchMixin:
         mp.rounds_cleared = max(mp.rounds_cleared, max(0, match.round - 1))
         mp.status = "bankrupt"
         mp.ready = True
+        self._drop_captain_aid(match, mp.user_id)
         await self._check_match_barrier(match)
 
     async def handle_mp_leave(self, sess: ClientSession) -> None:
@@ -206,6 +209,7 @@ class MatchMixin:
         if not match.finished and mp.status == "active":
             mp.status = "left"
             mp.ready = True
+            self._drop_captain_aid(match, user_id)
             mp.rounds_cleared = max(mp.rounds_cleared, max(0, match.round - 1))
         if not match.finished:
             await self._check_match_barrier(match)
@@ -225,6 +229,7 @@ class MatchMixin:
         self.user_match.pop(user_id, None)
         mp.status = "left"
         mp.ready = True
+        self._drop_captain_aid(match, user_id)
         mp.rounds_cleared = max(mp.rounds_cleared, max(0, match.round - 1))
         mp.reconnect_deadline = None
         await self._check_match_barrier(match)
@@ -266,6 +271,7 @@ class MatchMixin:
         if match.finished:
             return
         match.finished = True
+        loan_results = self._settle_loans(match)
 
         status_rank = {"active": 2, "bankrupt": 1, "left": 0}
         ordered = sorted(
@@ -322,7 +328,9 @@ class MatchMixin:
             if p.disconnect_task and not p.disconnect_task.done():
                 p.disconnect_task.cancel()
             p.disconnect_task = None
-            self.user_match.pop(p.user_id, None)
+            still_seated = self.user_match.get(p.user_id) == match.id
+            if still_seated:
+                self.user_match.pop(p.user_id, None)
 
             outcome, xp_bonus = outcomes[p.user_id]
             if not p.recorded:
@@ -348,16 +356,25 @@ class MatchMixin:
                     score=p.score,
                     cleared=(outcome in ("won", "draw")),
                 )
+                account = {
+                    "user": self.db.user_payload(updated),
+                    "history": self.db.list_match_records(p.user_id),
+                }
+                if not still_seated:
+                    await self.send_user(
+                        p.user_id, {"type": "meta_updated", **account}
+                    )
+                    continue
                 await self.send_user(
                     p.user_id,
                     {
                         "type": "match_ended",
                         "match": self.serialize_match(match),
                         "standings": standings,
+                        "loan_results": loan_results,
                         "your_outcome": outcome,
                         "xp_awarded": xp_awarded,
-                        "user": self.db.user_payload(updated),
-                        "history": self.db.list_match_records(p.user_id),
+                        **account,
                     },
                 )
 

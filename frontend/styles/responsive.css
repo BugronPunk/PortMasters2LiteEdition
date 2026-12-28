@@ -218,6 +218,9 @@
 }
 
 @media (max-width: 1119px) {
+  .dock-mp-pips:has(+ .aid-dock-btn) {
+    display: none;
+  }
   body.is-run .workspace {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1087,6 +1090,16 @@
   .chat-drawer {
     width: min(336px, 86vw);
   }
+  .result-card:has(.loss-reason) {
+    padding: 10px 16px;
+    gap: 6px;
+  }
+  .result-card:has(.loss-reason) .art-2xl {
+    display: none;
+  }
+  .result-card:has(.loss-reason) .result-stat {
+    padding: 4px 8px;
+  }
   .chat-messages {
     padding: 8px 10px;
     gap: 6px;
@@ -1348,6 +1361,30 @@
     height: auto;
     min-height: 52px;
     padding: 8px 12px;
+  }
+  .stage-head {
+    flex-wrap: wrap;
+  }
+  .stage-head-left {
+    flex: 1 1 100%;
+  }
+  #app.game-frame:has(.aid-dock-btn) {
+    padding-bottom: 112px;
+  }
+  .action-dock:has(.aid-dock-btn) {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .action-dock:has(.aid-dock-btn) .dock-left-cluster,
+  .action-dock:has(.aid-dock-btn) .dock-right-cluster {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  .action-dock:has(.aid-dock-btn) .dock-right-cluster > * {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 10px;
+    font-size: var(--t-sm);
   }
   .dock-crest {
     display: none !important;

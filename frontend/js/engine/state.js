@@ -67,6 +67,9 @@ const game = {
   _mpPhaseKey: null,
   _mpFinalSettled: false,
   activeBoonId: null,
+  wagesOwed: false,
+  aidNeed: null,
+  aidSeq: 0,
 };
 
 const logEntries = [];
@@ -281,6 +284,7 @@ function cleanseBane(id) {
       t("toast_cleanse_need", { gold: tGoldWord(BANE_CLEANSE_COST) }),
       "rose",
     );
+    flagGoldShort("cleanse", BANE_CLEANSE_COST - game.money);
     return;
   }
   game.money -= BANE_CLEANSE_COST;

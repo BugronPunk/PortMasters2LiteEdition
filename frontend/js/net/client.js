@@ -27,11 +27,20 @@ const PM = {
   chatChannelKey: null,
   chatOpen: false,
   chatUnread: 0,
+  chatPicking: false,
+  aidModes: {},
+  watching: false,
   _pendingUiRestore: null,
   _syncTimer: null,
+  _syncPendingAt: 0,
+  _matchSignature: "",
+  _lobbySignature: "",
   _reconnectTimer: null,
 };
 window.PM = PM;
+
+const BACKGROUND_SYNC_MS = 5000;
+const SYNC_TIMEOUT_MS = 15000;
 
 function getSaveKey() {
   const u =
@@ -93,6 +102,9 @@ function clearAuthSessionState() {
   PM.chatOpen = false;
   PM.chatUnread = 0;
   PM._pendingUiRestore = null;
+  PM._syncPendingAt = 0;
+  PM._matchSignature = "";
+  PM._lobbySignature = "";
   if (typeof closeChatDrawer === "function") closeChatDrawer(false);
   if (typeof updateChatChrome === "function") updateChatChrome();
   try {
@@ -130,7 +142,9 @@ function connectWS() {
   try {
     const ws = new WebSocket(getWsUrl());
     PM.ws = ws;
+    PM._syncPendingAt = 0;
     ws.addEventListener("open", () => {
+      if (PM.ws !== ws) return;
       PM.connected = true;
       try {
         PM.token = localStorage.getItem("pm_session_token") || null;
@@ -144,23 +158,59 @@ function connectWS() {
       }
     });
     ws.addEventListener("message", (ev) => {
+      if (PM.ws !== ws) return;
+      PM._syncPendingAt = 0;
       try {
         const msg = JSON.parse(ev.data);
         handleServerMsg(msg);
       } catch {}
     });
     ws.addEventListener("close", () => {
+      if (PM.ws !== ws) return;
       PM.connected = false;
       updateAuthConnUI();
       PM._reconnectTimer = setTimeout(connectWS, 2000);
     });
     ws.addEventListener("error", () => {
+      if (PM.ws !== ws) return;
       PM.connected = false;
       updateAuthConnUI();
     });
   } catch {
     PM._reconnectTimer = setTimeout(connectWS, 2500);
   }
+}
+
+function backgroundSync() {
+  if (!PM.authed) return;
+  if (PM._syncPendingAt && Date.now() - PM._syncPendingAt > SYNC_TIMEOUT_MS) {
+    const stale = PM.ws;
+    PM.ws = null;
+    if (stale) stale.close();
+    connectWS();
+    return;
+  }
+  if (wsSend({ type: "sync" }) && !PM._syncPendingAt) {
+    PM._syncPendingAt = Date.now();
+  }
+}
+
+function syncSignature(state) {
+  const volatile = ["chat", "expires_in", "reconnect_left"];
+  return JSON.stringify(state, (key, value) =>
+    volatile.includes(key) ? undefined : value,
+  );
+}
+
+function isMatchViewCurrent(match) {
+  const me = findMpMe(match);
+  if (!me) return true;
+  if (me.status !== "active") return game.phase === "bankruptcy";
+  return (
+    game.currentRound === match.round &&
+    getLocalMpPhaseKey() === match.phase &&
+    (!me.ready || PM.mpWaiting)
+  );
 }
 
 function updateAuthConnUI() {
@@ -182,6 +232,17 @@ function setAuthErrorMsg(errObj) {
   if (errEl) {
     errEl.textContent = PM.authError;
     errEl.hidden = !PM.authError;
+  }
+}
+
+function applyServerUser(user) {
+  if (!user) return;
+  const earned = PM.user?.unlocked || [];
+  PM.user = user;
+  const merged = Array.from(new Set([...(user.unlocked || []), ...earned]));
+  if (merged.length !== (user.unlocked || []).length) {
+    PM.user.unlocked = merged;
+    saveMetaStats(getMetaStats());
   }
 }
 
@@ -269,7 +330,14 @@ function handleServerMsg(msg) {
       PM.myRoom = msg.my_room || null;
       PM.incomingInvites = msg.incoming_invites || [];
       PM.outgoingInvites = msg.outgoing_invites || [];
-      if (!isMpActive()) {
+      const lobbySignature = syncSignature({
+        ...msg,
+        cooldowns: Object.keys(msg.cooldowns || {}),
+        inMatch: isMpActive(),
+      });
+      const lobbyChanged = lobbySignature !== PM._lobbySignature;
+      PM._lobbySignature = lobbySignature;
+      if (lobbyChanged && !isMpActive()) {
         if (PM.myRoom && typeof syncChatHistoryFromChannel === "function") {
           syncChatHistoryFromChannel(`room:${PM.myRoom.id}`, PM.myRoom.chat);
         } else if (typeof resetChatState === "function") {
@@ -284,8 +352,9 @@ function handleServerMsg(msg) {
           if (secs > 0) PM.cooldowns[tid] = now + secs * 1000;
         }
       }
-      renderInviteBanners();
+      if (lobbyChanged) renderInviteBanners();
       if (
+        lobbyChanged &&
         PM.authed &&
         PM.myRoom &&
         !isMpActive() &&
@@ -295,7 +364,12 @@ function handleServerMsg(msg) {
       ) {
         PM.hubTab = "multi";
         render();
-      } else if (PM.authed && game.phase === 0 && !PM.mpResult) {
+      } else if (
+        lobbyChanged &&
+        PM.authed &&
+        game.phase === 0 &&
+        !PM.mpResult
+      ) {
         refreshHubRight();
       }
       if (PM.authed && typeof restoreUiOverlays === "function") {
@@ -346,7 +420,7 @@ function handleServerMsg(msg) {
       showToast(t("toast_duel_cancelled"), "amber");
       break;
     case "meta_updated":
-      if (msg.user) PM.user = msg.user;
+      applyServerUser(msg.user);
       if (Array.isArray(msg.history)) PM.history = msg.history;
       if (game.phase === 0) render();
       break;
@@ -366,6 +440,8 @@ function handleServerMsg(msg) {
       startMpMatchLocal(msg.match);
       break;
     case "match_resume": {
+      const keepLocalRun =
+        PM.match?.id === msg.match.id && !!game._mpPhaseKey && !game.gameOver;
       PM.myRoom = null;
       PM.match = msg.match;
       PM.mpResult = null;
@@ -374,9 +450,10 @@ function handleServerMsg(msg) {
         syncChatHistoryFromChannel(`match:${msg.match.id}`, msg.match.chat);
       }
       const meR = findMpMe(msg.match);
-      if (!(msg.snapshot && applyState(msg.snapshot))) {
+      if (!keepLocalRun && !(msg.snapshot && applyState(msg.snapshot))) {
         initializeMpPlayerState(msg.match);
       }
+      applyMatchTransfers(msg.match);
       showToast(t("toast_reconnected"), "emerald");
       if (meR && meR.status !== "active") {
         enterMpBankruptView();
@@ -393,11 +470,19 @@ function handleServerMsg(msg) {
       if (typeof restoreUiOverlays === "function") restoreUiOverlays("match");
       break;
     }
-    case "match_state":
+    case "match_state": {
+      if (PM.match?.id !== msg.match.id) break;
+      const matchSignature = syncSignature(msg.match);
+      const matchChanged = matchSignature !== PM._matchSignature;
+      PM._matchSignature = matchSignature;
       PM.match = msg.match;
-      syncMpFromMatch(msg.match);
+      if (matchChanged || !isMatchViewCurrent(msg.match)) {
+        syncMpFromMatch(msg.match);
+      }
       break;
+    }
     case "match_advance": {
+      if (PM.match?.id !== msg.match.id) break;
       PM.match = msg.match;
       const meA = findMpMe(msg.match);
       if (meA && meA.status !== "active") {
@@ -405,31 +490,20 @@ function handleServerMsg(msg) {
         break;
       }
       PM.mpWaiting = false;
+      applyMatchTransfers(msg.match);
       enterMpPhase(msg.match.round, msg.match.phase);
       break;
     }
     case "match_ended": {
-      const localUnlocked = Array.isArray(PM.user?.unlocked)
-        ? [...PM.user.unlocked]
-        : [];
       PM.match = null;
       PM.mpWaiting = false;
       PM.mpResult = msg;
       if (typeof resetChatState === "function") resetChatState();
-      if (msg.user) PM.user = msg.user;
+      applyServerUser(msg.user);
       if (Array.isArray(msg.history)) PM.history = msg.history;
       game.gameOver = true;
       game.phase = 0;
       game._mpPhaseKey = null;
-      if (PM.user && localUnlocked.length) {
-        const merged = Array.from(
-          new Set([...(PM.user.unlocked || []), ...localUnlocked]),
-        );
-        if (merged.length !== (PM.user.unlocked || []).length) {
-          PM.user.unlocked = merged;
-          saveMetaStats(getMetaStats());
-        }
-      }
       const maxRounds = msg.match?.max_rounds || MAX_ROUNDS;
       const meSt = Array.isArray(msg.standings)
         ? msg.standings.find(
@@ -639,3 +713,8 @@ function pmRecordSolo(outcome) {
     unlocked: PM.user?.unlocked || [],
   });
 }
+
+setInterval(backgroundSync, BACKGROUND_SYNC_MS);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") backgroundSync();
+});

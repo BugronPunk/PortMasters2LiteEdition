@@ -14,6 +14,8 @@ function startMpMatchLocal(match) {
   PM.match = match;
   PM.mpResult = null;
   PM.mpWaiting = false;
+  PM.watching = false;
+  PM.aidModes = {};
   syncChatHistoryFromChannel(`match:${match.id}`, match.chat);
   initializeMpPlayerState(match);
   log("mp_started", { mode: match.mode, name: match.name });
@@ -42,9 +44,11 @@ function syncMpFromMatch(match) {
       PM.mpWaiting = true;
       renderStatus();
       renderControls();
+      refreshMpLiveChrome();
     }
     return;
   }
+  const goldMoved = applyMatchTransfers(match);
   PM.mpWaiting = PM.mpWaiting || !!me.ready;
   if (
     game.currentRound !== match.round ||
@@ -54,6 +58,10 @@ function syncMpFromMatch(match) {
     return;
   }
   game._mpPhaseKey = `${match.round}:${match.phase}`;
+  if (goldMoved) {
+    checkAchievements();
+    render();
+  }
   renderStatus();
   renderControls();
   if (typeof refreshMpLiveChrome === "function") refreshMpLiveChrome();
@@ -108,6 +116,7 @@ function pmScheduleSync() {
       phase: PM.match.phase,
       score: game.score,
       gold: game.money,
+      aid_seq: game.aidSeq,
       relics_count: game.relics.length,
       ship_level: game.shipLevel,
       rounds_cleared: Math.max(0, game.currentRound - 1),
@@ -133,6 +142,7 @@ function pmSubmitReady(phaseKey) {
     phase: phaseKey,
     score: game.score,
     gold: game.money,
+    aid_seq: game.aidSeq,
     relics_count: game.relics.length,
     ship_level: game.shipLevel,
     snapshot: buildMpSnapshot(),
@@ -152,6 +162,7 @@ function pmLeaveMatch() {
   PM.mpResult = null;
   PM.match = null;
   PM.mpWaiting = false;
+  PM.watching = false;
   resetChatState();
   resetGameState();
   PM.hubTab = "multi";
@@ -261,7 +272,7 @@ function buildChatMessageHTML(m) {
         <strong>${escapeHtml(m.username || "")}</strong>
         ${timeTxt ? `<time>${timeTxt}</time>` : ""}
       </div>
-      <p class="chat-msg-text">${escapeHtml(m.text || "")}</p>
+      ${m.aid ? buildAidCardHTML(m.aid) : `<p class="chat-msg-text">${escapeHtml(chatMessageText(m))}</p>`}
     </div>
   </div>`;
 }
@@ -291,8 +302,8 @@ function handleIncomingChatMessage(msg) {
     }
   } else if (!isSelf) {
     PM.chatUnread = Math.min(99, (PM.chatUnread || 0) + 1);
-    const preview =
-      entry.text.length > 48 ? `${entry.text.slice(0, 48)}…` : entry.text;
+    const text = chatMessageText(entry);
+    const preview = text.length > 48 ? `${text.slice(0, 48)}…` : text;
     showToast(
       t("chat_toast_preview", { name: entry.username, text: preview }),
       "teal",
@@ -309,6 +320,8 @@ function isChatOpen() {
 
 function updateChatChrome() {
   const avail = isChatAvailable();
+  refreshAidCards();
+  refreshChatQuickBar();
   document.body.classList.toggle("has-chat", avail);
   if (!avail && isChatOpen()) {
     closeChatDrawer(false);
@@ -331,17 +344,6 @@ function buildChatDrawerHTML() {
   const msgsHtml = PM.chatMessages.length
     ? PM.chatMessages.map(buildChatMessageHTML).join("")
     : `<div class="chat-empty">${uiIcon("chat")}<span>${t("chat_empty")}</span></div>`;
-  const quicks = [
-    "chat_quick_1",
-    "chat_quick_2",
-    "chat_quick_3",
-    "chat_quick_4",
-  ]
-    .map(
-      (k) =>
-        `<button type="button" class="chat-quick-chip" onclick="sendQuickChat('${k}')">${escapeHtml(t(k))}</button>`,
-    )
-    .join("");
   return `
     <div class="drawer-backdrop" onclick="closeChatDrawer()"></div>
     <aside class="chat-drawer" role="dialog" aria-modal="true" aria-labelledby="chat-drawer-title">
@@ -353,7 +355,7 @@ function buildChatDrawerHTML() {
         <button type="button" class="icon-btn" onclick="closeChatDrawer()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
       </div>
       <div class="chat-messages" id="chat-messages" role="log" aria-live="polite">${msgsHtml}</div>
-      <div class="chat-quick-bar" aria-label="${escapeHtml(t("chat_quick_aria"))}">${quicks}</div>
+      <div id="chat-quick-slot">${buildChatQuickHTML()}</div>
       <form class="chat-form" onsubmit="sendChatMessage(event)">
         <input type="text" id="chat-input" class="text-input chat-input" maxlength="240" autocomplete="off" placeholder="${escapeHtml(t("chat_placeholder"))}" aria-label="${escapeHtml(t("chat_placeholder"))}" />
         <button type="submit" class="btn btn-primary btn-sm chat-send-btn" aria-label="${escapeHtml(t("chat_send"))}">${uiIcon("send")}<span>${escapeHtml(t("chat_send"))}</span></button>
@@ -398,7 +400,7 @@ function refreshOpenChatOnLangChange() {
   }
 }
 
-function openChatDrawer() {
+function openChatDrawer(focusAid = false) {
   if (!isChatAvailable()) return;
   if (typeof isDrawerOpen === "function" && isDrawerOpen()) closeShipDrawer();
   const root = document.getElementById("chat-root");
@@ -410,8 +412,15 @@ function openChatDrawer() {
   updateChatChrome();
   const listEl = document.getElementById("chat-messages");
   if (listEl) listEl.scrollTop = listEl.scrollHeight;
-  const input = document.getElementById("chat-input");
-  if (input) input.focus({ preventScroll: true });
+  const aidBtns = focusAid
+    ? root.querySelectorAll("[data-aid-send]:not([disabled])")
+    : [];
+  const target =
+    aidBtns[aidBtns.length - 1] ||
+    (focusAid
+      ? root.querySelector(".drawer-head .icon-btn")
+      : document.getElementById("chat-input"));
+  if (target) target.focus({ preventScroll: true });
   if (typeof saveUiState === "function") saveUiState();
 }
 
@@ -420,6 +429,7 @@ function closeChatDrawer(returnFocus = true) {
   const wasOpen = PM.chatOpen || !!(root && root.innerHTML.trim());
   if (root) root.innerHTML = "";
   PM.chatOpen = false;
+  PM.chatPicking = false;
   if (wasOpen && typeof saveUiState === "function") saveUiState();
   if (
     returnFocus &&
@@ -451,14 +461,6 @@ function sendChatMessage(ev) {
   }
   input.value = "";
   input.focus({ preventScroll: true });
-}
-
-function sendQuickChat(i18nKey) {
-  if (!isChatAvailable()) return;
-  const text = t(i18nKey);
-  if (!text) return;
-  const ok = wsSend({ type: "chat_send", text });
-  if (!ok) showToast(t("toast_mp_reconnecting"), "rose");
 }
 
 setInterval(() => {

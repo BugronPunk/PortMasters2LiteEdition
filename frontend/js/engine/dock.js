@@ -61,6 +61,11 @@ function startPhase3() {
   game.maintenancePaid = false;
   processProduction();
   const wageResult = payWages();
+  if (isMpActive()) {
+    game.wagesOwed = wageResult === "bankruptcy";
+    render();
+    return;
+  }
   if (wageResult === "bankruptcy") {
     triggerBankruptcy("wages");
     return;
@@ -72,6 +77,12 @@ function startPhase3() {
   render();
 }
 
+function settleOwedWages() {
+  if (!game.wagesOwed || dockProjection().shortage) return;
+  game.wagesOwed = false;
+  payWages();
+}
+
 function doMaintenance() {
   if (isMpActive() && PM.mpWaiting) return;
   if (game.maintenancePaid) {
@@ -80,8 +91,8 @@ function doMaintenance() {
     return;
   }
   const cost = getEffectiveMaintCost();
-  if (game.money < cost) {
-    triggerBankruptcy("maintenance");
+  if (game.wagesOwed || game.money < cost) {
+    triggerBankruptcy(game.wagesOwed ? "wages" : "maintenance");
     return;
   }
   game.money -= cost;
@@ -145,6 +156,7 @@ function upgradeShip() {
   const cost = game.shipUpgradeCost[game.shipLevel] + game.shipUpgradePenalty;
   if (game.money < cost) {
     showToast(t("toast_upg_need", { gold: tGoldWord(cost) }), "rose");
+    flagGoldShort("upgrade", cost - game.money);
     return;
   }
   game.money -= cost;
@@ -281,6 +293,8 @@ function resetRoundState() {
   game.roundCosts = 0;
   game.workerWages = 0;
   game.maintenancePaid = false;
+  game.wagesOwed = false;
+  game.aidNeed = null;
   game.dockDelivery = {};
   game.orderCount = 0;
   game.resourceCards = [];
@@ -395,6 +409,9 @@ function resetGameState() {
     _mpPhaseKey: null,
     _mpFinalSettled: false,
     activeBoonId: null,
+    wagesOwed: false,
+    aidNeed: null,
+    aidSeq: 0,
     maxRounds: MAX_ROUNDS,
   });
   logEntries.length = 0;
@@ -457,6 +474,10 @@ function nextPhase(acceptLoss = false) {
     acceptLoss !== true
   ) {
     reviewDock();
+    return;
+  }
+  if (game.phase === 4 && acceptLoss !== true && finalLoanShortage()) {
+    reviewLoans();
     return;
   }
   if (isMpActive()) {

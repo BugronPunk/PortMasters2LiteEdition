@@ -430,7 +430,7 @@ function buildStatusHTML() {
       : "";
   const rank = getRankInfo().rank;
   const upkeepDetail =
-    game.phase === 3
+    game.phase === 3 && !game.wagesOwed
       ? t("rail_wages_paid", {
           wages: tGold(game.workerWages),
           maint: pending.maint
@@ -681,16 +681,19 @@ function renderControls() {
   } else if (game.phase === 4) {
     const last = game.currentRound >= game.maxRounds;
     const tax = getPendingObligations().tax;
+    const debt = isFinalYard() ? getMyDebt() : 0;
     cfg = {
-      hint: t("dock_est_tax", {
-        tax: tGold(tax),
-        carry: tGold(Math.max(0, game.money - tax)),
-      }),
+      hint: debt
+        ? t("dock_loans_due", { debt: tGold(debt), tax: tGold(tax) })
+        : t("dock_est_tax", {
+            tax: tGold(tax),
+            carry: tGold(Math.max(0, game.money - tax)),
+          }),
       label: last
         ? t("dock_close_ledger")
         : t("dock_set_sail_next", { n: game.currentRound + 1 }),
       action: "nextPhase()",
-      tone: "primary",
+      tone: finalLoanShortage() ? "danger" : "primary",
     };
   } else if (game.phase === "module_draft") {
     const choices = game._draftChoices || [];
@@ -747,12 +750,12 @@ function renderControls() {
     c.classList.remove("is-danger");
     const m = PM.match;
     c.innerHTML = `<div class="dock-left-cluster">${crestBtn}${hintHtml}</div>
-      <div class="dock-right-cluster">${buildDockMpPipsHTML()}<span class="waiting-pill" role="status">${uiIcon("check")}<span>${t("dock_waiting_pill", { ready: m.ready_count, total: m.active_count })}</span></span></div>`;
+      <div class="dock-right-cluster">${buildDockMpPipsHTML()}${buildDockAidHTML()}<span class="waiting-pill" role="status">${uiIcon("check")}<span>${t("dock_waiting_pill", { ready: m.ready_count, total: m.active_count })}</span></span></div>`;
     return;
   }
   if (cfg.tone === "wait") {
     c.innerHTML = `<div class="dock-left-cluster">${crestBtn}${hintHtml}</div>
-      <div class="dock-right-cluster">${buildDockMpPipsHTML()}</div>`;
+      <div class="dock-right-cluster">${game.gameOver ? "" : buildDockMpPipsHTML()}${buildDockAidHTML()}</div>`;
     return;
   }
   const btnCls =
@@ -771,6 +774,7 @@ function renderControls() {
   c.innerHTML = `<div class="dock-left-cluster">${crestBtn}${hintHtml}</div>
     <div class="dock-right-cluster">
       ${buildDockMpPipsHTML()}
+      ${buildDockAidHTML()}
       <button type="button" data-focus-key="stage-continue" class="btn ${btnCls} btn-lg" onclick="${cfg.action}"><span>${ctaText}</span>${uiIcon("arrowRight")}</button>
     </div>`;
 }
