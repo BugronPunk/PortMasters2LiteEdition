@@ -679,7 +679,7 @@ function buildMpScoreboardHTML() {
             const tip = t("mp_player_tip", {
               name: pl.username,
               gold: tGold(goldVal),
-              rep: zh ? tRep(repVal) : String(repVal),
+              rep: tRep(repVal),
               lv: tLevel(pl.ship_level || 0),
               state: stateLabel,
             });

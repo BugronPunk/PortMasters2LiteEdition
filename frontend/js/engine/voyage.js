@@ -148,7 +148,10 @@ function rerollBoons() {
     showToast(t("toast_boon_need_gold"), "rose");
     return;
   }
-  if (!isFree) game.money -= 5;
+  if (!isFree) {
+    game.money -= 5;
+    game.roundCosts += 5;
+  }
   game.boonRerollUsed = true;
   game.currentBoonChoices = rollBoonChoices();
   _draftSelection.boon = game.currentBoonChoices[0]?.id || null;
@@ -164,6 +167,7 @@ function selectBoonById(id) {
   log("boon_locked", { boonId: boon.id });
   if (boon.modifiers.instant_gold) {
     game.money += boon.modifiers.instant_gold;
+    game.roundRevenue += boon.modifiers.instant_gold;
     log("guild_credit", { gold: boon.modifiers.instant_gold });
     checkAchievements();
   }
@@ -243,6 +247,7 @@ function refreshMarket() {
     return;
   }
   game.money -= cost;
+  if (cost > 0) game.roundCosts += cost;
   game.marketRerollUsed = true;
   game.purchasedCards.clear();
   rollMarketCards(false);
@@ -272,7 +277,7 @@ function purchaseCard(card) {
   render();
 }
 
-function revealFreeIntel() {
+function revealOneIntel() {
   if (!game.phase2DemandTags.length) return false;
   const item = choice(game.phase2DemandTags);
   game.phase2DemandTags.splice(game.phase2DemandTags.indexOf(item), 1);
@@ -284,6 +289,10 @@ function revealFreeIntel() {
   game.revealedIntel.push({ item, port, order });
   log("rumor_found", { port, item });
   return true;
+}
+
+function revealFreeIntel() {
+  return revealOneIntel();
 }
 
 function purchaseIntel() {
@@ -304,20 +313,10 @@ function purchaseIntel() {
     return;
   }
   let count = 0;
-  for (let i = 0; i < maxCount && game.phase2DemandTags.length; i++) {
-    const item = choice(game.phase2DemandTags);
-    game.phase2DemandTags.splice(game.phase2DemandTags.indexOf(item), 1);
-    const port = choice(PORTS);
-    const order = RESOURCES.includes(item)
-      ? genRawOrder(item)
-      : genProductOrder(item);
-    order.demandPort = port;
-    game.revealedIntel.push({ item, port, order });
-    log("rumor_found", { port, item });
-    count++;
-  }
+  for (let i = 0; i < maxCount && revealOneIntel(); i++) count++;
   if (count > 0) {
     game.money -= cost;
+    game.roundCosts += cost;
     log("bought_rumors", { count, cost });
   }
   render();
@@ -357,7 +356,8 @@ function fireWorker(type, idx) {
         ? game.masterWeavers
         : game.sachetMakers;
   const wage = getWorkerWage(type);
-  if (idx < 0 || idx >= list.length) return;
+  if (!Number.isInteger(idx) || idx < 0 || idx >= list.length) return;
+  if (list[idx].task !== null) return;
   if (game.money < wage) {
     showToast(t("toast_sev_need", { gold: tGoldWord(wage) }), "rose");
     return;
@@ -438,6 +438,8 @@ function resolveEventChoice(idx) {
   const outcomeMeta = game._lastEventOutcomeMeta || { text: outcome };
   const deltas = [];
   const dMoney = game.money - prevMoney;
+  if (dMoney > 0) game.roundRevenue += dMoney;
+  else if (dMoney < 0) game.roundCosts += -dMoney;
   if (dMoney !== 0) {
     deltas.push({
       kind: "gold",
@@ -640,14 +642,15 @@ function completeOrder(order) {
     }
   }
   const prev = getOrderPreview(order);
-  if (game.money + (prev.reward - prev.totalVat) < prev.transport) {
+  const jadeBonus = hasRelic("jade_abacus") ? 4 : 0;
+  if (game.money + (prev.reward - prev.totalVat) + jadeBonus < prev.transport) {
     const shortfall =
-      prev.transport - (prev.reward - prev.totalVat) - game.money;
+      prev.transport - (prev.reward - prev.totalVat) - jadeBonus - game.money;
     showToast(t("toast_freight_short", { gold: tGoldWord(shortfall) }), "rose");
     return;
   }
   const transport = prev.transport;
-  let reward = prev.reward;
+  const reward = prev.reward;
   let totalVat = prev.totalVat;
 
   for (const r of order.resources) game.inventory[r.type] -= r.required;
@@ -656,11 +659,11 @@ function completeOrder(order) {
     log("shadow_waived_vat", {});
     totalVat = 0;
   }
-  reward -= totalVat;
+  const rewardAfterVat = reward - totalVat;
 
-  game.money += reward - transport;
+  game.money += rewardAfterVat - transport;
   game.roundRevenue += reward;
-  game.roundCosts += transport;
+  game.roundCosts += totalVat + transport;
 
   let shippingRefund = 0;
   if (hasModule("salvage_crane") && transport > 0 && Math.random() < 0.3) {
@@ -669,9 +672,9 @@ function completeOrder(order) {
     game.roundCosts -= shippingRefund;
     log("crane_refund", { amount: shippingRefund });
   }
-  const jadeBonus = hasRelic("jade_abacus") ? 4 : 0;
   if (jadeBonus > 0) {
     game.money += jadeBonus;
+    game.roundRevenue += jadeBonus;
     log("jade_abacus_gold", {});
   }
   let auditPenalty = 0;
@@ -679,13 +682,14 @@ function completeOrder(order) {
     auditPenalty = Math.max(0, Math.min(game.money, 20));
     if (auditPenalty > 0) {
       game.money -= auditPenalty;
+      game.roundCosts += auditPenalty;
       log("audit_seized", { amount: auditPenalty });
     } else {
       log("audit_empty", {});
     }
   }
 
-  let repGain = calcOrderRepBase(reward, transport);
+  let repGain = calcOrderRepBase(rewardAfterVat, transport);
   let relicFallbackRep = 0;
   if (order.isElite) {
     repGain += 25;
@@ -709,7 +713,7 @@ function completeOrder(order) {
   awardXP(order.isElite ? 35 : 15, order.isElite ? "Elite Order" : "Order");
   const totalRep = repGain + relicFallbackRep;
   const netGold =
-    reward - transport + shippingRefund + jadeBonus - auditPenalty;
+    rewardAfterVat - transport + shippingRefund + jadeBonus - auditPenalty;
   log("order_filled", {
     port: order.demandPort,
     netGold,

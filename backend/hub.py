@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -364,7 +365,7 @@ class PortMastersServer(LobbyMixin, MatchMixin):
         if channel is None or channel_id is None or chat_log is None:
             await self.send_error(
                 sess.ws,
-                "Join a multiplayer room or match to chat.",
+                "Join a co-op room or match to chat.",
                 code="CHAT_NO_CHANNEL",
             )
             return

@@ -12,33 +12,23 @@
   --bg-0: #e9f3ef;
   --glass: rgba(255, 255, 255, 0.74);
   --glass-strong: rgba(255, 255, 255, 0.88);
-  --glass-soft: rgba(255, 255, 255, 0.54);
   --glass-border: rgba(18, 62, 66, 0.1);
   --glass-border-hi: rgba(18, 62, 66, 0.18);
   --glass-ring: rgba(255, 255, 255, 0.86);
 
-  --desk-0: #e9f3ef;
-  --desk-1: #f2f6f1;
-  --desk-2: #f7f8f3;
-
-  --paper: #f7f8f3;
   --paper-alt: #f1f4ee;
   --paper-well: #e8eee7;
-  --paper-bright: #ffffff;
 
   --ink-1: #16333c;
   --ink-2: #3f5c64;
   --ink-3: #6c858c;
   --chalk-1: #16333c;
-  --chalk-2: #3f5c64;
   --chalk-3: #6c858c;
 
   --rule: rgba(20, 62, 66, 0.12);
   --rule-soft: rgba(20, 62, 66, 0.08);
   --rule-strong: rgba(20, 62, 66, 0.2);
   --rule-dark: rgba(20, 62, 66, 0.1);
-  --rule-bronze: rgba(20, 96, 88, 0.16);
-  --rule-bronze-hi: rgba(20, 96, 88, 0.32);
 
   --jade-top: #35ab92;
   --jade-mid: #1c8c76;

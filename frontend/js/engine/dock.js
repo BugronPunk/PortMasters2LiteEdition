@@ -294,7 +294,7 @@ function resetRoundState() {
 
 function endRound() {
   settleRoundFinances();
-  const finishedGuided = game.guidedMode && game.currentRound === 1;
+  const finishedGuided = !!game.guidedMode;
   game.currentRound++;
   if (finishedGuided) {
     game.guidedMode = false;

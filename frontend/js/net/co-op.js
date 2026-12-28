@@ -158,8 +158,6 @@ function pmLeaveMatch() {
   render();
 }
 
-/* ==================== MULTIPLAYER CHAT CHANNEL ==================== */
-
 let _lastChatTrigger = null;
 
 function isChatAvailable() {
@@ -175,7 +173,9 @@ function getChatChannelInfo() {
       key: `match:${PM.match.id}`,
       kind: "match",
       title: PM.match.name || t("chat_title_match"),
-      sub: t("chat_sub_captains", { n: count }),
+      sub: t(count === 1 ? "chat_sub_captain" : "chat_sub_captains", {
+        n: count,
+      }),
     };
   }
   if (PM.myRoom) {
@@ -186,7 +186,9 @@ function getChatChannelInfo() {
         PM.myRoom.mode === "duel"
           ? t("mp_duel_lobby")
           : PM.myRoom.name || t("chat_title_room"),
-      sub: t("chat_sub_captains", { n: PM.myRoom.count || 0 }),
+      sub: t(PM.myRoom.count === 1 ? "chat_sub_captain" : "chat_sub_captains", {
+        n: PM.myRoom.count || 0,
+      }),
     };
   }
   return null;
@@ -351,7 +353,7 @@ function buildChatDrawerHTML() {
         <button type="button" class="icon-btn" onclick="closeChatDrawer()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
       </div>
       <div class="chat-messages" id="chat-messages" role="log" aria-live="polite">${msgsHtml}</div>
-      <div class="chat-quick-bar" aria-label="Quick messages">${quicks}</div>
+      <div class="chat-quick-bar" aria-label="${escapeHtml(t("chat_quick_aria"))}">${quicks}</div>
       <form class="chat-form" onsubmit="sendChatMessage(event)">
         <input type="text" id="chat-input" class="text-input chat-input" maxlength="240" autocomplete="off" placeholder="${escapeHtml(t("chat_placeholder"))}" aria-label="${escapeHtml(t("chat_placeholder"))}" />
         <button type="submit" class="btn btn-primary btn-sm chat-send-btn" aria-label="${escapeHtml(t("chat_send"))}">${uiIcon("send")}<span>${escapeHtml(t("chat_send"))}</span></button>

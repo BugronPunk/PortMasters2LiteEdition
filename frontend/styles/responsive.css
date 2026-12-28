@@ -300,7 +300,6 @@
   }
 }
 
-/* Tablet Portrait (iPad 768x1024, iPad Air 820x1180, etc.) */
 @media (max-width: 960px) and (min-width: 681px) and (orientation: portrait) {
   .hub-pane {
     display: flex;
@@ -436,7 +435,6 @@
   }
 }
 
-/* Landscape Phones (iPhone SE 667x375, iPhone 844x390, iPhone Plus 932x430, Android landscape) */
 @media (max-height: 500px) and (orientation: landscape) {
   :root {
     --topbar-h: 36px;
@@ -1058,6 +1056,7 @@
     --med-size: 40px;
   }
   .modal-backdrop {
+    --modal-pad: max(8px, env(safe-area-inset-bottom, 0px));
     padding: 8px max(8px, env(safe-area-inset-right))
       max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   }
@@ -1124,7 +1123,6 @@
   }
 }
 
-/* Compact Landscape Phones <= 720px wide (iPhone SE 667x375, older Android landscape) */
 @media (max-width: 720px) and (max-height: 500px) and (orientation: landscape) {
   .board-3x2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1365,6 +1363,39 @@
   }
   .invite-toast {
     width: 100%;
+  }
+  .modal-card.modal-tour {
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+    max-height: calc(100dvh - 16px);
+  }
+  .tour-layout {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto;
+    justify-items: stretch;
+    align-items: center;
+    row-gap: 0;
+  }
+  .tour-emblem {
+    width: clamp(36px, 3.2rem, 48px);
+    border-radius: 12px;
+  }
+  .tour-emblem svg {
+    width: 17px;
+    height: 17px;
+  }
+  .tour-copy {
+    width: auto;
+    padding-left: clamp(8px, 0.75rem, 13px);
+    border-left: 1px solid var(--rule-soft);
+  }
+  .modal-footer.tour-footer {
+    padding: 7px 10px;
+    gap: 6px;
+  }
+  .tour-nav .btn svg {
+    display: inline-block;
   }
 }
 

@@ -529,10 +529,11 @@
 }
 
 .modal-backdrop {
+  --modal-pad: clamp(8px, 1.25rem, 24px);
   position: fixed;
   inset: 0;
   z-index: 500;
-  padding: clamp(8px, 1.25rem, 24px);
+  padding: var(--modal-pad);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -553,6 +554,21 @@
 }
 .modal-card.modal-lg {
   width: min(47.5rem, 100%);
+}
+.modal-card.modal-tour {
+  width: min(32rem, 100%, calc((100dvh - 2 * var(--modal-pad)) * 1.6));
+  aspect-ratio: 16 / 10;
+  max-height: none;
+}
+.modal-card.modal-tour .modal-head {
+  padding: 6px 11px;
+}
+.modal-card.modal-tour .modal-title {
+  font-size: var(--t-lg);
+}
+.modal-card.modal-tour .modal-head .icon-btn {
+  width: clamp(24px, 1.65rem, 30px);
+  height: clamp(24px, 1.65rem, 30px);
 }
 .modal-card > form {
   display: contents;
@@ -748,35 +764,148 @@
   font-size: var(--t-xs);
   color: var(--ink-3);
 }
-.tutorial-icon-box {
-  width: 56px;
-  height: 56px;
-  margin: 0 auto;
-  border-radius: var(--r-md);
-  background: var(--jade-wash);
-  border: 1px solid rgba(28, 140, 118, 0.24);
+.modal-card.modal-tour .modal-body {
+  padding: 8px 11px;
+  overflow: hidden;
+}
+.tour-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  column-gap: 11px;
+  animation: tourReveal 190ms var(--ease);
+}
+@keyframes tourReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tour-emblem {
+  width: clamp(38px, 4.2rem, 68px);
+  aspect-ratio: 1;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: clamp(11px, 1rem, 20px);
   color: var(--jade-mid);
+  background:
+    radial-gradient(
+      circle at 32% 24%,
+      rgba(255, 255, 255, 0.98),
+      rgba(255, 255, 255, 0) 58%
+    ),
+    linear-gradient(145deg, var(--jade-wash) 0%, rgba(251, 243, 225, 0.82) 100%);
+  border: 1px solid rgba(28, 140, 118, 0.24);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.65),
+    0 12px 26px -20px rgba(15, 94, 79, 0.55);
 }
-.tutorial-icon-box svg {
-  width: 26px;
-  height: 26px;
+.tour-emblem svg {
+  width: clamp(17px, 1.75rem, 29px);
+  height: clamp(17px, 1.75rem, 29px);
 }
-.tutorial-dots {
+.tour-copy {
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  padding-left: clamp(8px, 0.8rem, 15px);
+  border-left: 1px solid var(--rule-soft);
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  line-height: 1.45;
+}
+.tour-copy p {
+  margin: 0;
+}
+.tour-copy strong {
+  color: var(--ink-1);
+  font-weight: 700;
+}
+.tour-copy ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   display: flex;
-  gap: 5px;
+  flex-direction: column;
+  gap: 3px;
 }
-.tutorial-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 3px;
-  background: rgba(20, 62, 66, 0.16);
+.tour-copy li {
+  position: relative;
+  padding-left: clamp(9px, 0.8rem, 14px);
+  line-height: 1.43;
 }
-.tutorial-dot.is-active {
-  width: 18px;
+.tour-copy li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
   background: var(--jade-mid);
+  opacity: 0.75;
+}
+.tour-stepper {
+  display: flex;
+  align-items: center;
+  gap: clamp(3px, 0.25rem, 5px);
+}
+.tour-step {
+  width: clamp(20px, 1.6rem, 27px);
+  height: clamp(20px, 1.6rem, 27px);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--rule);
+  background: rgba(20, 96, 88, 0.04);
+  color: var(--ink-3);
+  font-family: var(--font-sans);
+  font-size: var(--t-2xs);
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    color 130ms var(--ease),
+    border-color 130ms var(--ease),
+    background 130ms var(--ease),
+    box-shadow 130ms var(--ease);
+}
+.tour-step:hover {
+  color: var(--jade-mid);
+  border-color: rgba(28, 140, 118, 0.4);
+  background: rgba(20, 96, 88, 0.08);
+}
+.tour-step.is-done {
+  color: var(--jade-mid);
+  border-color: rgba(28, 140, 118, 0.24);
+  background: var(--jade-wash);
+}
+.tour-step.is-active {
+  color: #fff;
+  border-color: var(--jade-border);
+  background: linear-gradient(
+    180deg,
+    var(--jade-top) 0%,
+    var(--jade-mid) 60%,
+    var(--jade-bot) 100%
+  );
+  box-shadow: 0 4px 10px -6px rgba(15, 94, 79, 0.6);
+}
+.modal-footer.tour-footer {
+  padding: 7px 11px;
+}
+.tour-nav .btn {
+  height: clamp(24px, 1.8rem, 31px);
+  padding: 0 clamp(7px, 0.65rem, 12px);
 }
 .log-list {
   display: flex;

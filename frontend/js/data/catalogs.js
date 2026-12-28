@@ -52,7 +52,7 @@ const CAPTAINS = [
     name: "Fleet Commander",
     title: "Naval Tactician",
     unlockRank: 1,
-    desc: "Begins with a Level 1 Flagship, 110 Gold, and a Brass Sextant that boosts order Renown by 15%.",
+    desc: "Begins with a Level 1 Flagship, 110 Gold, and a Brass Sextant that boosts base order Renown by 15%.",
     startGold: 110,
     startShip: 1,
     startInv: { "Hemp Cloth": 8, Silk: 5, "Tea Leaves": 3 },
@@ -100,7 +100,7 @@ const CAPTAINS = [
     name: "Imperial Envoy",
     title: "Court Emissary",
     unlockRank: 5,
-    desc: "Begins with 105 Gold, 10% bonus order Renown, and the Porcelain Teapot for Tea Leaves and Scented Sachet orders.",
+    desc: "Begins with 105 Gold, 10% bonus base order Renown, and the Porcelain Teapot for Tea Leaves and Scented Sachet orders.",
     startGold: 105,
     startShip: 0,
     startInv: { "Hemp Cloth": 6, Silk: 6, "Tea Leaves": 6 },
@@ -135,7 +135,7 @@ const SHIP_TYPES = [
     name: "Swift Clipper",
     unlockRank: 2,
     effectLabel: "3g Shipping Discount",
-    desc: "Sleek cedar rigging adds 3 Gold to your Shipping discount on every order, with a minimum Shipping of 4 Gold.",
+    desc: "Sleek cedar rigging adds 3 Gold to your Shipping discount on every order, with a 4 Gold minimum before modules and lanes.",
   },
   {
     id: "treasure_carrack",
@@ -149,7 +149,7 @@ const SHIP_TYPES = [
     name: "Dragon Warship",
     unlockRank: 6,
     effectLabel: "Storm Shield, 15% Renown, +3 Upkeep",
-    desc: "Armored imperial hull blocks storm cargo loss and adds 12 Renown when riding out a Tempest, grants 15% extra order Renown, always runs pirate blockades safely, and adds 3 Gold to Ship upkeep.",
+    desc: "Armored imperial hull blocks storm cargo loss and adds 12 Renown when riding out a Tempest, grants 15% extra base order Renown, always runs pirate blockades safely, and adds 3 Gold to Ship upkeep.",
   },
 ];
 
@@ -195,8 +195,8 @@ const SEA_LANES = [
     name: "Imperial Escort",
     tag: "Prestige",
     riskLabel: "55% encounter",
-    desc: "Orders grant 20% extra Renown and port tariffs add 3 Gold per cargo purchase, with slightly more encounters than calm waters.",
-    pros: ["+20% Renown earned on every order"],
+    desc: "Orders grant 20% extra base Renown and port tariffs add 3 Gold per cargo purchase, with slightly more encounters than calm waters.",
+    pros: ["+20% base Renown earned on every order"],
     cons: [
       "+3g imperial tariff on each market purchase",
       "Patrolled waters with 55% encounter chance",
@@ -248,7 +248,7 @@ const BOONS = [
     name: "Merchant's Charm",
     gain: "15% off every cargo lot in the Cargo Market",
     focus: "Best when buying several market lots",
-    desc: "Cargo Market purchases cost 15% less this round.",
+    desc: "Take 15% off cargo lot prices this round, before Hemp Monopoly's flat reduction and Imperial Tariff.",
     modifiers: { purchase_discount: 0.15 },
   },
   {
@@ -287,8 +287,8 @@ const BOONS = [
     id: "master_apprentice",
     name: "Apprentice Legacy",
     gain: "Halves all artisan wages and severance pay",
-    focus: "Best when hiring or running a workshop",
-    desc: "All artisan wages and severance pay are halved this round. The Gold needed to hire drops with the wage.",
+    focus: "Best when managing hired artisans",
+    desc: "All artisan wages and severance pay are halved this round.",
     modifiers: { hire_discount: 0.5 },
   },
   {
@@ -307,42 +307,42 @@ const MODULES = [
     name: "Smuggler's Hold",
     gain: "Cargo Market purchases cost 15% less",
     tradeoff: "Income tax rises by 20%",
-    desc: "Cargo Market purchases cost 15% less. Income tax bills are 20% higher.",
+    desc: "Cargo lot prices drop by 15% before Imperial Tariff. Income tax bills are 20% higher.",
   },
   {
     id: "bulk_hauler",
     name: "Bulk Rigging",
     gain: "Shipping drops by 1 Gold per item",
     tradeoff: "Flagship upgrades cost 15 Gold more",
-    desc: "Shipping drops by 1 Gold per item. Flagship upgrades cost 15 Gold more.",
+    desc: "Shipping drops by 1 Gold per item after the 4 Gold minimum. Flagship upgrades cost 15 Gold more.",
   },
   {
     id: "artisans_workshop",
     name: "Artisan's Workshop",
     gain: "Artisans produce 1 extra item",
     tradeoff: "Wages rise by 20%",
-    desc: "Artisans produce 1 extra item. Wages rise by 20%.",
+    desc: "Artisans produce 1 extra item. Wages rise by 20%, rounded down.",
   },
   {
     id: "tax_evasion",
     name: "Hidden Ledger",
     gain: "VAT and income tax are halved",
     tradeoff: "15% Tax Audit risk per order, costing up to 20 Gold",
-    desc: "Halves VAT and income tax. Each completed order has a 15% chance of an audit fine of up to 20 Gold.",
+    desc: "Halves VAT and income tax, rounded down. Each completed order has a 15% chance of an audit fine of up to 20 Gold.",
   },
   {
     id: "silk_monopoly",
     name: "Silk Monopoly",
     gain: "Free Shipping and +20% Gold on silk orders",
     tradeoff: null,
-    desc: "Orders containing Silk, Cloth Tunic, Fine Brocade or Scented Sachet ship free and pay 20% more Gold.",
+    desc: "Orders containing Silk, Cloth Tunic, Fine Brocade or Scented Sachet ship free, even with Barnacle Hull, and pay 20% more Gold.",
   },
   {
     id: "brokers_network",
     name: "Broker's Network",
-    gain: "Broker's Whispers cost 2 Gold and reveal up to 1 extra clue",
+    gain: "Broker's Whispers cost 2 Gold and reveal up to 2 clues",
     tradeoff: null,
-    desc: "Each Broker's Whisper purchase costs 2 Gold and reveals up to 1 extra clue.",
+    desc: "Each Broker's Whisper purchase costs 2 Gold and reveals up to 2 clues.",
   },
   {
     id: "salvage_crane",
@@ -356,7 +356,7 @@ const MODULES = [
     name: "Overdrive Engine",
     gain: "Shipping drops by 5 Gold on every order",
     tradeoff: "Ship upkeep rises by 10 Gold",
-    desc: "Shipping drops by 5 Gold on every order. Ship upkeep rises by 10 Gold.",
+    desc: "Shipping drops by 5 Gold on every order after the 4 Gold minimum. Ship upkeep rises by 10 Gold.",
   },
 ];
 
@@ -364,7 +364,7 @@ const RELICS = {
   brass_sextant: {
     id: "brass_sextant",
     name: "Brass Sextant",
-    desc: "All completed orders grant 15% extra Renown.",
+    desc: "All completed orders grant 15% extra base Renown.",
   },
   loom_of_suzhou: {
     id: "loom_of_suzhou",
@@ -407,12 +407,12 @@ const BANES = {
   barnacle_hull: {
     id: "barnacle_hull",
     name: "Barnacle Hull",
-    desc: "Adds 3 Gold Shipping to every order until cleansed at the Shipyard for 20 Gold.",
+    desc: "Adds 3 Gold Shipping to every order except Silk Monopoly orders, until cleansed at the Shipyard for 20 Gold.",
   },
   customs_scrutiny: {
     id: "customs_scrutiny",
     name: "Customs Scrutiny",
-    desc: "Adds 5% extra income tax until cleansed at the Shipyard for 20 Gold.",
+    desc: "Adds 5 percentage points to your income tax rate until cleansed at the Shipyard for 20 Gold.",
   },
 };
 
@@ -444,7 +444,10 @@ const EVENTS = [
         action: () => {
           game.inventory.Silk += 2;
           game.inventory["Tea Leaves"] += 2;
-          if (Math.random() < 0.35 && !hasBane("barnacle_hull")) {
+          if (hasBane("barnacle_hull")) {
+            return setEventOutcomeMeta("ev_out_wreck_bane_owned");
+          }
+          if (Math.random() < 0.35) {
             addBane("barnacle_hull");
             return setEventOutcomeMeta("ev_out_wreck_bane");
           }
@@ -456,7 +459,7 @@ const EVENTS = [
         detail: "Add a free Weaver to your workshop",
         tags: [
           { tone: "gain", text: "+1 Weaver" },
-          { tone: "cost", text: "+8g wages each Dock" },
+          { tone: "cost", text: "+8g base wages each Dock" },
         ],
         action: () => {
           game.weavers.push({
@@ -552,10 +555,10 @@ const EVENTS = [
         },
       },
       {
-        label: "Surrender 2 Hemp Cloth and 1 lot of Tea Leaves",
+        label: "Surrender 2 Hemp Cloth and 1 unit of Tea Leaves",
         detail: "Keep your gold intact",
         tags: [
-          { tone: "cost", text: "-2 Hemp Cloth, -1 lot of Tea Leaves" },
+          { tone: "cost", text: "-2 Hemp Cloth, -1 unit of Tea Leaves" },
           { tone: "safe", text: "Protects gold" },
         ],
         condition: () =>
@@ -600,7 +603,7 @@ const EVENTS = [
         detail:
           "Storm Lantern or Dragon Warship grants 12 Renown; otherwise lose 1 raw good if carried",
         tags: [
-          { tone: "risk", text: "Lose 1 raw good" },
+          { tone: "risk", text: "Lose 1 raw good if carried" },
           { tone: "safe", text: "Storm shield gives +12 Renown" },
         ],
         action: () => {
@@ -650,7 +653,7 @@ const EVENTS = [
           { tone: "gain", text: "+1 Crafted good" },
           {
             tone: "risk",
-            text: "30% Customs Scrutiny (+5% tax)",
+            text: "30% Customs Scrutiny (+5 percentage points)",
             baneId: "customs_scrutiny",
           },
         ],
@@ -659,7 +662,12 @@ const EVENTS = [
           game.money -= 20;
           const prod = choice(PRODUCTS);
           game.inventory[prod] = (game.inventory[prod] || 0) + 1;
-          if (Math.random() < 0.3 && !hasBane("customs_scrutiny")) {
+          if (hasBane("customs_scrutiny")) {
+            return setEventOutcomeMeta("ev_out_auction_bane_owned", {
+              good: prod,
+            });
+          }
+          if (Math.random() < 0.3) {
             addBane("customs_scrutiny");
             return setEventOutcomeMeta("ev_out_auction_bane", { good: prod });
           }
@@ -712,7 +720,7 @@ const GLOSSARY = {
   rank: {
     term: "Captain Rank & XP",
     short: "Permanent account progression across runs.",
-    body: "Every completed order, cleared round, and finished solo or co-op run grants XP. Higher Captain Ranks permanently unlock new Captain Roles and Flagships.",
+    body: "Solo runs earn 15 XP per order, 35 per Elite Order, 25 per cleared round, and 100 + floor(Renown / 5) XP on victory. Bankruptcy grants max(15, 15 per cleared round + floor(Renown / 10)). Co-op runs award XP once at match end: 20 (bankrupt), 45 (lost), 65 (draw), or 95 (won), plus floor(Renown / 8) and 25 per cleared round. Higher Captain Ranks permanently unlock new Captain Roles and Flagships.",
   },
   crafted: {
     term: "Crafted Goods",
@@ -722,12 +730,12 @@ const GLOSSARY = {
   elite: {
     term: "Elite Order",
     short: "High reward order on Rounds 3, 5, 7, and 8.",
-    body: "Requires 1 raw good and 1 crafted good. Pays +25 bonus Renown and a permanent Relic (or +35 bonus Renown if you already own all 8 Relics), with zero VAT.",
+    body: "Requires 2 to 3 units of one Raw good and 1 Crafted good. Pays +25 bonus Renown and a permanent Relic (or +35 bonus Renown if you already own all 8 Relics), with zero VAT.",
   },
   freight: {
     term: "Shipping",
     short: "Shipping fee deducted from every Port Order.",
-    body: "Base Shipping is 2g per item shipped. Each Flagship Level cuts Shipping by 5g down to a 4g floor. Modules, Sea Lanes, and Fortunes can reduce it further, even to 0g.",
+    body: "Base Shipping is 2g per item shipped. Subtract a discount before the floor: 5g per Flagship Level, plus 3g for Swift Clipper, plus 4g while Favorable Tides is active, with a 4g floor. Bulk Rigging then subtracts 1g per item and Overdrive Engine subtracts 5g (both floor at 0g), followed by Sea Lane and Silk Road Tailwind multipliers (rounded down). Barnacle Hull then adds 3g unless Silk Monopoly waives a silk order's Shipping to 0g.",
   },
   gold: {
     term: "Gold (g)",
@@ -742,7 +750,7 @@ const GLOSSARY = {
   tax: {
     term: "Income Tax",
     short: "10% tax on net round profit paid leaving the Shipyard.",
-    body: "Calculated as 10% of (round revenue minus round costs) when departing the Shipyard. If costs exceed revenue, Income tax is 0g. Income tax takes at most your remaining Gold and never causes bankruptcy.",
+    body: "Calculated as 10% of (round revenue minus round costs) when departing the Shipyard. Revenue includes order rewards, Jade Abacus bonuses, Emergency Loan Fortune gold, and event gains; costs include VAT, Shipping, cargo lots, market and Fortune rerolls, Broker's Whispers, wages, severance, upkeep, upgrades, Bane cleanses, event losses, and audit fines. Salvage Crane refunds reduce costs. If costs exceed revenue, Income tax is 0g. Income tax takes at most your remaining Gold and never causes bankruptcy.",
   },
   keep: {
     term: "Keep (Market Offer)",
@@ -752,7 +760,7 @@ const GLOSSARY = {
   bane: {
     term: "Maritime Bane",
     short: "Lingering penalty from risky encounters.",
-    body: "Stays active across rounds until cleansed at the Shipyard for 20g each. Barnacle Hull adds +3g Shipping to every order; Customs Scrutiny adds +5% to Income tax.",
+    body: "Stays active across rounds until cleansed at the Shipyard for 20g each. Barnacle Hull adds +3g Shipping to every order except Silk Monopoly orders; Customs Scrutiny adds 5 percentage points to your Income tax rate.",
   },
   encounter: {
     term: "Maritime Encounter",
@@ -767,7 +775,7 @@ const GLOSSARY = {
   net_gold: {
     term: "Net Gold",
     short: "Immediate cash payout from shipping an order.",
-    body: "Equals Order Reward minus Shipping minus VAT, plus fixed bonuses such as Jade Abacus (+4g). Green means profit on delivery; red means Shipping and VAT exceed the reward.",
+    body: "Equals Order Reward minus Shipping minus VAT, plus Jade Abacus (+4g) and Salvage Crane refunds, minus any Hidden Ledger audit fine. Green means profit on delivery; red means Shipping, VAT, and fines exceed the reward.",
   },
   raw: {
     term: "Raw Goods",
@@ -822,7 +830,7 @@ const GLOSSARY = {
   vat: {
     term: "VAT (Value Added Tax)",
     short: "5% profit tax on standard crafted orders.",
-    body: "Charged on estimated profit (selling price minus average material cost and artisan wage) for standard crafted orders. Raw orders and Elite Orders never pay VAT.",
+    body: "Charged on estimated profit (selling price minus average material cost and standard artisan base wage) for standard crafted orders. Raw orders and Elite Orders never pay VAT.",
   },
   voyage: {
     term: "Round",

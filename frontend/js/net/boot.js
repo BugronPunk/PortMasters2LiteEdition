@@ -123,6 +123,23 @@ document.addEventListener("keydown", (e) => {
     e.target.closest &&
     e.target.closest("input, textarea, select")
   );
+  const tourCard = modalOpen
+    ? document.querySelector("#modal-root .modal-card.modal-tour")
+    : null;
+  if (tourCard && !inField && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const cur = Number(tourCard.dataset.tourStep);
+    const total = Number(tourCard.dataset.tourTotal);
+    if (e.key === "ArrowRight" && cur < total - 1) {
+      e.preventDefault();
+      showTutorial(cur + 1);
+      return;
+    }
+    if (e.key === "ArrowLeft" && cur > 0) {
+      e.preventDefault();
+      showTutorial(cur - 1);
+      return;
+    }
+  }
   if (e.ctrlKey && e.key.toLowerCase() === "s") {
     e.preventDefault();
     if (PM.authed) handleSaveClick();
