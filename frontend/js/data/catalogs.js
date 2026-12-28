@@ -198,7 +198,7 @@ const SEA_LANES = [
     desc: "Orders grant 20% extra base Renown and port tariffs add 3 Gold per cargo purchase, with slightly more encounters than calm waters.",
     pros: ["+20% base Renown earned on every order"],
     cons: [
-      "+3g imperial tariff on each market purchase",
+      "+3g Imperial Tariff on each market purchase",
       "Patrolled waters with 55% encounter chance",
     ],
     modifiers: {
@@ -270,9 +270,9 @@ const BOONS = [
   {
     id: "tax_shelter",
     name: "Tax Relief",
-    gain: "Lowers the base income tax rate from 10% to 5%",
+    gain: "Lowers the base Income tax rate from 10% to 5%",
     focus: "Best on high profit rounds",
-    desc: "Base income tax rate drops to 5% this round.",
+    desc: "Base Income tax rate drops to 5% this round.",
     modifiers: { income_tax_override: 0.05 },
   },
   {
@@ -286,9 +286,9 @@ const BOONS = [
   {
     id: "master_apprentice",
     name: "Apprentice Legacy",
-    gain: "Halves all artisan wages and severance pay",
+    gain: "Halves all Artisan wages and severance pay",
     focus: "Best when managing hired artisans",
-    desc: "All artisan wages and severance pay are halved this round.",
+    desc: "All Artisan wages and severance pay are halved this round.",
     modifiers: { hire_discount: 0.5 },
   },
   {
@@ -326,9 +326,9 @@ const MODULES = [
   {
     id: "tax_evasion",
     name: "Hidden Ledger",
-    gain: "VAT and income tax are halved",
+    gain: "VAT and Income tax are halved",
     tradeoff: "15% Tax Audit risk per order, costing up to 20 Gold",
-    desc: "Halves VAT and income tax, rounded down. Each completed order has a 15% chance of an audit fine of up to 20 Gold.",
+    desc: "Halves VAT and Income tax, rounded down. Each completed order has a 15% chance of an audit fine of up to 20 Gold.",
   },
   {
     id: "silk_monopoly",
@@ -407,12 +407,12 @@ const BANES = {
   barnacle_hull: {
     id: "barnacle_hull",
     name: "Barnacle Hull",
-    desc: "Adds 3 Gold Shipping to every order except Silk Monopoly orders, until cleansed at the Shipyard for 20 Gold.",
+    desc: "Adds 3 Gold Shipping to every order until cleansed at the Shipyard for 20 Gold. Silk Monopoly still waives Shipping on silk orders.",
   },
   customs_scrutiny: {
     id: "customs_scrutiny",
     name: "Customs Scrutiny",
-    desc: "Adds 5 percentage points to your income tax rate until cleansed at the Shipyard for 20 Gold.",
+    desc: "Adds 5 percentage points to your Income tax rate until cleansed at the Shipyard for 20 Gold.",
   },
 };
 
@@ -705,12 +705,12 @@ const GLOSSARY = {
   artisans: {
     term: "Artisans (Wages, Skilled, Severance)",
     short: "Optional workshop hands who craft goods for the next round.",
-    body: "Three classes exist: Weavers (8g wage), Master Weavers (12g), and Sachet Makers (20g). Raw materials leave your hold when assigned, and crafted goods arrive at Dock settlement after Port Orders. Every hired artisan collects wages at Dock even if idle. Dismissing an idle artisan pays 1 round of wages as severance. After crafting 2 goods (or 1 with Loom of Suzhou), an artisan promotes to Skilled and doubles base output.",
+    body: "Three classes exist: Weavers (8g wage), Master Weavers (12g), and Sachet Makers (20g). Raw materials leave your hold when assigned, and crafted goods arrive at Dock Settlement after Port Orders. Every hired artisan collects wages at Dock even if idle. Dismissing an idle artisan pays 1 round of wages as severance. After crafting 2 goods (or 1 with Loom of Suzhou), an artisan promotes to Skilled and doubles base output.",
   },
   bankruptcy: {
     term: "Bankruptcy",
     short: "Running short of Gold for Upkeep at Dock.",
-    body: "Occurs if your Gold cannot cover artisan wages (with at least 1g left) or Ship upkeep at Dock settlement. Solo runs end immediately while keeping XP and Rank; co-op captains can first ask others to pay or lend the missing Gold, and after bankruptcy may stay to watch or leave the match.",
+    body: "Occurs if your Gold cannot cover Artisan wages (with at least 1g left) or Ship upkeep at Dock Settlement. Solo runs end immediately while keeping XP and Rank; co-op captains can first ask others to pay or lend the missing Gold, and after bankruptcy may stay to watch or leave the match.",
   },
   loan: {
     term: "Captain's Aid (Pay, Lend)",
@@ -753,7 +753,7 @@ const GLOSSARY = {
     body: "Upgraded at the Shipyard for 15g, 25g, and 40g (+15g with Bulk Rigging). Each Flagship Level cuts Shipping by 5g (down to a 4g floor) and opens 1 permanent module slot.",
   },
   tax: {
-    term: "Income Tax",
+    term: "Income tax",
     short: "10% tax on net round profit paid leaving the Shipyard.",
     body: "Calculated as 10% of (round revenue minus round costs) when departing the Shipyard. Revenue includes order rewards, Jade Abacus bonuses, Emergency Loan Fortune gold, and event gains; costs include VAT, Shipping, cargo lots, market and Fortune rerolls, Broker's Whispers, wages, severance, upkeep, upgrades, Bane cleanses, event losses, and audit fines. Salvage Crane refunds reduce costs. If costs exceed revenue, Income tax is 0g. Income tax takes at most your remaining Gold and never causes bankruptcy.",
   },
@@ -765,7 +765,7 @@ const GLOSSARY = {
   bane: {
     term: "Maritime Bane",
     short: "Lingering penalty from risky encounters.",
-    body: "Stays active across rounds until cleansed at the Shipyard for 20g each. Barnacle Hull adds +3g Shipping to every order except Silk Monopoly orders; Customs Scrutiny adds 5 percentage points to your Income tax rate.",
+    body: "Stays active across rounds until cleansed at the Shipyard for 20g each. Barnacle Hull adds +3g Shipping to every order; Silk Monopoly still waives Shipping on silk orders. Customs Scrutiny adds 5 percentage points to your Income tax rate.",
   },
   encounter: {
     term: "Maritime Encounter",
@@ -805,7 +805,7 @@ const GLOSSARY = {
   safe: {
     term: "Safe & Short",
     short: "Your Gold cushion above upcoming bills.",
-    body: "Before Dock, Safe shows how much Gold you can spend and still cover Upkeep (artisan wages plus Ship upkeep). Inside the Shipyard, it shows Gold above estimated Income tax.",
+    body: "Before Dock, Safe shows how much Gold you can spend and still cover Upkeep (Artisan wages plus Ship upkeep). Inside the Shipyard, it shows Gold above estimated Income tax.",
   },
   lane: {
     term: "Sea Lane & Imperial Tariff",
@@ -813,8 +813,8 @@ const GLOSSARY = {
     body: "Picked at the start of every round. Sets Shipping multiplier, order Gold or Renown bonuses, and open sea encounter chance. Imperial Escort adds a +3g Imperial Tariff to every Cargo Market purchase.",
   },
   maintenance: {
-    term: "Ship Upkeep",
-    short: "Fixed Flagship bill paid every Dock settlement.",
+    term: "Ship upkeep",
+    short: "Fixed Flagship bill paid every Dock Settlement.",
     body: "Base Ship upkeep is 15g per round (+3g on Dragon Warship, +10g with Overdrive Engine, minus 4g with Golden Anchor down to a 5g minimum).",
   },
   module: {
@@ -830,7 +830,7 @@ const GLOSSARY = {
   upkeep: {
     term: "Upkeep",
     short: "Artisan wages plus Ship upkeep, paid at Dock.",
-    body: "Your mandatory bill at the end of every round. Artisan wages deduct automatically on arrival; Ship upkeep is confirmed at Dock settlement before entering the Shipyard.",
+    body: "Your mandatory bill at the end of every round. Artisan wages deduct automatically on arrival; Ship upkeep is confirmed at Dock Settlement before entering the Shipyard.",
   },
   vat: {
     term: "VAT (Value Added Tax)",

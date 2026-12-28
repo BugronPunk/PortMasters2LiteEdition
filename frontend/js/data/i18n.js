@@ -263,7 +263,7 @@ const I18N_RELICS_ZH = {
 const I18N_BANES_ZH = {
   barnacle_hull: {
     name: "藤壶覆底",
-    desc: "每笔订单运费增加3金币（丝绸专营订单除外），可在船坞花费20金币清除。",
+    desc: "每笔订单运费增加3金币，可在船坞花费20金币清除；若订单含丝绸类货物，丝绸专营仍会使运费降为0金。",
   },
   customs_scrutiny: {
     name: "关务稽核",
@@ -507,7 +507,7 @@ const I18N_GLOSSARY_ZH = {
   bane: {
     term: "海上厄运",
     short: "高风险奇遇留下的持续负面状态。",
-    body: "会跨回合持续生效，直到在船坞每项花费20金清除。藤壶覆底令每笔订单运费加3金（丝绸专营订单除外）；关务稽核令所得税率提高5个百分点。",
+    body: "会跨回合持续生效，直到在船坞每项花费20金清除。藤壶覆底令每笔订单运费加3金，丝绸专营仍会使含丝绸类货物的订单免运费；关务稽核令所得税率提高5个百分点。",
   },
   encounter: {
     term: "海上奇遇",
@@ -648,7 +648,6 @@ const I18N_STRINGS = {
     tax_tip: "10% tax on net round profit paid when leaving the Shipyard",
     rep_pill_tip: "Renown raises your score",
     order_relic_suffix: " · Relic",
-    mp_state_playing: "Playing",
     mp_match_finished: "Match finished",
     mp_status_active: "Active",
     hist_fleet_fallback: "Fleet",
@@ -752,7 +751,7 @@ const I18N_STRINGS = {
       "Renown is your winning score. Complete Port Orders to raise it. Click for details.",
     rail_tax_tip: "Estimated Income tax due when leaving the Shipyard.",
     rail_upkeep_tip:
-      "Upkeep is artisan wages plus Ship upkeep, paid at Dock settlement.",
+      "Upkeep is Artisan wages plus Ship upkeep, paid at Dock Settlement.",
     rail_safe_tax_tip: "Gold left after setting aside estimated Income tax.",
     rail_short_tax_tip: "Gold still needed for estimated Income tax.",
     rail_safe_upkeep_tip: "Gold left after setting aside Upkeep.",
@@ -793,21 +792,21 @@ const I18N_STRINGS = {
     guide_yard:
       "Upgrade your Flagship Level permanently or draft a free Ship Module into an open module slot.",
     guide_yard_final:
-      "Final permanent upgrades before settling income tax and closing the ledger.",
+      "Final permanent upgrades before settling Income tax and closing the ledger.",
     guide_mod_draft:
       "Free permanent Ship Module filling 1 module slot. Compare Gain against Tradeoff.",
     guide_mod_swap: "Choose which installed Ship Module to replace.",
-    h_sea_lane: "Choose a sea lane",
+    h_sea_lane: "Choose a Sea Lane",
     h_boon: "Pick a Fortune",
-    h_market: "Cargo market",
-    h_artisans: "Artisan workshop",
+    h_market: "Cargo Market",
+    h_artisans: "Artisan Workshop",
     h_event: "At sea",
     h_event_out: "Encounter resolved",
-    h_orders: "Port orders",
-    h_maint: "Dock settlement",
+    h_orders: "Port Orders",
+    h_maint: "Dock Settlement",
     h_shipyard: "Shipyard",
-    h_mod_draft: "Draft a ship module",
-    h_mod_swap_draft: "Swap in a module",
+    h_mod_draft: "Draft a Ship Module",
+    h_mod_swap_draft: "Swap in a Module",
     h_mod_swap: "Make room for {name}",
     best_v1: "Best for Round 1",
     one_voyage_risk: "1 round · {risk}",
@@ -845,7 +844,7 @@ const I18N_STRINGS = {
     wages_chip: "Wages {gold}",
     guild_weaver: "Weavers",
     guild_master: "Master Weavers",
-    guild_sachet: "Sachet makers",
+    guild_sachet: "Sachet Makers",
     hire_weaver: "Hire weaver",
     hire_master: "Hire master",
     hire_sachet: "Hire maker",
@@ -860,7 +859,7 @@ const I18N_STRINGS = {
     outcome_resolved: "Outcome resolved",
     changes_fleet: "Changes to your fleet",
     next_up_orders:
-      "Next up: <strong>Port orders</strong> · deliver cargo for Net Gold and Renown.",
+      "Next up: <strong>Port Orders</strong> · deliver cargo for Net Gold and Renown.",
     btn_choose: "Choose",
     btn_locked: "Locked",
     open_water: "Open water",
@@ -889,7 +888,7 @@ const I18N_STRINGS = {
     kpi_short: "Short {gold}",
     kpi_left: "{gold} left",
     kpi_after_ship: "After shipping",
-    orders_foot_note: "{wages} wages · {maint} ship upkeep · {n} ready now",
+    orders_foot_note: "{wages} wages · {maint} Ship upkeep · {n} ready now",
     dock_short_title: "Short of Upkeep",
     dock_settled_title: "Upkeep settled",
     dock_arrived_title: "Docked at port",
@@ -908,7 +907,7 @@ const I18N_STRINGS = {
     dock_short_note:
       "Without enough Gold to cover Upkeep, this run ends in port.",
     dock_tax_note:
-      "Estimated income tax: <strong>{tax}</strong>. Shipyard upgrades can shift that figure.",
+      "Estimated Income tax: <strong>{tax}</strong>. Shipyard upgrades can shift that figure.",
     est_income_tax: "Est. Income tax {tax}",
     hull_of_3: "Flagship Level {lv} of 3 · {effect}",
     bays_fitted: "{used}/{max} fitted",
@@ -975,7 +974,7 @@ const I18N_STRINGS = {
     dock_short_maint: "{gold} short of Ship upkeep",
     dock_enter_yard: "Enter Shipyard",
     dock_pay_maint: "Pay {gold} Ship upkeep",
-    dock_est_tax: "Est. income tax {tax} · {carry} carried forward",
+    dock_est_tax: "Est. Income tax {tax} · {carry} carried forward",
     dock_close_ledger: "Close round ledger",
     dock_set_sail_next: "Set sail · Round {n}",
     dock_sel_mod: "Selected Ship Module: <strong>{name}</strong>",
@@ -1166,7 +1165,7 @@ const I18N_STRINGS = {
     order_modal_net: "Net Gold",
     order_modal_rep: "Renown earned",
     order_modal_note:
-      "Net Gold is the immediate payout after Shipping and VAT, including fixed bonuses. Cargo Market purchases and end of round income tax are separate. Random effects such as Salvage Crane refunds, Shadow Ledger VAT waivers, or Hidden Ledger audit fines may shift the final payout.",
+      "Net Gold is the immediate payout after Shipping and VAT, including fixed bonuses. Cargo Market purchases and end of round Income tax are separate. Random effects such as Salvage Crane refunds, Shadow Ledger VAT waivers, or Hidden Ledger audit fines may shift the final payout.",
     warn_eyebrow: "Round {round} · Upkeep warning",
     warn_orders_title: "Dock short of Gold?",
     warn_bankrupt_title: "Declare bankruptcy?",
@@ -1227,7 +1226,7 @@ const I18N_STRINGS = {
     fit_buy_lots: "Best when buying lots",
     fit_all_round: "Strong all round",
     fit_every_order: "Helps every order",
-    fit_tax_big: "Saves big on income tax",
+    fit_tax_big: "Saves big on Income tax",
     fit_tax_early: "Mild early impact",
     fit_econ_strong: "Strong economy pick",
     fit_lv3_free: "No downside at Flagship Level 3",
@@ -1255,7 +1254,7 @@ const I18N_STRINGS = {
     toast_no_more_rumors: "No more Broker's Whispers this round.",
     toast_rumor_need_one: "Need {gold} for a Broker's Whisper.",
     toast_rumor_need_many: "Need {gold} for Broker's Whispers.",
-    toast_wage_warn: "Keep enough Gold to cover upcoming artisan wages.",
+    toast_wage_warn: "Keep enough Gold to cover upcoming Artisan wages.",
     toast_sev_need: "Need {gold} for severance.",
     toast_hire_first: "Hire an artisan of this class first.",
     toast_short_mat: "Short on {good} to craft {product}.",
@@ -1345,7 +1344,8 @@ const I18N_STRINGS = {
     aid_send: "Send {gold}",
     aid_cancel: "Cancel request",
     aid_pay_note: "A gift that never needs to be repaid.",
-    aid_lend_note: "No interest. Due by the end of the match.",
+    aid_lend_note:
+      "No interest. Collected after Income tax when the match ends.",
     aid_cannot_spare: "You need this Gold for your own costs.",
     aid_state_paid: "{name} paid {gold}",
     aid_state_lent: "{name} lent {gold}",
@@ -1358,7 +1358,7 @@ const I18N_STRINGS = {
     gold_repay_out: "You repaid {gold} to {name}.",
     loans_title: "Open loans",
     loans_note:
-      "Loans carry no interest. Any balance is collected when the match ends, and a captain who cannot cover it goes bankrupt.",
+      "Loans carry no interest. Any balance is collected after Income tax when the match ends, and a captain who cannot cover it goes bankrupt. Repay any time from Fleet Standings.",
     loan_you_owe: "You owe {lender} <strong>{gold}</strong>",
     loan_owes_you: "{borrower} owes you <strong>{gold}</strong>",
     loan_between: "{borrower} owes {lender} <strong>{gold}</strong>",
@@ -1519,7 +1519,6 @@ const I18N_STRINGS = {
     tax_tip: "离开船坞时按本回合净盈利征收10%所得税",
     rep_pill_tip: "声望是最终胜负得分",
     order_relic_suffix: " · 遗物",
-    mp_state_playing: "进行中",
     mp_match_finished: "对局结束",
     mp_status_active: "在场",
     hist_fleet_fallback: "联机船队",
@@ -2186,7 +2185,7 @@ const I18N_STRINGS = {
     aid_send: "支付{gold}",
     aid_cancel: "取消求助",
     aid_pay_note: "无偿赠予，对方无需偿还。",
-    aid_lend_note: "不计利息，对局结束前归还。",
+    aid_lend_note: "不计利息，对局结束时在所得税之后自动扣还。",
     aid_cannot_spare: "您需留足金币支付自身开支。",
     aid_state_paid: "{name}已代付{gold}",
     aid_state_lent: "{name}已借出{gold}",
@@ -2198,7 +2197,8 @@ const I18N_STRINGS = {
     gold_repay_in: "{name}已向您还款{gold}。",
     gold_repay_out: "您已向{name}还款{gold}。",
     loans_title: "未结借款",
-    loans_note: "借款不计利息。对局结束时自动扣还余款，金币不足者将宣告破产。",
+    loans_note:
+      "借款不计利息。对局结束时在所得税之后自动扣还余款，金币不足者将宣告破产。可随时在船队排行中提前还款。",
     loan_you_owe: "您欠{lender}<strong>{gold}</strong>",
     loan_owes_you: "{borrower}欠您<strong>{gold}</strong>",
     loan_between: "{borrower}欠{lender}<strong>{gold}</strong>",
@@ -2520,7 +2520,7 @@ function tLogEntry(entry) {
     case "choose_lane":
       return zh
         ? `第${p.round}回合：请选择航道。`
-        : `Round ${p.round}: Choose a sea lane.`;
+        : `Round ${p.round}: Choose a Sea Lane.`;
     case "charted_lane": {
       const lane = tLane(SEA_LANES.find((l) => l.id === p.laneId));
       return zh
@@ -2634,13 +2634,13 @@ function tLogEntry(entry) {
     case "paid_wages":
       return zh
         ? `支付工匠工资：${tGold(p.total)}。`
-        : `Paid artisan wages: ${p.total}g.`;
+        : `Paid Artisan wages: ${p.total}g.`;
     case "wages_failed":
-      return zh ? "金币不足以支付工匠工资。" : "Unable to pay artisan wages.";
+      return zh ? "金币不足以支付工匠工资。" : "Unable to pay Artisan wages.";
     case "paid_maint":
       return zh
         ? `缴纳船只维护费：${tGold(p.cost)}。`
-        : `Paid ship upkeep: ${p.cost}g.`;
+        : `Paid Ship upkeep: ${p.cost}g.`;
     case "bankrupt":
       return zh
         ? "资金耗尽，船队宣告破产。"
@@ -2785,7 +2785,7 @@ function tLossReason(lr) {
   if (lr.cause === "wages") {
     return zh
       ? `船队进港时仅剩${tGold(lr.money)}，不足以支付工匠工资${tGold(lr.wagesDue)}。`
-      : `Your fleet reached dock with ${lr.money}g, but artisan wages due totaled ${lr.wagesDue}g.`;
+      : `Your fleet reached dock with ${lr.money}g, but Artisan wages due totaled ${lr.wagesDue}g.`;
   }
   if (lr.cause === "zero_after_wages") {
     if (lr.workerWages > 0) {
@@ -2795,7 +2795,7 @@ function tLossReason(lr) {
     }
     return zh
       ? `旗舰进港时金币为0金，仍欠船只维护费${tGold(lr.maintDue)}。`
-      : `Your Flagship reached dock with 0g Gold and ${lr.maintDue}g in ship upkeep due.`;
+      : `Your Flagship reached dock with 0g Gold and ${lr.maintDue}g in Ship upkeep due.`;
   }
   return zh
     ? `船只维护费为${tGold(lr.maintDue)}，支付工资后仅余${tGold(lr.money)}。`

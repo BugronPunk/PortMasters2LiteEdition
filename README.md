@@ -106,7 +106,7 @@ Captains unlock permanently as your Captain Rank grows:
 - **Fortunes (9):** Free temporary one round bonuses: Silk Road Tailwind, Favorable Tides, Merchant's Charm, Artisan's Inspiration, Emergency Loan, Tax Relief, Hemp Monopoly, Apprentice Legacy, and Golden Manifest.
 - **Ship Modules (8):** Free permanent Shipyard refits occupying 1 module slot: Smuggler's Hold, Bulk Rigging, Artisan's Workshop, Hidden Ledger, Silk Monopoly, Broker's Network, Salvage Crane, and Overdrive Engine.
 - **Relics (8):** Permanent passive treasures with no downside: Brass Sextant, Loom of Suzhou, Shadow Ledger, Jade Abacus, Golden Anchor, Porcelain Teapot, Ivory Dice, and Storm Lantern.
-- **Maritime Banes (2):** Barnacle Hull (adds 3 Gold Shipping per order except Silk Monopoly orders) and Customs Scrutiny (adds 5 percentage points to your Income tax rate), risked in encounters and cleansed at the Shipyard for 20 Gold.
+- **Maritime Banes (2):** Barnacle Hull (adds 3 Gold Shipping per order, though Silk Monopoly still waives Shipping on silk orders) and Customs Scrutiny (adds 5 percentage points to your Income tax rate), risked in encounters and cleansed at the Shipyard for 20 Gold.
 - **Maritime Encounters (5):** Drifting Merchant Wreck, Wandering Antiquarian, Corsair Blockade, Tempest on the Horizon, and Secret Guild Auction.
 - **Trophies (6):** Sea Master (complete all 8 rounds), Silk Road Legend (finish with 300 or more Renown), Golden Fleet (hold 250 Gold at once), Relic Hunter (own 3 Relics in one run), Master Shipwright (reach Flagship Level 3), and Guild Magnate (employ 3 Artisans at once).
 

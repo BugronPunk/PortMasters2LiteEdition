@@ -673,7 +673,7 @@ function buildMpScoreboardHTML() {
                     ? t("mp_state_rejoin", { sec: tSecShort(reconnectLeft) })
                     : pl.ready
                       ? t("mp_state_ready")
-                      : t("mp_state_playing");
+                      : t("mp_state_deciding");
             const goldVal = Number.isFinite(pl.gold) ? pl.gold : 0;
             const repVal = Number.isFinite(pl.score) ? pl.score : 0;
             const tip = t("mp_player_tip", {

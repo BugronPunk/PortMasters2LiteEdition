@@ -1316,10 +1316,10 @@ function buildCodexFlowHTML() {
           <li><strong>所得税（10%）：</strong>离港时按本回合正净盈利征收，绝不会导致破产。</li>
           <li><strong>第4回合里程碑：</strong>通过第4回合免费获赠1件遗物（遗物集齐则改赠35声望）。</li>
           <li><strong>多人联机：</strong>支持双人对决与2至5人公开房间，所有船长的实时金币与声望会同步展示于船队排行与底栏。拒绝邀请触发20秒冷却，断线泊位保留60秒。</li>
-          <li><strong>船长互助：</strong>多人联机中金币不足时，可在底栏向其他船长求助，由对方代付（无需偿还）或借出（不计利息，对局结束前归还）。快捷消息可分享库存、工匠或卡片。</li>
+          <li><strong>船长互助：</strong>多人联机中金币不足时，可在底栏向其他船长求助，由对方代付（无需偿还）或借出（不计利息，可随时在船队排行中还款，未还余款会在对局结束时于所得税之后自动扣还）。快捷消息可分享库存、工匠或卡片。</li>
         </ul>
       </div>
-      <p class="modal-footnote">操作提示：单人航行可在顶栏存档，也可使用方向键切换选项；多人联机进度由服务器自动同步。</p>
+      <p class="modal-footnote">快捷键：Ctrl+S 保存单人进度 · Ctrl+N 推进当前阶段 · Ctrl+R 重开单人航行或离开对局 · F1 打开本手册 · Esc 关闭窗口 · 方向键切换选项。</p>
     `;
   }
   return `
@@ -1367,13 +1367,13 @@ function buildCodexFlowHTML() {
         <li><strong>Shipping:</strong> 2g per item, minus a discount before the floor: 5g per Flagship Level, 3g for Swift Clipper, and 4g while Favorable Tides is active, with a 4g floor. Bulk Rigging then subtracts 1g per item and Overdrive Engine subtracts 5g (both floor at 0g), followed by Sea Lane and Silk Road Tailwind multipliers (rounded down). Barnacle Hull then adds 3g unless Silk Monopoly waives a silk order's Shipping to 0g.</li>
         <li><strong>VAT (5%):</strong> charged on estimated profit (selling price minus average material cost and standard artisan base wage) of standard crafted orders only. Raw orders and Elite Orders never pay VAT.</li>
         <li><strong>Upkeep:</strong> Artisan wages plus Ship upkeep (15g base). Falling short at Dock ends your fleet in bankruptcy.</li>
-        <li><strong>Income Tax (10%):</strong> collected on positive net round profit when leaving the Shipyard. Cannot cause bankruptcy.</li>
+        <li><strong>Income tax (10%):</strong> collected on positive net round profit when leaving the Shipyard. Cannot cause bankruptcy.</li>
         <li><strong>Round 4 Milestone:</strong> clearing Round 4 grants 1 free permanent Relic (or +35 Renown if all 8 Relics are owned).</li>
         <li><strong>Co-op:</strong> 2P Duels or 2 to 5 player Public Rooms. Live Gold and Renown appear in Fleet Standings and the bottom bar. Declining an invite sets a 20s cooldown; disconnected seats hold for 60s.</li>
-        <li><strong>Captain's Aid:</strong> short of Gold in a co-op match? Ask from the bottom bar, and another captain can Pay (a gift) or Lend (no interest, due by the end of the match). Quick messages share your goods, Artisans, or a card.</li>
+        <li><strong>Captain's Aid:</strong> short of Gold in a co-op match? Ask from the bottom bar, and another captain can Pay (a gift) or Lend (no interest; repay any time from Fleet Standings, or the balance is collected after Income tax when the match ends). Quick messages share your goods, Artisans, or a card.</li>
       </ul>
     </div>
-    <p class="modal-footnote">Shortcuts: Ctrl+S saves solo progress · Ctrl+N advances the stage · Ctrl+R restarts solo run or leaves match · F1 opens this Manual · Esc closes windows.</p>
+    <p class="modal-footnote">Shortcuts: Ctrl+S saves solo progress · Ctrl+N advances the stage · Ctrl+R restarts solo run or leaves match · F1 opens this Manual · Esc closes windows · Arrow keys move between options.</p>
   `;
 }
 
