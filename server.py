@@ -9,7 +9,6 @@ from backend import (
     DB_PATH,
     FRONTEND_DIR,
     HOST,
-    PHASE_ORDER,
     PORT,
     Database,
     PortMastersServer,
@@ -26,7 +25,7 @@ async def main() -> None:
     db = Database(DB_PATH)
     srv = PortMastersServer(db, FRONTEND_DIR)
     log.info(
-        "PortMasters server starting on http://%s:%s (ws://localhost:%s/ws)",
+        "PortMasters 2 Lite Edition server starting on http://%s:%s (ws://localhost:%s/ws)",
         HOST,
         PORT,
         PORT,

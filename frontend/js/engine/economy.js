@@ -13,12 +13,17 @@ function getEffectiveIntelCost() {
   return game.intelCost;
 }
 
-function calcTransportCost(totalItems, hasSilk = false) {
-  let base = totalItems * 2;
+function getBaseShippingDiscount() {
   let discount = game.shipLevel * 5;
   if (game.shipTypeId === "swift_clipper") discount += 3;
   if (game.modifierFlags.transport_flat_discount)
     discount += game.modifierFlags.transport_flat_discount;
+  return discount;
+}
+
+function calcTransportCost(totalItems, hasSilk = false) {
+  const base = totalItems * 2;
+  const discount = getBaseShippingDiscount();
   let cost = Math.max(4, base - discount);
   if (hasModule("bulk_hauler")) cost = Math.max(0, cost - totalItems);
   if (hasModule("overdrive_engine")) cost = Math.max(0, cost - 5);
@@ -66,7 +71,7 @@ function getCardFinalCost(card) {
     cost = Math.floor(cost * (1 - game.modifierFlags.purchase_discount));
   if (game.modifierFlags.hemp_price_reduction) {
     for (const r of card.resources) {
-      if (r.type === "Hemp")
+      if (r.type === "Hemp Cloth")
         cost -= r.quantity * game.modifierFlags.hemp_price_reduction;
     }
   }

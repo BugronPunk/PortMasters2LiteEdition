@@ -47,11 +47,11 @@ function handleSaveClick() {
     const lbl = document.getElementById("save-btn-label");
     if (btn && lbl) {
       btn.classList.add("is-saved");
-      lbl.textContent = "Saved";
+      lbl.textContent = t("saved_btn");
       clearTimeout(_saveFeedbackTimer);
       _saveFeedbackTimer = setTimeout(() => {
         btn.classList.remove("is-saved");
-        lbl.textContent = "Save";
+        lbl.textContent = t("save_btn");
       }, 2000);
     }
   }
@@ -59,20 +59,17 @@ function handleSaveClick() {
 
 function renderSoundIcon() {
   const iconName = game.soundEnabled ? "volume" : "mute";
+  const lbl = t(game.soundEnabled ? "sound_mute" : "sound_enable");
   const el = document.getElementById("sound-icon");
   if (el) el.innerHTML = uiIcon(iconName);
   const menuIcon = document.getElementById("menu-sound-icon");
   if (menuIcon) menuIcon.innerHTML = uiIcon(iconName);
   const menuLabel = document.getElementById("menu-sound-label");
-  if (menuLabel)
-    menuLabel.textContent = game.soundEnabled ? "Mute sound" : "Enable sound";
+  if (menuLabel) menuLabel.textContent = lbl;
   const btn = document.getElementById("btn-sound");
   if (btn) {
-    btn.title = game.soundEnabled ? "Mute sound" : "Enable sound";
-    btn.setAttribute(
-      "aria-label",
-      game.soundEnabled ? "Mute sound" : "Enable sound",
-    );
+    btn.title = lbl;
+    btn.setAttribute("aria-label", lbl);
     btn.setAttribute("aria-pressed", String(game.soundEnabled));
   }
 }
@@ -118,17 +115,23 @@ function render() {
   try {
     const restartLbl = document.getElementById("menu-restart-label");
     if (restartLbl)
-      restartLbl.textContent = isMpActive() ? "Leave match" : "Restart run";
+      restartLbl.textContent = t(
+        isMpActive() ? "menu_leave_match" : "menu_restart",
+      );
     const guidedLbl = document.getElementById("menu-guided-label");
     if (guidedLbl)
-      guidedLbl.textContent = game.guidedMode
-        ? "Hide First Mate guide"
-        : "Show First Mate guide";
+      guidedLbl.textContent = t(
+        game.guidedMode ? "menu_guided_hide" : "menu_guided_show",
+      );
     document.body.classList.toggle("is-authed", !!PM.authed);
     if (!PM.authed) {
       document.body.classList.remove("in-port", "is-mp", "is-run");
+      if (typeof resetPhaseAnnouncement === "function") {
+        resetPhaseAnnouncement();
+      }
       const app = document.getElementById("app");
       if (app) app.dataset.mode = "solo";
+      if (PM.authErrorMsg) setAuthErrorMsg(PM.authErrorMsg);
       renderSoundIcon();
       renderHeaderStepper();
       renderTopbarHUD();
@@ -206,7 +209,11 @@ function renderHeaderStepper() {
     const v = idx + 1;
     return `<span class="course-pip ${v < game.currentRound ? "is-done" : v === game.currentRound ? "is-now" : ""}"></span>`;
   }).join("");
-  el.innerHTML = `<span class="voyage-track" aria-label="Voyage ${game.currentRound} of ${game.maxRounds}"><span class="voyage-track-lbl">Voyage ${game.currentRound}/${game.maxRounds}</span><span class="course-pips" aria-hidden="true">${coursePips}</span></span>`;
+  const trackText = t("voyage_track", {
+    cur: game.currentRound,
+    max: game.maxRounds,
+  });
+  el.innerHTML = `<span class="voyage-track" aria-label="${trackText}"><span class="voyage-track-lbl">${trackText}</span><span class="course-pips" aria-hidden="true">${coursePips}</span></span>`;
 }
 
 function buildMpRouteRightHTML() {
@@ -217,40 +224,42 @@ function buildMpRouteRightHTML() {
     { length: total },
     (_, i) => `<i${i < ready ? ' class="is-filled"' : ""}></i>`,
   ).join("");
-  return `<button type="button" class="mp-fleet-btn" onclick="showMpStandingsModal()" title="View all captains' Gold and Reputation">${uiIcon("users")}<span>Standings</span></button><span class="ready-pips"><span class="ready-pips-bars" aria-hidden="true">${bars}</span><span>Ready ${ready}/${total}</span></span>`;
+  return `<button type="button" class="mp-fleet-btn" onclick="showMpStandingsModal()" title="${t("mp_fleet_standings")}">${uiIcon("users")}<span>${t("mp_standings_btn")}</span></button><span class="ready-pips"><span class="ready-pips-bars" aria-hidden="true">${bars}</span><span>${t("mp_ready_pips", { ready, total })}</span></span>`;
 }
 
 function renderFolioRouteHTML() {
   const cur = getStageIndex();
   if (cur < 0) return "";
   const tasks = {
-    sea_lane: "Sea Lane",
-    5: "Voyage Boon",
-    1: "Cargo Market",
-    worker_mgmt: "Artisans",
-    event: game.eventOutcome ? "Outcome" : "Encounter",
-    2: "Port Orders",
-    3: "Settlement",
-    4: "Shipyard",
-    module_draft: "Free Module",
-    module_swap: "Replace Module",
+    sea_lane: t("task_sea_lane"),
+    5: t("task_boon"),
+    1: t("task_market"),
+    worker_mgmt: t("task_artisans"),
+    event: t(game.eventOutcome ? "task_outcome" : "task_encounter"),
+    2: t("task_orders"),
+    3: t("task_settlement"),
+    4: t("task_shipyard"),
+    module_draft: t("task_module_draft"),
+    module_swap: t("task_module_swap"),
   };
   const steps = STAGES.map((s, i) => {
+    const label = t(s.labelKey);
+    const subTxt = t(s.subKey);
     const state = i < cur ? "done" : i === cur ? "current" : "todo";
     const dot = i < cur ? uiIcon("check") : String(i + 1);
     const sub =
       i === cur && tasks[game.phase]
         ? `<small> · ${tasks[game.phase]}</small>`
-        : s.sub && i > cur
-          ? `<small class="stepper-hint"> · ${s.sub}</small>`
+        : subTxt && i > cur
+          ? `<small class="stepper-hint"> · ${subTxt}</small>`
           : "";
-    const item = `<span class="stepper-item ${state}" title="${s.label}: ${s.sub || s.label}"${i === cur ? ' aria-current="step"' : ""}><span class="stepper-dot">${dot}</span><span class="stepper-label">${s.label}${sub}</span></span>`;
+    const item = `<span class="stepper-item ${state}" title="${label}${isZh() ? "：" : ": "}${subTxt}"${i === cur ? ' aria-current="step"' : ""}><span class="stepper-dot">${dot}</span><span class="stepper-label">${label}${sub}</span></span>`;
     return i < STAGES.length - 1
       ? `${item}<span class="stepper-sep${i < cur ? " is-done" : ""}" aria-hidden="true"></span>`
       : item;
   }).join("");
   const mpReadyHtml = buildMpRouteRightHTML();
-  return `<div class="folio-route"><div class="stage-stepper" aria-label="Voyage steps">${steps}</div>${mpReadyHtml ? `<div class="folio-route-right">${mpReadyHtml}</div>` : ""}</div>`;
+  return `<div class="folio-route"><div class="stage-stepper" aria-label="${t("menu_voyage")}">${steps}</div>${mpReadyHtml ? `<div class="folio-route-right">${mpReadyHtml}</div>` : ""}</div>`;
 }
 
 function renderTopbarHUD() {
@@ -268,98 +277,106 @@ function renderTopbarHUD() {
   const safe = game.money >= pending.total;
   const diff = Math.abs(game.money - pending.total);
   const reserveTip = inYard
-    ? safe
-      ? "Gold left after setting aside estimated Income tax."
-      : "Gold still needed for estimated Income tax."
-    : safe
-      ? "Gold left after setting aside Upkeep."
-      : "Gold still needed to cover Upkeep.";
+    ? t(safe ? "rail_safe_tax_tip" : "rail_short_tax_tip")
+    : t(safe ? "rail_safe_upkeep_tip" : "rail_short_upkeep_tip");
   el.hidden = false;
   el.innerHTML = `
-    <span class="hud-metric is-gold" title="Gold pays for cargo, upgrades, and Upkeep"><span class="hud-k">Gold</span><span class="hud-v">${game.money}g</span></span>
+    <span class="hud-metric is-gold" title="${t("rail_gold_tip")}"><span class="hud-k">${t("hud_gold")}</span><span class="hud-v">${tGold(game.money)}</span></span>
     <span class="hud-divider" aria-hidden="true"></span>
-    <span class="hud-metric" title="Reputation is your winning score. Ship Port Orders to raise it."><span class="hud-k">Rep</span><span class="hud-v">${game.score}</span></span>
+    <span class="hud-metric" title="${t("rail_rep_tip")}"><span class="hud-k">${t("hud_rep")}</span><span class="hud-v">${game.score}</span></span>
     <span class="hud-divider" aria-hidden="true"></span>
-    <span class="hud-metric ${safe ? "is-safe" : "is-short"}" title="${reserveTip}"><span class="hud-k">${safe ? "Safe" : "Short"}</span><span class="hud-v">${diff}g</span></span>
+    <span class="hud-metric ${safe ? "is-safe" : "is-short"}" title="${reserveTip}"><span class="hud-k">${t(safe ? "hud_safe" : "hud_short")}</span><span class="hud-v">${tGold(diff)}</span></span>
   `;
 }
 
 function buildCargoChip(r) {
   const qty = game.inventory[r] || 0;
-  return `<div class="cargo-chip hold-slot${qty === 0 ? " is-zero" : ""}" data-good="${r}" title="${rawName(r)}: ${qty}. Crafted good for orders.">
-    <span class="cargo-chip-left">${gameIcon(r, "art-xs")}<span>${rawName(r)}</span></span>
+  const shortName = tGoodShort(r);
+  const tip = isZh()
+    ? `${tGood(r)}：${qty}。用于交付港口订单的成品货物。`
+    : `${tGood(r)}: ${qty}. Crafted good for orders.`;
+  return `<div class="cargo-chip hold-slot${qty === 0 ? " is-zero" : ""}" data-good="${r}" title="${tip}">
+    <span class="cargo-chip-left">${gameIcon(r, "art-xs")}<span>${shortName}</span></span>
     <span class="tnum">${qty}</span>
   </div>`;
 }
 
 function buildGearStrip() {
   const all = [
-    ...game.equippedModules.map((m) => ({
-      id: m.id,
-      name: m.name,
-      kind: "Module",
-      desc: m.desc,
-      bane: false,
-    })),
-    ...game.relics.map((id) => ({
-      id,
-      name: RELICS[id].name,
-      kind: "Relic",
-      desc: RELICS[id].desc,
-      bane: false,
-    })),
-    ...game.banes.map((id) => ({
-      id,
-      name: BANES[id].name,
-      kind: "Bane",
-      desc: BANES[id].desc,
-      bane: true,
-    })),
+    ...game.equippedModules.map((m) => {
+      const lm = tModule(m);
+      return {
+        id: m.id,
+        name: lm.name,
+        kind: t("kind_module"),
+        desc: lm.desc,
+        bane: false,
+      };
+    }),
+    ...game.relics.map((id) => {
+      const lr = tRelic(id);
+      return {
+        id,
+        name: lr.name,
+        kind: t("kind_relic"),
+        desc: lr.desc,
+        bane: false,
+      };
+    }),
+    ...game.banes.map((id) => {
+      const lb = tBane(id);
+      return {
+        id,
+        name: lb.name,
+        kind: t("kind_bane"),
+        desc: lb.desc,
+        bane: true,
+      };
+    }),
   ];
   if (!all.length)
-    return `<button type="button" class="btn btn-ghost btn-sm" onclick="showUpgradesModal()">None installed yet</button>`;
+    return `<button type="button" class="btn btn-ghost btn-sm" onclick="showUpgradesModal()">${t("rail_none_installed")}</button>`;
+  const sep = isZh() ? "：" : ": ";
   if (all.length <= 2 && !isMpActive()) {
-    return `<div class="gear-list">${all.map((x) => `<button type="button" class="gear-row${x.bane ? " is-bane" : ""}" onclick="showUpgradesModal()" title="${escapeHtml(x.name)}: ${escapeHtml(x.desc)}">${gameIcon(x.id, "art-xs")}<span class="gear-row-text"><strong>${escapeHtml(x.name)}</strong><span>${x.kind}</span></span></button>`).join("")}</div>`;
+    return `<div class="gear-list">${all.map((x) => `<button type="button" class="gear-row${x.bane ? " is-bane" : ""}" onclick="showUpgradesModal()" title="${escapeHtml(x.name + sep + x.desc)}">${gameIcon(x.id, "art-xs")}<span class="gear-row-text"><strong>${escapeHtml(x.name)}</strong><span>${x.kind}</span></span></button>`).join("")}</div>`;
   }
-  return `<div class="gear-strip">${all.map((x) => `<button type="button" class="gear-btn${x.bane ? " is-bane" : ""}" onclick="showUpgradesModal()" title="${escapeHtml(x.name)}: ${escapeHtml(x.desc)}">${gameIcon(x.id, "art-sm")}</button>`).join("")}</div>`;
+  return `<div class="gear-strip">${all.map((x) => `<button type="button" class="gear-btn${x.bane ? " is-bane" : ""}" onclick="showUpgradesModal()" title="${escapeHtml(x.name + sep + x.desc)}">${gameIcon(x.id, "art-sm")}</button>`).join("")}</div>`;
 }
 
 function buildStatusHTML() {
-  const cap = CAPTAINS.find((c) => c.id === game.captainId);
-  const ship =
-    SHIP_TYPES.find((s) => s.id === game.shipTypeId) || SHIP_TYPES[0];
+  const cap = tCaptain(CAPTAINS.find((c) => c.id === game.captainId));
+  const ship = tShip(
+    SHIP_TYPES.find((s) => s.id === game.shipTypeId) || SHIP_TYPES[0],
+  );
   const inYard = [4, "module_draft", "module_swap"].includes(game.phase);
   const pending = getPendingObligations();
   const safe = game.money >= pending.total;
   const diff = Math.abs(game.money - pending.total);
-  const stripTip = inYard
-    ? "Estimated Income tax due when leaving the Shipyard."
-    : "Upkeep is Artisan wages plus Ship maintenance, paid at Dock Settlement.";
+  const stripTip = t(inYard ? "rail_tax_tip" : "rail_upkeep_tip");
   const reserveTip = inYard
-    ? safe
-      ? "Gold left after setting aside estimated Income tax."
-      : "Gold still needed for estimated Income tax."
-    : safe
-      ? "Gold left after setting aside Upkeep."
-      : "Gold still needed to cover Upkeep.";
+    ? t(safe ? "rail_safe_tax_tip" : "rail_short_tax_tip")
+    : t(safe ? "rail_safe_upkeep_tip" : "rail_short_upkeep_tip");
   const maxSlots = getMaxModuleSlots();
-  const freightOff =
-    game.shipLevel * 5 +
-    (game.shipTypeId === "swift_clipper" ? 3 : 0) +
-    (game.modifierFlags.transport_flat_discount || 0);
+  const freightOff = getBaseShippingDiscount();
   const freightLabel =
-    freightOff > 0 ? `Freight off ${freightOff}g` : ship.effectLabel;
+    freightOff > 0
+      ? t("rail_freight_off", { gold: tGold(freightOff) })
+      : ship.effectLabel;
   const rawTiles = RESOURCES.map((r) => {
     const qty = game.inventory[r] || 0;
-    return `<div class="cargo-raw-tile hold-slot${qty === 0 ? " is-zero" : ""}" data-good="${r}" title="${rawName(r)}: ${qty}. Raw good for orders and artisan recipes.">
+    const tip = isZh()
+      ? `${tGood(r)}：${qty}。用于港口订单与工坊配方的原料。`
+      : `${tGood(r)}: ${qty}. Raw good for orders and artisan recipes.`;
+    return `<div class="cargo-raw-tile hold-slot${qty === 0 ? " is-zero" : ""}" data-good="${r}" title="${tip}">
       ${gameIcon(r, "art-sm")}
-      <span class="cargo-raw-name">${rawName(r)}</span>
+      <span class="cargo-raw-name">${tGoodShort(r)}</span>
       <span class="cargo-raw-qty">${qty}</span>
     </div>`;
   }).join("");
   const craftedTiles = PRODUCTS.map(buildCargoChip).join("");
-  const activeLane = game.selectedLane;
-  const activeBoon = BOONS.find((b) => b.id === game.activeBoonId);
+  const activeLane = game.selectedLane ? tLane(game.selectedLane) : null;
+  const activeBoonRaw = BOONS.find((b) => b.id === game.activeBoonId);
+  const activeBoon = activeBoonRaw ? tBoon(activeBoonRaw) : null;
   const pendingCraft = {};
   for (const w of [
     ...game.weavers,
@@ -371,51 +388,76 @@ function buildStatusHTML() {
   }
   const pendingEntries = Object.entries(pendingCraft);
   const pendingRow = pendingEntries.length
-    ? `<div class="workshop-pending-row" title="Crafted goods are delivered into your hold at Dock for the next voyage.">${uiIcon("package")}<span>At dock: ${pendingEntries.map(([g, n]) => `${rawName(g)} ×${n}`).join(", ")}</span></div>`
+    ? `<div class="workshop-pending-row" title="${t("arrives_at_dock")}">${uiIcon("package")}<span>${t(
+        "rail_at_dock",
+        {
+          items: tJoin(
+            pendingEntries.map(([g, n]) => `${tGoodShort(g)} ×${n}`),
+          ),
+        },
+      )}</span></div>`
     : "";
+  const sep = isZh() ? "：" : ": ";
   const voyageContext =
     activeLane || activeBoon
       ? `<div class="voyage-tags-2">
-        ${activeLane ? `<div class="gear-row" title="${escapeHtml(activeLane.name)}: ${escapeHtml(activeLane.desc)}">${gameIcon(activeLane.id, "art-xs")}<span class="gear-row-text"><strong>${activeLane.name}</strong><span>Sea Lane</span></span></div>` : ""}
-        ${activeBoon ? `<div class="gear-row" title="${escapeHtml(activeBoon.name)}: ${escapeHtml(activeBoon.desc)}">${gameIcon(activeBoon.id, "art-xs")}<span class="gear-row-text"><strong>${activeBoon.name}</strong><span>Voyage Boon</span></span></div>` : ""}
+        ${activeLane ? `<div class="gear-row" title="${escapeHtml(activeLane.name + sep + activeLane.desc)}">${gameIcon(activeLane.id, "art-xs")}<span class="gear-row-text"><strong>${activeLane.name}</strong><span>${t("kind_sea_lane")}</span></span></div>` : ""}
+        ${activeBoon ? `<div class="gear-row" title="${escapeHtml(activeBoon.name + sep + activeBoon.desc)}">${gameIcon(activeBoon.id, "art-xs")}<span class="gear-row-text"><strong>${activeBoon.name}</strong><span>${t("kind_boon")}</span></span></div>` : ""}
       </div>`
       : "";
   const rank = getRankInfo().rank;
+  const upkeepDetail =
+    game.phase === 3
+      ? t("rail_wages_paid", {
+          wages: tGold(game.workerWages),
+          maint: pending.maint
+            ? t("rail_maint_tag", { maint: tGold(pending.maint) })
+            : t("rail_paid"),
+        })
+      : inYard
+        ? t("rail_yard_note")
+        : t("rail_wages_maint", {
+            wages: tGold(pending.wages),
+            maint: tGold(pending.maint),
+          });
+  const baysLbl = isZh()
+    ? `${game.equippedModules.length}/${maxSlots}模块槽位`
+    : `${game.equippedModules.length}/${maxSlots} ${maxSlots === 1 ? "slot" : "slots"}`;
   return `
     <section class="rail-header">
       <div class="ship-id">
-        ${captainMedallion(cap ? cap.id : "fleet_commander", { rank, size: "sm" })}
+        ${captainMedallion(cap.id || "player_avatar", { rank, size: "sm" })}
         <div class="ship-id-copy">
-          <div class="ship-captain">${cap ? cap.name : "Captain"}</div>
-          <div class="ship-meta-line">${gameIcon(ship.id, "art-xs")}<span>${ship.name} · Lv ${game.shipLevel}</span></div>
+          <div class="ship-captain">${cap.name || t("solo_choose_cap")}</div>
+          <div class="ship-meta-line">${gameIcon(ship.id, "art-xs")}<span>${ship.name} · ${tLevel(game.shipLevel)}</span></div>
         </div>
       </div>
       <div class="rail-treasury">
-        <button type="button" class="rail-stat is-gold is-term" onclick="showGlossaryModal('gold')" title="Gold pays for cargo, upgrades, and upkeep. Click for details."><span class="rail-stat-label">Gold</span><span class="rail-stat-val">${game.money}g</span></button>
-        <button type="button" class="rail-stat is-term" onclick="showGlossaryModal('reputation')" title="Reputation is your winning score. Ship orders to raise it. Click for details."><span class="rail-stat-label">Reputation</span><span class="rail-stat-val">${game.score}</span></button>
+        <button type="button" class="rail-stat is-gold is-term" onclick="showGlossaryModal('gold')" title="${t("rail_gold_tip")}"><span class="rail-stat-label">${t("hud_gold")}</span><span class="rail-stat-val">${tGold(game.money)}</span></button>
+        <button type="button" class="rail-stat is-term" onclick="showGlossaryModal('reputation')" title="${t("rail_rep_tip")}"><span class="rail-stat-label">${t("hud_reputation")}</span><span class="rail-stat-val">${game.score}</span></button>
       </div>
       <button type="button" class="upkeep-strip is-term ${safe ? "is-safe" : "is-short"}" onclick="showGlossaryModal('${inYard ? "tax" : "upkeep"}')" title="${stripTip}">
-        <span>${pending.tax || inYard ? "Income tax" : "Upkeep due"} <strong>${pending.total}g</strong></span>
-        <span title="${reserveTip}"><strong>${safe ? `Safe ${diff}g` : `Short ${diff}g`}</strong></span>
+        <span>${t(pending.tax || inYard ? "rail_income_tax" : "rail_upkeep_due")} <strong>${tGold(pending.total)}</strong></span>
+        <span title="${reserveTip}"><strong>${t(safe ? "hud_safe" : "hud_short")} ${tGold(diff)}</strong></span>
       </button>
-      <div class="upkeep-detail">${game.phase === 3 ? `Wages paid ${game.workerWages}g · ${pending.maint ? `Maint ${pending.maint}g` : "Paid"}` : inYard ? "Upkeep paid · Income tax on exit" : `Wages ${pending.wages}g · Maint ${pending.maint}g`}</div>
+      <div class="upkeep-detail">${upkeepDetail}</div>
     </section>
     <section class="rail-section">
-      <div class="rail-heading"><h3>Cargo hold</h3><button type="button" class="rail-term-btn" onclick="showGlossaryModal('freight')" title="${freightOff > 0 ? "Freight discount reduces the shipping fee on every order." : "Freight is the shipping fee charged on every order."}">${freightLabel}</button></div>
+      <div class="rail-heading"><h3>${t("rail_cargo_hold")}</h3><button type="button" class="rail-term-btn" onclick="showGlossaryModal('freight')">${freightLabel}</button></div>
       <div class="cargo-raw-grid">${rawTiles}</div>
       <div class="cargo-crafted-grid">${craftedTiles}</div>
       ${pendingRow}
     </section>
     <section class="rail-section is-loadout">
       <div class="gear-list">
-        <div class="rail-heading"><h3>Loadout</h3><span>${game.equippedModules.length}/${maxSlots} ${maxSlots === 1 ? "bay" : "bays"}</span></div>
+        <div class="rail-heading"><h3>${t("rail_loadout")}</h3><span>${baysLbl}</span></div>
         ${buildGearStrip()}
         ${!isMpActive() ? voyageContext : ""}
       </div>
       ${isMpActive() ? buildMpScoreboardHTML() : ""}
       <div class="rail-footer-btns">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="showUpgradesModal()">${uiIcon("shield")}<span>Details</span></button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="showLogModal()">${uiIcon("log")}<span>Log (${logs.length})</span></button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="showUpgradesModal()">${uiIcon("shield")}<span>${t("btn_details")}</span></button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="showLogModal()">${uiIcon("log")}<span>${t("btn_log", { n: logs.length })}</span></button>
       </div>
     </section>
   `;
@@ -446,8 +488,8 @@ function openShipDrawer() {
     <div class="drawer-backdrop" onclick="closeShipDrawer()"></div>
     <aside class="ship-drawer" role="dialog" aria-modal="true" aria-labelledby="ship-drawer-title">
       <div class="drawer-head">
-        <h2 class="modal-title" id="ship-drawer-title">Ship and cargo</h2>
-        <button type="button" class="icon-btn" onclick="closeShipDrawer()" aria-label="Close ship panel">${uiIcon("close")}</button>
+        <h2 class="modal-title" id="ship-drawer-title">${t("rail_ship_drawer_title")}</h2>
+        <button type="button" class="icon-btn" onclick="closeShipDrawer()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
       </div>
       <div class="drawer-body" id="mobile-status">${buildStatusHTML()}</div>
     </aside>
@@ -496,14 +538,17 @@ function buildDockMpPipsHTML() {
               : "";
       const goldVal = Number.isFinite(pl.gold) ? pl.gold : 0;
       const repVal = Number.isFinite(pl.score) ? pl.score : 0;
-      return `<button type="button" class="mp-pip${isSelf ? " is-self" : ""}${pl.ready && pl.status === "active" ? " is-ready" : ""}${pl.status !== "active" ? " is-out" : ""}" onclick="showMpStandingsModal()" title="${escapeHtml(pl.username)}: ${goldVal}g Gold, ${repVal} Reputation (click for full standings)"><span class="mp-dot ${dotCls}"></span><span class="mp-pip-name">${escapeHtml(pl.username.slice(0, 8))}</span><span class="mp-pip-gold">${goldVal}g</span><span class="mp-pip-rep">${repVal} Rep</span></button>`;
+      const tip = isZh()
+        ? `${pl.username}：${tGold(goldVal)}、${tRep(repVal)}（点击查看完整排行）`
+        : `${pl.username}: ${tGold(goldVal)}, ${repVal} Renown (click for full standings)`;
+      return `<button type="button" class="mp-pip${isSelf ? " is-self" : ""}${pl.ready && pl.status === "active" ? " is-ready" : ""}${pl.status !== "active" ? " is-out" : ""}" onclick="showMpStandingsModal()" title="${escapeHtml(tip)}"><span class="mp-dot ${dotCls}"></span><span class="mp-pip-name">${escapeHtml(pl.username.slice(0, 8))}</span><span class="mp-pip-gold">${tGold(goldVal)}</span><span class="mp-pip-rep">${tRep(repVal)}</span></button>`;
     })
     .join("");
   const moreBtn =
     hiddenCount > 0
-      ? `<button type="button" class="mp-pip" onclick="showMpStandingsModal()" title="View all ${ordered.length} captains' Gold and Reputation">+${hiddenCount} more</button>`
+      ? `<button type="button" class="mp-pip" onclick="showMpStandingsModal()" title="${t("mp_fleet_standings")}">${t("mp_plus_more", { n: hiddenCount })}</button>`
       : "";
-  return `<div class="dock-mp-pips" aria-label="Fleet Gold and Reputation">${pills}${moreBtn}</div>`;
+  return `<div class="dock-mp-pips" aria-label="${t("mp_fleet_standings")}">${pills}${moreBtn}</div>`;
 }
 
 function renderControls() {
@@ -519,39 +564,45 @@ function renderControls() {
   const locked = isMpActive() && PM.mpWaiting && !game.gameOver;
   if (main) main.inert = locked;
   c.setAttribute("aria-live", "polite");
-  const cap = CAPTAINS.find((x) => x.id === game.captainId);
-  const ship =
-    SHIP_TYPES.find((x) => x.id === game.shipTypeId) || SHIP_TYPES[0];
-  const crestBtn = `<button type="button" class="dock-crest" onclick="openShipDrawer()" title="Open Ship ledger and voyage log">
-    ${gameIcon(cap ? cap.id : ship.id, "art-sm")}
-    <span class="dock-crest-copy"><strong>${escapeHtml(cap ? cap.name : ship.name)}</strong><span>${escapeHtml(ship.name)} · Lv ${game.shipLevel}</span></span>
+  const cap = tCaptain(CAPTAINS.find((x) => x.id === game.captainId));
+  const ship = tShip(
+    SHIP_TYPES.find((x) => x.id === game.shipTypeId) || SHIP_TYPES[0],
+  );
+  const crestBtn = `<button type="button" class="dock-crest" onclick="openShipDrawer()" title="${t("rail_ship_drawer_title")}">
+    ${gameIcon(cap.id || ship.id, "art-sm")}
+    <span class="dock-crest-copy"><strong>${escapeHtml(cap.name || ship.name)}</strong><span>${escapeHtml(ship.name)} · ${tLevel(game.shipLevel)}</span></span>
   </button>`;
 
   let cfg = null;
   if (game.phase === "sea_lane") {
     const lanes = game._laneChoices || SEA_LANES.slice(0, 3);
-    const sel =
-      lanes.find((l) => l.id === _draftSelection.sea_lane) || lanes[0];
+    const sel = tLane(
+      lanes.find((l) => l.id === _draftSelection.sea_lane) || lanes[0],
+    );
     cfg = {
-      hint: `Selected Sea Lane: <strong>${sel.name}</strong>`,
-      label: `Chart ${sel.name}`,
+      hint: t("dock_sel_lane", { name: sel.name }),
+      label: t("dock_chart_lane", { name: sel.name }),
       action: "confirmDraft('sea_lane')",
       tone: "primary",
     };
   } else if (game.phase === 5) {
     const picks = game.currentBoonChoices || [];
-    const sel = picks.find((b) => b.id === _draftSelection.boon) || picks[0];
-    if (sel)
+    const selRaw = picks.find((b) => b.id === _draftSelection.boon) || picks[0];
+    if (selRaw) {
+      const sel = tBoon(selRaw);
       cfg = {
-        hint: `Selected Voyage Boon: <strong>${sel.name}</strong>`,
-        label: `Take ${sel.name}`,
+        hint: t("dock_sel_boon", { name: sel.name }),
+        label: t("dock_take_boon", { name: sel.name }),
         action: "confirmDraft('boon')",
         tone: "primary",
       };
+    }
   } else if (game.phase === 1) {
     cfg = {
-      hint: `${remainingGold(game.money - getPendingObligations().total)} after Upkeep`,
-      label: "Artisans",
+      hint: t("dock_after_upkeep", {
+        left: remainingGold(game.money - getPendingObligations().total),
+      }),
+      label: t("task_artisans"),
       action: "nextPhase()",
       tone: "primary",
     };
@@ -562,9 +613,9 @@ function renderControls() {
     cfg = {
       hint:
         working === 1
-          ? "1 artisan assigned for Dock delivery"
-          : `${working} artisans assigned for Dock delivery`,
-      label: "Port Orders",
+          ? t("dock_artisans_one")
+          : t("dock_artisans_many", { n: working }),
+      label: t("task_orders"),
       action: "nextPhase()",
       tone: "primary",
     };
@@ -573,13 +624,13 @@ function renderControls() {
     const ready = game.customerCards.some(orderCanFulfill);
     cfg = {
       hint: shortage
-        ? `<strong>${shortage}g short</strong> for Dock Upkeep`
-        : `${after}g left after Dock Upkeep`,
+        ? t("dock_short_upkeep", { gold: tGold(shortage) })
+        : t("dock_left_upkeep", { gold: tGold(after) }),
       label: shortage
-        ? "Review shortfall"
+        ? t("dock_review_short")
         : isMpActive()
-          ? "Ready to dock"
-          : "Sail to dock",
+          ? t("dock_ready_dock")
+          : t("dock_sail_dock"),
       action: "nextPhase()",
       tone: shortage ? "danger" : ready ? "secondary" : "primary",
     };
@@ -588,15 +639,15 @@ function renderControls() {
     const afford = !dockProjection().shortage;
     cfg = {
       hint: game.maintenancePaid
-        ? "Upkeep settled"
+        ? t("dock_upkeep_settled")
         : afford
-          ? `${game.money - cost}g left after Ship maintenance`
-          : `${dockProjection().shortage}g short of Ship maintenance`,
+          ? t("dock_left_maint", { gold: tGold(game.money - cost) })
+          : t("dock_short_maint", { gold: tGold(dockProjection().shortage) }),
       label: afford
         ? game.maintenancePaid
-          ? "Enter Shipyard"
-          : `Pay ${cost}g Ship maintenance`
-        : "Review shortfall",
+          ? t("dock_enter_yard")
+          : t("dock_pay_maint", { gold: tGold(cost) })
+        : t("dock_review_short"),
       action: "nextPhase()",
       tone: afford ? "primary" : "danger",
     };
@@ -604,27 +655,32 @@ function renderControls() {
     const last = game.currentRound >= game.maxRounds;
     const tax = getPendingObligations().tax;
     cfg = {
-      hint: `Est. Income tax ${tax}g · ${Math.max(0, game.money - tax)}g carried forward`,
+      hint: t("dock_est_tax", {
+        tax: tGold(tax),
+        carry: tGold(Math.max(0, game.money - tax)),
+      }),
       label: last
-        ? "Close voyage ledger"
-        : `Set sail · Voyage ${game.currentRound + 1}`,
+        ? t("dock_close_ledger")
+        : t("dock_set_sail_next", { n: game.currentRound + 1 }),
       action: "nextPhase()",
       tone: "primary",
     };
   } else if (game.phase === "module_draft") {
     const choices = game._draftChoices || [];
-    const sel = choices[_draftSelection.module] || choices[0];
+    const selRaw = choices[_draftSelection.module] || choices[0];
     const isSwap = getMaxModuleSlots() - game.equippedModules.length <= 0;
-    if (sel)
+    if (selRaw) {
+      const sel = tModule(selRaw);
       cfg = {
-        hint: `Selected Ship Module: <strong>${sel.name}</strong>`,
-        label: isSwap ? `Swap in ${sel.name}` : `Install ${sel.name}`,
+        hint: t("dock_sel_mod", { name: sel.name }),
+        label: t(isSwap ? "dock_swap_in" : "dock_install", { name: sel.name }),
         action: "confirmDraft('module')",
         tone: "upgrade",
       };
+    }
   } else if (game.phase === "module_swap") {
     cfg = {
-      hint: "Choose an installed Ship Module above to replace",
+      hint: t("dock_pick_replace"),
       label: "",
       action: "",
       tone: "wait",
@@ -632,14 +688,14 @@ function renderControls() {
   } else if (game.phase === "event") {
     if (game.eventOutcome) {
       cfg = {
-        hint: "Encounter resolved · Ready to trade at port",
-        label: "Continue to port orders",
+        hint: t("dock_ev_resolved"),
+        label: t("dock_ev_continue"),
         action: "finishEventOutcome()",
         tone: "primary",
       };
     } else {
       cfg = {
-        hint: "Select a course of action above",
+        hint: t("dock_ev_pick"),
         label: "",
         action: "",
         tone: "wait",
@@ -647,7 +703,7 @@ function renderControls() {
     }
   } else if (game.phase === "bankruptcy") {
     cfg = {
-      hint: "Waiting for the remaining captains to finish",
+      hint: t("dock_mp_bankrupt_wait"),
       label: "",
       action: "",
       tone: "wait",
@@ -664,7 +720,7 @@ function renderControls() {
     c.classList.remove("is-danger");
     const m = PM.match;
     c.innerHTML = `<div class="dock-left-cluster">${crestBtn}${hintHtml}</div>
-      <div class="dock-right-cluster">${buildDockMpPipsHTML()}<span class="waiting-pill" role="status">${uiIcon("check")}<span>Ready (${m.ready_count}/${m.active_count})</span></span></div>`;
+      <div class="dock-right-cluster">${buildDockMpPipsHTML()}<span class="waiting-pill" role="status">${uiIcon("check")}<span>${t("dock_waiting_pill", { ready: m.ready_count, total: m.active_count })}</span></span></div>`;
     return;
   }
   if (cfg.tone === "wait") {
@@ -680,12 +736,11 @@ function renderControls() {
         : cfg.tone === "secondary"
           ? "btn-defer"
           : "btn-primary";
-  const ctaText =
-    isMpActive() &&
-    [1, "worker_mgmt", 2, 4].includes(game.phase) &&
-    !cfg.label.startsWith("Ready")
-      ? `Ready · ${cfg.label}`
-      : cfg.label;
+  const showReadyPrefix =
+    isMpActive() && [1, "worker_mgmt", 4].includes(game.phase);
+  const ctaText = showReadyPrefix
+    ? t("dock_ready_prefix", { label: cfg.label })
+    : cfg.label;
   c.innerHTML = `<div class="dock-left-cluster">${crestBtn}${hintHtml}</div>
     <div class="dock-right-cluster">
       ${buildDockMpPipsHTML()}

@@ -198,20 +198,28 @@ class LobbyMixin:
         assert sess.user_id is not None and sess.username is not None
         target_id = safe_int(msg.get("target_id"), 0, 1, 10_000_000)
         if target_id == sess.user_id:
-            await self.send_error(sess.ws, "You cannot invite yourself.")
+            await self.send_error(sess.ws, "You cannot invite yourself.", code="INVITE_SELF")
             return
         if self.user_status(sess.user_id) != "idle":
             await self.send_error(
                 sess.ws,
                 "Leave your current room or match before sending a duel invite.",
+                code="BUSY_SELF_DUEL",
             )
             return
         target = self.clients.get(target_id)
         if not target or not target.username:
-            await self.send_error(sess.ws, "That captain is no longer online.")
+            await self.send_error(
+                sess.ws, "That captain is no longer online.", code="TARGET_OFFLINE"
+            )
             return
         if self.user_status(target_id) != "idle":
-            await self.send_error(sess.ws, f"{target.username} is busy right now.")
+            await self.send_error(
+                sess.ws,
+                f"{target.username} is busy right now.",
+                code="TARGET_BUSY",
+                target_name=target.username,
+            )
             return
         rem = self.get_cooldown_remaining(sess.user_id, target_id)
         if rem > 0:
@@ -220,6 +228,7 @@ class LobbyMixin:
                 f"Wait {plural_seconds(rem)} before inviting {target.username} again.",
                 code="COOLDOWN",
                 target_id=target_id,
+                target_name=target.username,
                 retry_after=rem,
             )
             return
@@ -230,7 +239,10 @@ class LobbyMixin:
             for i in self.invites.values()
         ):
             await self.send_error(
-                sess.ws, f"You already have a pending invite to {target.username}."
+                sess.ws,
+                f"You already have a pending invite to {target.username}.",
+                code="INVITE_PENDING",
+                target_name=target.username,
             )
             return
 
@@ -264,7 +276,9 @@ class LobbyMixin:
     ) -> None:
         assert sess.user_id is not None and sess.username is not None
         if self.user_status(sess.user_id) != "idle":
-            await self.send_error(sess.ws, "Leave your current room or match first.")
+            await self.send_error(
+                sess.ws, "Leave your current room or match first.", code="BUSY_SELF"
+            )
             return
         rank = self._user_rank(sess.user_id)
         max_p = safe_int(msg.get("max_players"), 5, 2, 5)
@@ -293,15 +307,19 @@ class LobbyMixin:
     async def handle_room_join(self, sess: ClientSession, msg: dict[str, Any]) -> None:
         assert sess.user_id is not None and sess.username is not None
         if self.user_status(sess.user_id) != "idle":
-            await self.send_error(sess.ws, "Leave your current room or match first.")
+            await self.send_error(
+                sess.ws, "Leave your current room or match first.", code="BUSY_SELF"
+            )
             return
         rid = safe_str(msg.get("room_id"), "", 16).upper()
         room = self.rooms.get(rid)
         if not room or not room.is_public:
-            await self.send_error(sess.ws, "That room is no longer open.")
+            await self.send_error(
+                sess.ws, "That room is no longer open.", code="ROOM_CLOSED"
+            )
             return
         if len(room.members) >= room.max_players:
-            await self.send_error(sess.ws, "That room is full.")
+            await self.send_error(sess.ws, "That room is full.", code="ROOM_FULL")
             return
         rank = self._user_rank(sess.user_id)
         cap = valid_captain(msg.get("captain_id"), rank=rank)
@@ -345,6 +363,7 @@ class LobbyMixin:
                 remaining_uid,
                 {
                     "type": "duel_cancelled",
+                    "code": "OPPONENT_LEFT_DUEL",
                     "message": "Your opponent left the duel lobby.",
                 },
             )
@@ -359,24 +378,40 @@ class LobbyMixin:
         rid = self.user_room.get(sess.user_id)
         room = self.rooms.get(rid) if rid else None
         if not room:
-            await self.send_error(sess.ws, "You are not in a room.")
+            await self.send_error(sess.ws, "You are not in a room.", code="NOT_IN_ROOM")
             return
         if room.host_id != sess.user_id:
-            await self.send_error(sess.ws, "Only the room host can invite captains.")
+            await self.send_error(
+                sess.ws, "Only the room host can invite captains.", code="HOST_ONLY_INVITE"
+            )
             return
         if len(room.members) >= room.max_players:
-            await self.send_error(sess.ws, "Your room is already full.")
+            await self.send_error(sess.ws, "Your room is already full.", code="ROOM_FULL")
             return
         target_id = safe_int(msg.get("target_id"), 0, 1, 10_000_000)
-        if target_id == sess.user_id or target_id in room.members:
-            await self.send_error(sess.ws, "That captain is already in the room.")
+        if target_id == sess.user_id:
+            await self.send_error(
+                sess.ws, "You cannot invite yourself.", code="INVITE_SELF"
+            )
+            return
+        if target_id in room.members:
+            await self.send_error(
+                sess.ws, "That captain is already in the room.", code="ALREADY_IN_ROOM"
+            )
             return
         target = self.clients.get(target_id)
         if not target or not target.username:
-            await self.send_error(sess.ws, "That captain is no longer online.")
+            await self.send_error(
+                sess.ws, "That captain is no longer online.", code="TARGET_OFFLINE"
+            )
             return
         if self.user_status(target_id) != "idle":
-            await self.send_error(sess.ws, f"{target.username} is busy right now.")
+            await self.send_error(
+                sess.ws,
+                f"{target.username} is busy right now.",
+                code="TARGET_BUSY",
+                target_name=target.username,
+            )
             return
         rem = self.get_cooldown_remaining(sess.user_id, target_id)
         if rem > 0:
@@ -385,6 +420,7 @@ class LobbyMixin:
                 f"Wait {plural_seconds(rem)} before inviting {target.username} again.",
                 code="COOLDOWN",
                 target_id=target_id,
+                target_name=target.username,
                 retry_after=rem,
             )
             return
@@ -395,7 +431,10 @@ class LobbyMixin:
             for i in self.invites.values()
         ):
             await self.send_error(
-                sess.ws, f"{target.username} already has an invite to this room."
+                sess.ws,
+                f"{target.username} already has an invite to this room.",
+                code="ROOM_INVITE_PENDING",
+                target_name=target.username,
             )
             return
 
@@ -426,19 +465,32 @@ class LobbyMixin:
         rid = self.user_room.get(sess.user_id)
         room = self.rooms.get(rid) if rid else None
         if not room:
-            await self.send_error(sess.ws, "You are not in a room.")
+            await self.send_error(sess.ws, "You are not in a room.", code="NOT_IN_ROOM")
             return
         if room.mode != "room":
             await self.send_error(
-                sess.ws, "You can only remove captains from a public room."
+                sess.ws,
+                "You can only remove captains from a public room.",
+                code="PUBLIC_ROOM_ONLY_KICK",
             )
             return
         if room.host_id != sess.user_id:
-            await self.send_error(sess.ws, "Only the host can remove captains.")
+            await self.send_error(
+                sess.ws, "Only the host can remove captains.", code="HOST_ONLY_KICK"
+            )
             return
         target_id = safe_int(msg.get("target_id"), 0, 1, 10_000_000)
-        if target_id == sess.user_id or target_id not in room.members:
-            await self.send_error(sess.ws, "Captain is not in this room.")
+        if target_id == sess.user_id:
+            await self.send_error(
+                sess.ws,
+                "You cannot remove yourself. Leave the room instead.",
+                code="KICK_SELF",
+            )
+            return
+        if target_id not in room.members:
+            await self.send_error(
+                sess.ws, "Captain is not in this room.", code="NOT_IN_THIS_ROOM"
+            )
             return
         await self._remove_from_room(target_id, kicked=True)
         await self.broadcast_lobby()
@@ -472,24 +524,32 @@ class LobbyMixin:
         rid = self.user_room.get(sess.user_id)
         room = self.rooms.get(rid) if rid else None
         if not room:
-            await self.send_error(sess.ws, "You are not in a room.")
+            await self.send_error(sess.ws, "You are not in a room.", code="NOT_IN_ROOM")
             return
         if room.host_id != sess.user_id:
-            await self.send_error(sess.ws, "Only the host can start the match.")
+            await self.send_error(
+                sess.ws, "Only the host can start the match.", code="HOST_ONLY_START"
+            )
             return
         if room.mode == "duel":
             if len(room.members) < 2:
                 await self.send_error(
-                    sess.ws, "Both captains must join before the duel starts."
+                    sess.ws,
+                    "Both captains must join before the duel starts.",
+                    code="DUEL_NEED_BOTH",
                 )
                 return
             if not all(x.ready for x in room.members.values()):
                 await self.send_error(
-                    sess.ws, "Both captains must ready up before the duel starts."
+                    sess.ws,
+                    "Both captains must ready up before the duel starts.",
+                    code="DUEL_NEED_READY",
                 )
                 return
         elif len(room.members) < 2:
-            await self.send_error(sess.ws, "Need at least 2 captains to start.")
+            await self.send_error(
+                sess.ws, "Need at least 2 captains to start.", code="NEED_TWO_CAPTAINS"
+            )
             return
         await self._launch_match_from_room(room)
 
@@ -501,7 +561,9 @@ class LobbyMixin:
         accept = bool(msg.get("accept"))
         inv = self.invites.get(inv_id)
         if not inv or inv.target_id != sess.user_id:
-            await self.send_error(sess.ws, "This invite is no longer valid.")
+            await self.send_error(
+                sess.ws, "This invite is no longer valid.", code="INVITE_INVALID"
+            )
             return
 
         self._cancel_invite_obj(inv_id)
@@ -525,7 +587,9 @@ class LobbyMixin:
             return
 
         if self.user_status(sess.user_id) != "idle":
-            await self.send_error(sess.ws, "Leave your current room or match first.")
+            await self.send_error(
+                sess.ws, "Leave your current room or match first.", code="BUSY_SELF"
+            )
             await self.broadcast_lobby()
             return
 
@@ -536,11 +600,15 @@ class LobbyMixin:
         if inv.kind == "room":
             room = self.rooms.get(inv.room_id or "")
             if not room:
-                await self.send_error(sess.ws, "That room has closed.")
+                await self.send_error(
+                    sess.ws, "That room has closed.", code="ROOM_CLOSED"
+                )
                 await self.broadcast_lobby()
                 return
             if len(room.members) >= room.max_players:
-                await self.send_error(sess.ws, "That room is already full.")
+                await self.send_error(
+                    sess.ws, "That room is already full.", code="ROOM_FULL"
+                )
                 await self.broadcast_lobby()
                 return
             room.members[sess.user_id] = RoomMember(
@@ -565,7 +633,12 @@ class LobbyMixin:
             self.user_status(inv.sender_id) != "idle"
             or inv.sender_id not in self.clients
         ):
-            await self.send_error(sess.ws, f"{inv.sender_name} is no longer available.")
+            await self.send_error(
+                sess.ws,
+                f"{inv.sender_name} is no longer available.",
+                code="SENDER_UNAVAILABLE",
+                sender_name=inv.sender_name,
+            )
             await self.broadcast_lobby()
             return
 

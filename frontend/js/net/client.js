@@ -8,6 +8,7 @@ const PM = {
   user: null,
   authMode: "login",
   authError: "",
+  authErrorMsg: null,
   authDraftUser: "",
   hubTab: "solo",
   guidedPref: null,
@@ -37,22 +38,12 @@ function isMpActive() {
   return !!(PM.match && !PM.match.finished);
 }
 
-function formatSeconds(n) {
-  return n === 1 ? "1 second" : `${n} seconds`;
-}
-
-function formatSignedGold(n) {
-  if (n > 0) return `+${n}g`;
-  if (n < 0) return `-${Math.abs(n)}g`;
-  return "0g";
-}
-
 function netGoldTone(n) {
   return n > 0 ? "is-pos" : n < 0 ? "is-neg" : "";
 }
 
 function matchModeLabel(mode) {
-  return mode === "duel" ? "2P Duel" : "Public room";
+  return mode === "duel" ? t("mp_mode_duel") : t("mp_mode_room");
 }
 
 function findMpMe(match) {
@@ -165,9 +156,21 @@ function updateAuthConnUI() {
   const txt = document.getElementById("auth-conn-text");
   if (dot) dot.classList.toggle("is-on", PM.connected);
   if (txt)
-    txt.textContent = PM.connected
-      ? "Harbor server online"
-      : "Connecting to harbor...";
+    txt.textContent = PM.connected ? t("auth_conn_on") : t("auth_conn_wait");
+}
+
+function setAuthErrorMsg(errObj) {
+  PM.authErrorMsg = errObj;
+  PM.authError = errObj
+    ? errObj.localKey
+      ? t(errObj.localKey)
+      : tServerError(errObj)
+    : "";
+  const errEl = document.getElementById("auth-error");
+  if (errEl) {
+    errEl.textContent = PM.authError;
+    errEl.hidden = !PM.authError;
+  }
 }
 
 function handleServerMsg(msg) {
@@ -182,6 +185,7 @@ function handleServerMsg(msg) {
       const hadMatch = isMpActive();
       PM.authed = true;
       PM.authError = "";
+      PM.authErrorMsg = null;
       PM.user = msg.user;
       PM.token = msg.token;
       PM.history = Array.isArray(msg.history) ? msg.history : [];
@@ -203,25 +207,20 @@ function handleServerMsg(msg) {
     }
     case "session_replaced":
       clearAuthSessionState();
-      showToast("Signed in from another tab.", "amber");
+      showToast(t("toast_session_replaced"), "amber");
       render();
       renderInviteBanners();
       break;
     case "error":
       if (!PM.authed) {
-        PM.authError = msg.message || "Authentication failed.";
-        const errEl = document.getElementById("auth-error");
-        if (errEl) {
-          errEl.textContent = PM.authError;
-          errEl.hidden = false;
-        }
+        setAuthErrorMsg(msg);
       } else {
         if (msg.code === "COOLDOWN" && msg.target_id) {
           PM.cooldowns[String(msg.target_id)] =
             Date.now() + (msg.retry_after || 20) * 1000;
           refreshHubRight();
         }
-        showToast(msg.message || "Action failed.", "rose");
+        showToast(tServerError(msg), "rose");
       }
       break;
     case "lobby_state":
@@ -242,10 +241,16 @@ function handleServerMsg(msg) {
       if (PM.authed && game.phase === 0 && !PM.mpResult) refreshHubRight();
       break;
     case "invite_received":
-      showToast(`Invite from ${msg.invite.sender_name}!`, "teal");
+      showToast(
+        t("toast_inv_received", { name: msg.invite.sender_name }),
+        "teal",
+      );
       break;
     case "invite_sent":
-      showToast(`Invite sent to ${msg.invite.target_name}.`, "emerald");
+      showToast(
+        t("toast_inv_sent", { name: msg.invite.target_name }),
+        "emerald",
+      );
       break;
     case "invite_rejected":
       if (msg.target_id) {
@@ -253,27 +258,30 @@ function handleServerMsg(msg) {
           Date.now() + (msg.cooldown || 20) * 1000;
       }
       showToast(
-        `${msg.target_name} declined. ${formatSeconds(msg.cooldown || 20)} cooldown.`,
+        t("toast_inv_declined", {
+          name: msg.target_name,
+          sec: tSeconds(msg.cooldown || 20),
+        }),
         "amber",
       );
       if (game.phase === 0 && PM.hubTab === "multi") refreshHubRight();
       break;
     case "invite_accepted":
-      showToast(`${msg.target_name} accepted your invite!`, "emerald");
+      showToast(t("toast_inv_accepted", { name: msg.target_name }), "emerald");
       PM.hubTab = "multi";
       if (game.phase === 0) render();
       break;
     case "invite_expired":
       if (msg.target_name)
-        showToast(`Invite to ${msg.target_name} expired.`, "amber");
+        showToast(t("toast_inv_exp_to", { name: msg.target_name }), "amber");
       else if (msg.sender_name)
-        showToast(`Invite from ${msg.sender_name} expired.`, "amber");
+        showToast(t("toast_inv_exp_from", { name: msg.sender_name }), "amber");
       break;
     case "room_kicked":
-      showToast(`You were removed from ${msg.room_name}.`, "rose");
+      showToast(t("toast_kicked", { room: msg.room_name }), "rose");
       break;
     case "duel_cancelled":
-      showToast(msg.message || "Duel cancelled.", "amber");
+      showToast(t("toast_duel_cancelled"), "amber");
       break;
     case "meta_updated":
       if (msg.user) PM.user = msg.user;
@@ -283,8 +291,8 @@ function handleServerMsg(msg) {
     case "history_data":
       PM.history = Array.isArray(msg.history) ? msg.history : [];
       if (msg.cleared_count !== undefined)
-        showToast("All match records deleted.", "emerald");
-      else if (msg.deleted_id) showToast("Match record deleted.", "emerald");
+        showToast(t("toast_hist_cleared"), "emerald");
+      else if (msg.deleted_id) showToast(t("toast_hist_deleted"), "emerald");
       if (game.phase === 0 && PM.hubTab === "history") refreshHubRight();
       break;
     case "match_started":
@@ -298,7 +306,7 @@ function handleServerMsg(msg) {
       if (!(msg.snapshot && applyState(msg.snapshot))) {
         initializeMpPlayerState(msg.match);
       }
-      showToast("Reconnected to match.", "emerald");
+      showToast(t("toast_reconnected"), "emerald");
       if (meR && meR.status !== "active") {
         enterMpBankruptView();
       } else if (
@@ -376,6 +384,7 @@ function setAuthMode(mode) {
   if (input) PM.authDraftUser = input.value;
   PM.authMode = mode;
   PM.authError = "";
+  PM.authErrorMsg = null;
   render();
 }
 
@@ -384,16 +393,19 @@ function submitAuthForm(ev) {
   const u = (document.getElementById("auth-username")?.value || "").trim();
   const pw = document.getElementById("auth-password")?.value || "";
   PM.authDraftUser = u;
-  if (!PM.connected) {
-    PM.authError = "Still connecting to server. Please wait a second.";
-    const errEl = document.getElementById("auth-error");
-    if (errEl) {
-      errEl.textContent = PM.authError;
-      errEl.hidden = false;
-    }
+  if (!/^[A-Za-z0-9_-]{3,20}$/.test(u)) {
+    setAuthErrorMsg({ localKey: "auth_err_bad_user" });
     return;
   }
-  PM.authError = "";
+  if (pw.length < 6 || pw.length > 128) {
+    setAuthErrorMsg({ localKey: "auth_err_bad_pw" });
+    return;
+  }
+  if (!PM.connected) {
+    setAuthErrorMsg({ localKey: "auth_err_connecting" });
+    return;
+  }
+  setAuthErrorMsg(null);
   wsSend({
     type: PM.authMode === "register" ? "auth_register" : "auth_login",
     username: u,
@@ -417,10 +429,7 @@ function setHubTab(tab) {
 
 function openHistoryFromMenu() {
   if (isMpActive()) {
-    showToast(
-      "Finish or leave your match to view your match archive.",
-      "amber",
-    );
+    showToast(t("toast_finish_match_hist"), "amber");
     return;
   }
   PM.mpResult = null;
@@ -465,7 +474,14 @@ function getCdLeft(targetId) {
 
 function submitHostRoom(ev) {
   ev.preventDefault();
-  const name = (document.getElementById("host-room-name")?.value || "").trim();
+  const typedName = (
+    document.getElementById("host-room-name")?.value || ""
+  ).trim();
+  const name =
+    typedName ||
+    t("mp_room_name_ph", {
+      name: PM.user?.username || t("captain_fallback"),
+    });
   const max_players = parseInt(
     document.getElementById("host-room-max")?.value || "5",
     10,

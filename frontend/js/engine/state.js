@@ -6,13 +6,13 @@ const game = {
   selectedCaptainId: "fleet_commander",
   selectedShipTypeId: "merchant_junk",
   inventory: {
-    Hemp: 8,
+    "Hemp Cloth": 8,
     Silk: 5,
-    Tea: 3,
-    "Linen Clothes": 0,
-    "Cotton Clothes": 0,
-    Brocade: 0,
-    Sachet: 0,
+    "Tea Leaves": 3,
+    "Hemp Garb": 0,
+    "Cloth Tunic": 0,
+    "Fine Brocade": 0,
+    "Scented Sachet": 0,
   },
   money: 100,
   score: 0,
@@ -23,6 +23,7 @@ const game = {
   dockDelivery: {},
   lastSettlement: null,
   lossReason: null,
+  lossReasonMeta: null,
   roundRevenue: 0,
   roundCosts: 0,
   weavers: [],
@@ -57,6 +58,7 @@ const game = {
   currentBoonChoices: [],
   currentEvent: null,
   eventOutcome: null,
+  _lastEventOutcomeMeta: null,
   guidedMode: false,
   soundEnabled: true,
   _draftChoices: null,
@@ -67,6 +69,7 @@ const game = {
   activeBoonId: null,
 };
 
+const logEntries = [];
 const logs = [];
 
 function getMetaStats() {
@@ -127,7 +130,7 @@ function getRankInfo(xp = null) {
   return { rank, totalXp, curFloor, nextFloor, pct };
 }
 
-function awardXP(amount, reason = "") {
+function awardXP(amount, reason = "", round = null) {
   if (isMpActive()) return;
   const meta = getMetaStats();
   const oldRank = getRankInfo(meta.xp || 0).rank;
@@ -141,18 +144,24 @@ function awardXP(amount, reason = "") {
     const newShips = SHIP_TYPES.filter(
       (s) => s.unlockRank > oldRank && s.unlockRank <= newInfo.rank,
     );
-    let unlockMsg = `Rank ${newInfo.rank} Reached!`;
-    if (newCaps.length || newShips.length) {
-      const names = [
-        ...newCaps.map((c) => c.name),
-        ...newShips.map((s) => s.name),
-      ].join(", ");
-      unlockMsg = `Rank ${newInfo.rank}! Unlocked: ${names}`;
-    }
+    const unlockIds = [
+      ...newCaps.map((c) => c.id),
+      ...newShips.map((s) => s.id),
+    ];
+    const unlockNames = [
+      ...newCaps.map((c) => tCaptain(c).name),
+      ...newShips.map((s) => tShip(s).name),
+    ];
+    const unlockMsg = unlockNames.length
+      ? t("toast_rank_unlock", {
+          rank: newInfo.rank,
+          names: tJoin(unlockNames),
+        })
+      : t("toast_rank_up", { rank: newInfo.rank });
     showToast(unlockMsg, "amber");
-    log(`${unlockMsg}`);
+    log("rank_up", { rank: newInfo.rank, unlockNames: unlockIds });
   } else if (reason) {
-    log(`+${amount} XP (${reason})`);
+    log("xp_gain", { amount, reason, round });
   }
 }
 
@@ -187,9 +196,29 @@ function shuffle(items) {
   }
   return copy;
 }
-function log(msg) {
-  logs.push(msg);
+function log(keyOrMsg, params = null) {
+  const entry =
+    params !== null
+      ? { key: keyOrMsg, params }
+      : typeof keyOrMsg === "string" && typeof tLogEntry === "function"
+        ? { key: keyOrMsg, params: { fallback: keyOrMsg } }
+        : keyOrMsg;
+  logEntries.push(entry);
+  if (logEntries.length > 200) logEntries.shift();
+  const rendered =
+    typeof tLogEntry === "function" ? tLogEntry(entry) : String(keyOrMsg);
+  logs.push(rendered);
   if (logs.length > 200) logs.shift();
+}
+
+function rebuildLogs() {
+  logs.length = 0;
+  for (const e of logEntries) {
+    logs.push(tLogEntry(e));
+  }
+  if (game.lossReasonMeta) {
+    game.lossReason = tLossReason(game.lossReasonMeta);
+  }
 }
 function escapeHtml(s) {
   return String(s)
@@ -249,7 +278,7 @@ function cleanseBane(id) {
   if (!bane || !hasBane(id)) return;
   if (game.money < BANE_CLEANSE_COST) {
     showToast(
-      `Need ${BANE_CLEANSE_COST} Gold to cleanse a Maritime Bane.`,
+      t("toast_cleanse_need", { gold: tGoldWord(BANE_CLEANSE_COST) }),
       "rose",
     );
     return;
@@ -257,8 +286,8 @@ function cleanseBane(id) {
   game.money -= BANE_CLEANSE_COST;
   game.roundCosts += BANE_CLEANSE_COST;
   game.banes = game.banes.filter((b) => b !== id);
-  log(`Cleansed ${bane.name} at the Shipyard for ${BANE_CLEANSE_COST} Gold.`);
-  showToast(`Cleansed ${bane.name}!`, "emerald", id);
+  log("cleanse_bane", { baneId: id, cost: BANE_CLEANSE_COST });
+  showToast(t("toast_cleansed", { name: tBane(id).name }), "emerald", id);
   triggerJuice();
   render();
 }
@@ -270,7 +299,12 @@ function unlockAchievement(id) {
     meta.unlocked.push(id);
     saveMetaStats(meta);
     const a = ACHIEVEMENTS.find((x) => x.id === id);
-    if (a) showToast(`Trophy unlocked: ${a.name}`, "amber", a.id);
+    if (a)
+      showToast(
+        t("toast_trophy", { name: tAchievement(a).name }),
+        "amber",
+        a.id,
+      );
   }
 }
 

@@ -11,20 +11,20 @@ function artisanOutput(worker) {
 function processProduction() {
   const promoteThreshold = hasRelic("loom_of_suzhou") ? 1 : 2;
   const allLists = [
-    { list: game.weavers, name: "Weaver" },
-    { list: game.masterWeavers, name: "Master artisan" },
-    { list: game.sachetMakers, name: "Sachet maker" },
+    { list: game.weavers, type: "weaver" },
+    { list: game.masterWeavers, type: "master" },
+    { list: game.sachetMakers, type: "sachet_maker" },
   ];
-  for (const { list, name } of allLists) {
+  for (const { list, type } of allLists) {
     for (const w of list) {
       if (w.task) {
         const amt = artisanOutput(w);
         game.inventory[w.task] = (game.inventory[w.task] || 0) + amt;
         w.producedCount = (w.producedCount || 0) + amt;
-        log(`${name} crafted ${amt}× ${w.task}.`);
+        log("artisan_crafted", { type, amt, task: w.task });
         if (w.producedCount >= promoteThreshold && !w.isSkilled) {
           w.isSkilled = true;
-          log(`${name} promoted to Skilled.`);
+          log("artisan_promoted", { type });
         }
         game.dockDelivery[w.task] = (game.dockDelivery[w.task] || 0) + amt;
         w.task = null;
@@ -48,10 +48,10 @@ function payWages() {
     game.money -= total;
     game.workerWages += total;
     game.roundCosts += total;
-    log(`Paid artisan wages: ${total}g.`);
+    log("paid_wages", { total });
     return true;
   }
-  log("Unable to pay artisan wages.");
+  log("wages_failed", {});
   return "bankruptcy";
 }
 
@@ -87,7 +87,7 @@ function doMaintenance() {
   game.money -= cost;
   game.maintenancePaid = true;
   game.roundCosts += cost;
-  log(`Paid maintenance: ${cost}g.`);
+  log("paid_maint", { cost });
   if (isMpActive()) pmSubmitReady("maintenance");
   else startPhase4();
 }
@@ -96,20 +96,18 @@ function triggerBankruptcy(cause = "maintenance") {
   if (game.gameOver) return;
   const wagesDue = wageBill();
   const maintDue = getEffectiveMaintCost();
-  if (cause === "wages") {
-    game.lossReason = `The fleet reached dock with ${game.money}g and ${wagesDue}g in artisan wages due.`;
-  } else if (cause === "zero_after_wages") {
-    game.lossReason =
-      game.workerWages > 0
-        ? `Artisan wages of ${game.workerWages}g used the last gold in your balance.`
-        : `Your Ship reached Dock with 0g Gold and ${maintDue}g in ship maintenance due.`;
-  } else {
-    game.lossReason = `Ship maintenance cost ${maintDue}g. You had ${game.money}g left after wages.`;
-  }
+  game.lossReasonMeta = {
+    cause,
+    money: game.money,
+    wagesDue,
+    maintDue,
+    workerWages: game.workerWages,
+  };
+  game.lossReason = tLossReason(game.lossReasonMeta);
   game.gameOver = true;
   game.phase = "bankruptcy";
   game.money = 0;
-  log("Funds depleted. Fleet declared bankrupt.");
+  log("bankrupt", {});
   if (isMpActive()) {
     PM.mpWaiting = true;
     wsSend({
@@ -138,7 +136,7 @@ function startPhase4() {
   game._draftChoices = null;
   game._newModule = null;
   game.moduleRerollUsed = false;
-  log(`Voyage ${game.currentRound} · Shipyard`);
+  log("shipyard_open", { round: game.currentRound });
   render();
 }
 
@@ -146,13 +144,13 @@ function upgradeShip() {
   if (game.shipLevel >= 3) return;
   const cost = game.shipUpgradeCost[game.shipLevel] + game.shipUpgradePenalty;
   if (game.money < cost) {
-    showToast(`Need ${cost} Gold to upgrade Ship.`, "rose");
+    showToast(t("toast_upg_need", { gold: tGoldWord(cost) }), "rose");
     return;
   }
   game.money -= cost;
   game.roundCosts += cost;
   game.shipLevel++;
-  log(`Ship upgraded to Hull Level ${game.shipLevel} for ${cost}g.`);
+  log("ship_upgraded", { level: game.shipLevel, cost });
   checkAchievements();
   triggerJuice();
   render();
@@ -198,11 +196,11 @@ function equipModule(mod, swapIdx = null) {
     if (old.id === "bulk_hauler") game.shipUpgradePenalty -= 15;
     if (old.id === "overdrive_engine") game.maintenancePenalty -= 10;
     game.equippedModules[swapIdx] = mod;
-    log(`Swapped ${old.name} for ${mod.name}.`);
+    log("mod_swapped", { oldId: old.id, newId: mod.id });
   } else if (game.equippedModules.length < maxSlots) {
     if (game.equippedModules.some((m) => m.id === mod.id)) return false;
     game.equippedModules.push(mod);
-    log(`Installed ${mod.name}.`);
+    log("mod_installed", { modId: mod.id });
   } else {
     return false;
   }
@@ -253,19 +251,23 @@ function settleRoundFinances() {
   };
   if (tax > 0) {
     game.money -= paid;
-    if (paid >= tax) log(`Paid ${tax}g Income tax.`);
-    else if (paid > 0) log(`Paid ${paid}g of ${tax}g Income tax.`);
-    else log(`${tax}g Income tax due, but your Gold balance is 0g.`);
+    if (paid >= tax) log("tax_paid", { tax });
+    else if (paid > 0) log("tax_partial", { paid, tax });
+    else log("tax_empty", { tax });
   }
-  awardXP(25, `Voyage ${game.currentRound} Cleared`);
+  awardXP(25, "voyage_cleared", game.currentRound);
   if (game.currentRound === 4) {
     const r = grantRandomRelic();
     if (r) {
-      log(`Milestone Relic: ${r.name}`);
-      showToast(`Milestone Relic: ${r.name}`, "amber", r.id);
+      log("milestone_relic", { relicId: r.id });
+      showToast(
+        t("toast_milestone_relic", { name: tRelic(r).name }),
+        "amber",
+        r.id,
+      );
     } else {
-      log("Milestone Relic: all Relics owned, gained 35 Reputation.");
-      showToast("All Relics owned: +35 Reputation!", "amber");
+      log("milestone_rep", {});
+      showToast(t("toast_all_relics_rep"), "amber");
     }
   }
 }
@@ -297,7 +299,7 @@ function endRound() {
   if (finishedGuided) {
     game.guidedMode = false;
     if (typeof markGuidedDone === "function") markGuidedDone();
-    showToast("First voyage complete! You have the helm now.", "emerald");
+    showToast(t("toast_guided_done"), "emerald");
   }
   if (game.currentRound > game.maxRounds) {
     endGame();
@@ -321,7 +323,7 @@ function endGame() {
   try {
     localStorage.removeItem(getSaveKey());
   } catch {}
-  log(`Completed ${game.maxRounds} Voyages! Reputation: ${game.score}`);
+  log("endgame_win", { maxRounds: game.maxRounds, score: game.score });
   if (!isMpActive()) pmRecordSolo("victory");
   triggerJuice();
   render();
@@ -334,13 +336,13 @@ function resetGameState() {
     selectedCaptainId: "fleet_commander",
     selectedShipTypeId: "merchant_junk",
     inventory: {
-      Hemp: 8,
+      "Hemp Cloth": 8,
       Silk: 5,
-      Tea: 3,
-      "Linen Clothes": 0,
-      "Cotton Clothes": 0,
-      Brocade: 0,
-      Sachet: 0,
+      "Tea Leaves": 3,
+      "Hemp Garb": 0,
+      "Cloth Tunic": 0,
+      "Fine Brocade": 0,
+      "Scented Sachet": 0,
     },
     money: 100,
     score: 0,
@@ -350,6 +352,7 @@ function resetGameState() {
     dockDelivery: {},
     lastSettlement: null,
     lossReason: null,
+    lossReasonMeta: null,
     roundRevenue: 0,
     roundCosts: 0,
     weavers: [],
@@ -384,6 +387,7 @@ function resetGameState() {
     currentBoonChoices: [],
     currentEvent: null,
     eventOutcome: null,
+    _lastEventOutcomeMeta: null,
     guidedMode: false,
     _draftChoices: null,
     _newModule: null,
@@ -393,41 +397,48 @@ function resetGameState() {
     activeBoonId: null,
     maxRounds: MAX_ROUNDS,
   });
+  logEntries.length = 0;
   logs.length = 0;
 }
 
 function confirmRestart() {
   if (isMpActive()) {
-    showModal(`
+    showModal(
+      `
       <div class="modal-head">
-        <div><p class="stage-eyebrow">Multiplayer match</p><h2 class="modal-title">Leave this match?</h2></div>
-        <button type="button" class="icon-btn" onclick="closeModal()" aria-label="Close">${uiIcon("close")}</button>
+        <div><p class="stage-eyebrow">${t("restart_mp_eyebrow")}</p><h2 class="modal-title">${t("restart_mp_title")}</h2></div>
+        <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
       </div>
-      <p class="modal-body-text">Leaving forfeits this match and records it as <strong>Left</strong> in your match archive.</p>
+      <p class="modal-body-text">${t("restart_mp_body")}</p>
       <div class="modal-footer"><div class="modal-footer-end">
-        <button type="button" class="btn btn-secondary" onclick="closeModal()">Stay in match</button>
-        <button type="button" class="btn btn-danger" onclick="closeModal(); pmLeaveMatch()">Leave match</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">${t("restart_mp_stay")}</button>
+        <button type="button" class="btn btn-danger" onclick="closeModal(); pmLeaveMatch()">${t("menu_leave_match")}</button>
       </div></div>
-    `);
+    `,
+      { kind: "restart" },
+    );
     return;
   }
   if (game.phase === 0 || !game.captainId) {
-    showToast("No active voyage to restart.", "amber");
+    showToast(t("toast_no_active_run"), "amber");
     return;
   }
-  showModal(`
+  showModal(
+    `
     <div class="modal-head">
-      <div><p class="stage-eyebrow">Reset voyage</p><h2 class="modal-title">Restart this run?</h2></div>
-      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="Close">${uiIcon("close")}</button>
+      <div><p class="stage-eyebrow">${t("restart_sp_eyebrow")}</p><h2 class="modal-title">${t("restart_sp_title")}</h2></div>
+      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
     </div>
-    <p class="modal-body-text">Your current voyage, cargo, and upgrades will be cleared. Captain Rank, XP, and trophies are kept.</p>
+    <p class="modal-body-text">${t("restart_sp_body")}</p>
     <div class="modal-footer">
       <div class="modal-footer-end">
-        <button type="button" class="btn btn-secondary" onclick="closeModal()">Keep playing</button>
-        <button type="button" class="btn btn-danger" onclick="closeModal(); restartGameNow()">Restart run</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">${t("restart_sp_stay")}</button>
+        <button type="button" class="btn btn-danger" onclick="closeModal(); restartGameNow()">${t("menu_restart")}</button>
       </div>
     </div>
-  `);
+  `,
+    { kind: "restart" },
+  );
 }
 
 function restartGameNow() {
@@ -451,6 +462,7 @@ function nextPhase(acceptLoss = false) {
   if (isMpActive()) {
     if (game.phase === 1) pmSubmitReady("cargo");
     else if (game.phase === "worker_mgmt") pmSubmitReady("artisans");
+    else if (game.phase === "event" && game.eventOutcome) finishEventOutcome();
     else if (game.phase === 2) pmSubmitReady("orders");
     else if (game.phase === 3) doMaintenance();
     else if (game.phase === 4) pmSubmitReady("shipyard");

@@ -4,6 +4,68 @@
   }
 }
 
+@media (max-height: 780px) and (min-height: 501px) {
+  .draft-card {
+    padding: 11px 14px 10px;
+    gap: 6px;
+  }
+  .draft-art-plate .art-xl {
+    width: 68px;
+    height: 68px;
+  }
+  .draft-title {
+    font-size: var(--t-lg);
+  }
+  .draft-desc {
+    font-size: var(--t-sm);
+    line-height: 1.46;
+  }
+  .effect-item {
+    padding: 5px 4px;
+  }
+  .draft-state-bar {
+    padding-top: 5px;
+  }
+  .slot-card,
+  .desk-slot {
+    padding: 8px 11px;
+    gap: 5px;
+  }
+  .manifest-badge .art-lg {
+    width: 46px;
+    height: 46px;
+  }
+  .manifest-name,
+  .port-name {
+    font-size: var(--t-md);
+  }
+  .manifest-single {
+    gap: 8px;
+  }
+  .order-meta-line {
+    gap: 7px;
+  }
+  .guild-col {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .guild-head {
+    padding-bottom: 6px;
+  }
+  .guild-tasks {
+    gap: 4px;
+  }
+  .task-btn {
+    padding: 5px 8px;
+  }
+  .guild-roster {
+    min-height: 26px;
+  }
+  .worker-row {
+    padding: 4px 2px;
+  }
+}
+
 @media (max-width: 1119px) {
   body.is-run .workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -84,6 +146,11 @@
   .brand-name {
     font-size: var(--t-md);
   }
+  .lang-toggle-btn {
+    height: 28px;
+    padding: 0 7px;
+    font-size: var(--t-xs);
+  }
   .brand-sub,
   .course-pips,
   .folio-route,
@@ -121,8 +188,13 @@
     gap: 7px;
   }
   .icon-action,
-  .save-ghost-btn {
+  .save-ghost-btn,
+  .lang-toggle-btn {
     height: 26px;
+  }
+  .lang-toggle-btn {
+    padding: 0 7px;
+    font-size: var(--t-xs);
   }
   .icon-action {
     width: 26px;
@@ -132,13 +204,6 @@
     padding: 6px 10px;
     gap: 5px;
     border-radius: var(--r-md);
-    background-size:
-      11px 11px,
-      11px 11px,
-      11px 11px,
-      11px 11px,
-      160px 160px,
-      100% 100%;
   }
   .stage-head {
     padding-bottom: 3px;
@@ -465,6 +530,11 @@
   .brand-name {
     font-size: var(--t-md);
   }
+  .lang-toggle-btn {
+    height: 28px;
+    padding: 0 7px;
+    font-size: var(--t-xs);
+  }
   .hud-pill {
     padding: 0 8px;
     gap: 6px;
@@ -515,7 +585,10 @@
     padding: 24px 20px;
     gap: 18px;
     border-right: 0;
-    border-bottom: 1px solid var(--rule-bronze);
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .auth-chart-svg {
+    opacity: 0.5;
   }
   .auth-form-pane {
     padding: 22px 20px;
@@ -602,7 +675,7 @@
     grid-template-columns: repeat(3, 1fr);
   }
   .mp-live-row {
-    grid-template-columns: 24px auto minmax(0, 1fr);
+    grid-template-columns: minmax(24px, auto) auto minmax(0, 1fr);
   }
   .mp-live-nums {
     grid-column: 1 / -1;

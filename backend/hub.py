@@ -323,7 +323,7 @@ class PortMastersServer(LobbyMixin, MatchMixin):
                 try:
                     msg = json.loads(raw)
                 except json.JSONDecodeError:
-                    await self.send_error(ws, "Invalid JSON payload.")
+                    await self.send_error(ws, "Invalid JSON payload.", code="BAD_JSON")
                     continue
                 if not isinstance(msg, dict):
                     continue
@@ -386,7 +386,9 @@ class PortMastersServer(LobbyMixin, MatchMixin):
                 elif t == "mp_leave":
                     await self.handle_mp_leave(sess)
                 else:
-                    await self.send_error(ws, f"Unknown command: {t}")
+                    await self.send_error(
+                        ws, f"Unknown command: {t}", code="UNKNOWN_COMMAND", command=str(t)
+                    )
         except ConnectionClosed:
             pass
         except Exception as exc:

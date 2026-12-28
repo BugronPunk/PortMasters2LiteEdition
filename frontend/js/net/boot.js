@@ -2,8 +2,9 @@
 
 function showWelcome() {
   hydrateStaticIcons();
+  hydrateStaticLang();
   game.phase = 0;
-  log("Welcome to PortMasters: Lords of the Silk Road.");
+  log("welcome", {});
   render();
   connectWS();
 }
