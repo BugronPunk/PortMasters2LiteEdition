@@ -485,7 +485,7 @@ function renderPurchase(p) {
         ${
           purchased
             ? `<span class="btn btn-done btn-sm">${uiIcon("check")}<span>${t("btn_in_hold")}</span></span>`
-            : `<button type="button" class="btn ${btnCls} btn-sm" data-focus-key="buy-${c.id}" onclick="purchaseCard(game.resourceCards[${c.id}])" ${!canAfford ? "disabled" : ""}>${canAfford ? (dips ? t("btn_buy_risk") : t("btn_buy_lot")) : t("btn_low_gold")}</button>`
+            : `<button type="button" class="btn ${btnCls} btn-sm" data-focus-key="buy-${c.id}" onclick="purchaseCard(game.resourceCards[${c.id}])" ${!canAfford && !isMpActive() ? "disabled" : ""}>${canAfford ? (dips ? t("btn_buy_risk") : t("btn_buy_lot")) : t("btn_low_gold")}</button>`
         }
       </div>
     </article>`;
@@ -860,7 +860,7 @@ function renderOrders(p) {
 }
 
 function renderMaintenance(p) {
-  const { maint, after, shortage } = dockProjection();
+  const { wages, maint, after, shortage } = dockProjection();
   const upkeepShown = game.maintenancePaid ? getEffectiveMaintCost() : maint;
   const tax = calcIncomeTax(game.roundRevenue - game.roundCosts - maint);
   const ship = tShip(
@@ -898,13 +898,13 @@ function renderMaintenance(p) {
           <div>
             <h3>${t("dock_receipt")}</h3>
             <dl class="account-lines" style="margin-top:10px">
-              <div><dt>${t("dock_wages_paid")}</dt><dd>${tGold(game.workerWages)}</dd></div>
+              <div><dt>${t(wages ? "dock_wages_due" : "dock_wages_paid")}</dt><dd>${wages ? `-${tGold(wages)}` : tGold(game.workerWages)}</dd></div>
               <div><dt>${t("dock_gold_hand")}</dt><dd>${tGold(game.money)}</dd></div>
               <div><dt>${game.maintenancePaid ? t("dock_maint_paid") : t("dock_maint_due")}</dt><dd>${upkeepShown ? `-${tGold(upkeepShown)}` : tGold(0)}</dd></div>
               <div class="balance-line${shortage ? " is-neg" : ""}"><dt>${shortage ? t("dock_shortfall") : t("dock_left_yard")}</dt><dd>${tGold(Math.abs(after))}</dd></div>
             </dl>
           </div>
-          <p class="dock-note">${shortage ? t("dock_short_note") : t("dock_tax_note", { tax: tGold(tax) })}</p>
+          <p class="dock-note">${shortage ? t(isMpActive() ? "dock_short_note_mp" : "dock_short_note") : t("dock_tax_note", { tax: tGold(tax) })}</p>
         </section>
       </div>
     </div>
@@ -997,7 +997,7 @@ function renderShipyard(p) {
               </div>
               ${
                 canUpgrade
-                  ? `<button type="button" class="btn ${affordable ? "btn-upgrade" : "btn-secondary"} btn-block" data-focus-key="ship-upgrade" onclick="upgradeShip()" ${!affordable ? "disabled" : ""}>${affordable ? t("btn_upgrade_ship", { gold: tGold(upgCost) }) : t("need_gold", { gold: tGold(upgCost) })}</button>`
+                  ? `<button type="button" class="btn ${affordable ? "btn-upgrade" : "btn-secondary"} btn-block" data-focus-key="ship-upgrade" onclick="upgradeShip()" ${!affordable && !isMpActive() ? "disabled" : ""}>${affordable ? t("btn_upgrade_ship", { gold: tGold(upgCost) }) : t("need_gold", { gold: tGold(upgCost) })}</button>`
                   : `<span class="btn btn-done btn-block">${uiIcon("check")}<span>${t("btn_max_hull")}</span></span>`
               }
             </div>
@@ -1105,14 +1105,53 @@ function renderModuleSwap(p) {
   `;
 }
 
+function renderWatchBoard(p) {
+  const m = PM.match;
+  const stageKeys = {
+    sea_lane: "task_sea_lane",
+    boon: "task_boon",
+    cargo: "task_market",
+    artisans: "task_artisans",
+    orders: "task_orders",
+    maintenance: "task_settlement",
+    shipyard: "task_shipyard",
+  };
+  p.innerHTML = `
+    <div class="watch-wrap">
+      <section class="watch-card card">
+        <header class="watch-head">
+          <div>
+            <p class="stage-eyebrow">${t("watch_eyebrow", { cur: m.round, max: m.max_rounds, stage: t(stageKeys[m.phase]) })}</p>
+            <h1 class="stage-title">${t("watch_title")}</h1>
+          </div>
+          <button type="button" class="btn btn-secondary" data-focus-key="watch-leave" onclick="pmLeaveMatch()">${t("menu_leave_match")}</button>
+        </header>
+        <div class="watch-body">
+          <div data-mp-live="rows" class="mp-live-list">${buildMpStandingsRowsHTML()}</div>
+          <div data-mp-live="loans">${buildLoansHTML()}</div>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function watchMatch() {
+  PM.watching = true;
+  render();
+}
+
 function renderBankruptcy(p) {
   const info = getRankInfo();
   const mp = isMpActive();
+  if (mp && PM.watching) {
+    renderWatchBoard(p);
+    return;
+  }
   const roundsCleared = Math.max(0, game.currentRound - 1);
   const lossText = tLossReason(game.lossReasonMeta || game.lossReason);
   const actions = mp
-    ? `<button type="button" class="btn btn-primary btn-lg" onclick="pmLeaveMatch()"><span>${t("menu_leave_match")}</span>${uiIcon("arrowRight")}</button>
-       <button type="button" class="btn btn-secondary btn-lg" onclick="showTips()">${t("btn_strategy_tips")}</button>`
+    ? `<button type="button" class="btn btn-primary btn-lg" onclick="watchMatch()"><span>${t("btn_watch_match")}</span>${uiIcon("arrowRight")}</button>
+       <button type="button" class="btn btn-secondary btn-lg" onclick="pmLeaveMatch()">${t("menu_leave_match")}</button>`
     : `<button type="button" class="btn btn-primary btn-lg" onclick="restartGameNow()"><span>${t("btn_start_new_run")}</span>${uiIcon("arrowRight")}</button>
        <button type="button" class="btn btn-secondary btn-lg" onclick="showTips()">${t("btn_strategy_tips")}</button>`;
   p.innerHTML = `

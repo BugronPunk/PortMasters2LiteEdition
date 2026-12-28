@@ -14,6 +14,7 @@ from websockets.asyncio.server import ServerConnection
 from websockets.exceptions import ConnectionClosed
 from websockets.http11 import Response
 
+from .aid import AidMixin, clean_quick_message
 from .config import FRONTEND_DIR, MAX_ROUNDS, USERNAME_RE
 from .database import Database
 from .http_static import StaticAssetServer
@@ -32,7 +33,7 @@ from .security import (
 log = logging.getLogger("portmasters")
 
 
-class PortMastersServer(LobbyMixin, MatchMixin):
+class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
     def __init__(self, db: Database, frontend_dir: Path = FRONTEND_DIR) -> None:
         self.db = db
         self.static = StaticAssetServer(frontend_dir)
@@ -303,20 +304,7 @@ class PortMastersServer(LobbyMixin, MatchMixin):
             },
         )
 
-    async def handle_chat_send(
-        self, sess: ClientSession, msg: dict[str, Any]
-    ) -> None:
-        assert sess.user_id is not None and sess.username is not None
-        raw = msg.get("text")
-        if not isinstance(raw, str):
-            await self.send_error(sess.ws, "Message cannot be empty.", code="CHAT_EMPTY")
-            return
-        text = re.sub(r"[\x00-\x1f\x7f]+", " ", raw).strip()
-        text = re.sub(r"\s+", " ", text)[:240].strip()
-        if not text:
-            await self.send_error(sess.ws, "Message cannot be empty.", code="CHAT_EMPTY")
-            return
-
+    async def _chat_allowed(self, sess: ClientSession) -> bool:
         now_mono = time.monotonic()
         sess.chat_times = [t for t in sess.chat_times if now_mono - t < 4.0]
         if len(sess.chat_times) >= 5:
@@ -325,8 +313,54 @@ class PortMastersServer(LobbyMixin, MatchMixin):
                 "Sending messages too quickly. Pause a moment.",
                 code="CHAT_RATE_LIMIT",
             )
-            return
+            return False
         sess.chat_times.append(now_mono)
+        return True
+
+    def _match_chat_recipients(self, match: Match) -> list[int]:
+        return [
+            p.user_id
+            for p in match.players.values()
+            if p.connected and p.status != "left" and p.user_id in self.clients
+            and self.user_match.get(p.user_id) == match.id
+        ]
+
+    async def _push_chat(
+        self,
+        channel: str,
+        channel_id: str,
+        chat_log: list[dict[str, Any]],
+        recipients: list[int],
+        entry: dict[str, Any],
+    ) -> None:
+        chat_log.append(entry)
+        if len(chat_log) > 60:
+            del chat_log[:-60]
+        payload = {
+            "type": "chat_message",
+            "channel": channel,
+            "channel_id": channel_id,
+            "message": entry,
+        }
+        for r_uid in recipients:
+            await self.send_user(r_uid, payload)
+
+    async def handle_chat_send(
+        self, sess: ClientSession, msg: dict[str, Any]
+    ) -> None:
+        assert sess.user_id is not None and sess.username is not None
+        quick = clean_quick_message(msg.get("quick"))
+        raw = "" if quick else msg.get("text")
+        if not isinstance(raw, str):
+            await self.send_error(sess.ws, "Message cannot be empty.", code="CHAT_EMPTY")
+            return
+        text = re.sub(r"[\x00-\x1f\x7f]+", " ", raw).strip()
+        text = re.sub(r"\s+", " ", text)[:240].strip()
+        if not text and not quick:
+            await self.send_error(sess.ws, "Message cannot be empty.", code="CHAT_EMPTY")
+            return
+        if not await self._chat_allowed(sess):
+            return
 
         uid = sess.user_id
         channel: str | None = None
@@ -343,14 +377,10 @@ class PortMastersServer(LobbyMixin, MatchMixin):
                 channel = "match"
                 channel_id = match.id
                 captain_id = mp.captain_id or "player_avatar"
-                recipients = [
-                    p.user_id
-                    for p in match.players.values()
-                    if p.connected and p.status != "left"
-                ]
+                recipients = self._match_chat_recipients(match)
                 chat_log = match.chat
 
-        if channel is None:
+        if channel is None and not quick:
             rid = self.user_room.get(uid)
             room = self.rooms.get(rid) if rid else None
             if room and uid in room.members:
@@ -378,18 +408,9 @@ class PortMastersServer(LobbyMixin, MatchMixin):
             "text": text,
             "ts": int(time.time()),
         }
-        chat_log.append(entry)
-        if len(chat_log) > 60:
-            del chat_log[:-60]
-
-        payload = {
-            "type": "chat_message",
-            "channel": channel,
-            "channel_id": channel_id,
-            "message": entry,
-        }
-        for r_uid in recipients:
-            await self.send_user(r_uid, payload)
+        if quick:
+            entry["quick"] = quick
+        await self._push_chat(channel, channel_id, chat_log, recipients, entry)
 
     async def handle_history_clear(self, sess: ClientSession) -> None:
         assert sess.user_id is not None
@@ -484,6 +505,14 @@ class PortMastersServer(LobbyMixin, MatchMixin):
                     await self.handle_mp_bankrupt(sess, msg)
                 elif t == "mp_leave":
                     await self.handle_mp_leave(sess)
+                elif t == "aid_request":
+                    await self.handle_aid_request(sess, msg)
+                elif t == "aid_cancel":
+                    await self.handle_aid_cancel(sess)
+                elif t == "aid_fund":
+                    await self.handle_aid_fund(sess, msg)
+                elif t == "loan_repay":
+                    await self.handle_loan_repay(sess, msg)
                 elif t == "chat_send":
                     await self.handle_chat_send(sess, msg)
                 else:

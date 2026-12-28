@@ -690,6 +690,7 @@ function buildMpScoreboardHTML() {
           })
           .join("")}
       </div>
+      ${buildDebtChipHTML()}
     </div>
   `;
 }
@@ -756,7 +757,8 @@ function showMpStandingsModal() {
       <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
     </div>
     <p class="modal-body-text">${t("mp_standings_desc")}</p>
-    <div id="mp-standings-live" class="mp-live-list">${buildMpStandingsRowsHTML()}</div>
+    <div data-mp-live="rows" class="mp-live-list">${buildMpStandingsRowsHTML()}</div>
+    <div data-mp-live="loans">${buildLoansHTML()}</div>
     <div class="modal-footer">
       <span class="modal-footnote">${t("mp_standings_foot", { ready: PM.match.ready_count, active: PM.match.active_count })}</span>
       <div class="modal-footer-end"><button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_close")}</button></div>
@@ -772,10 +774,13 @@ function refreshMpLiveChrome() {
   if (routeRight && typeof buildMpRouteRightHTML === "function") {
     routeRight.innerHTML = buildMpRouteRightHTML();
   }
-  const liveBox = document.getElementById("mp-standings-live");
-  if (liveBox) {
-    liveBox.innerHTML = buildMpStandingsRowsHTML();
-  }
+  document.querySelectorAll('[data-mp-live="rows"]').forEach((el) => {
+    el.innerHTML = buildMpStandingsRowsHTML();
+  });
+  document.querySelectorAll('[data-mp-live="loans"]').forEach((el) => {
+    el.innerHTML = buildLoansHTML();
+  });
+  updateChatChrome();
 }
 
 function renderMpResult(p) {
@@ -827,6 +832,19 @@ function renderMpResult(p) {
             )
             .join("")}
         </div>
+        ${(res.loan_results || [])
+          .map(
+            (l) =>
+              `<p class="loss-reason${l.repaid ? " is-settled" : ""}">${t(
+                l.repaid ? "loan_result_paid" : "loan_result_unpaid",
+                {
+                  borrower: escapeHtml(l.borrower_name),
+                  lender: escapeHtml(l.lender_name),
+                  gold: tGold(l.amount),
+                },
+              )}</p>`,
+          )
+          .join("")}
         <div class="result-actions">
           <button type="button" class="btn btn-primary btn-lg" onclick="PM.mpResult=null;PM.hubTab='multi';render()">${t("res_back_lobby")}</button>
           <button type="button" class="btn btn-secondary btn-lg" onclick="PM.mpResult=null;PM.hubTab='history';wsSend({type:'history_list'});render()">${t("res_match_record")}</button>

@@ -79,6 +79,39 @@ class MatchPlayer:
 
 
 @dataclass
+class AidRequest:
+    id: str
+    user_id: int
+    username: str
+    amount: int
+    reason: str
+    status: str = "open"
+    helper_name: str | None = None
+
+
+@dataclass
+class Loan:
+    id: str
+    lender_id: int
+    lender_name: str
+    borrower_id: int
+    borrower_name: str
+    amount: int
+    status: str = "open"
+
+
+@dataclass
+class GoldTransfer:
+    seq: int
+    kind: str
+    from_id: int
+    from_name: str
+    to_id: int
+    to_name: str
+    amount: int
+
+
+@dataclass
 class Match:
     id: str
     mode: str
@@ -89,5 +122,8 @@ class Match:
     players: dict[int, MatchPlayer] = field(default_factory=dict)
     order: list[int] = field(default_factory=list)
     chat: list[dict[str, Any]] = field(default_factory=list)
+    aid: list[AidRequest] = field(default_factory=list)
+    loans: list[Loan] = field(default_factory=list)
+    transfers: list[GoldTransfer] = field(default_factory=list)
     finished: bool = False
     started_at: float = field(default_factory=time.monotonic)

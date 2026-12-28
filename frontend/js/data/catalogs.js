@@ -710,7 +710,12 @@ const GLOSSARY = {
   bankruptcy: {
     term: "Bankruptcy",
     short: "Running short of Gold for Upkeep at Dock.",
-    body: "Occurs if your Gold cannot cover artisan wages (with at least 1g left) or Ship upkeep at Dock settlement. Solo runs end immediately while keeping XP and Rank; co-op captains sit out while remaining players finish.",
+    body: "Occurs if your Gold cannot cover artisan wages (with at least 1g left) or Ship upkeep at Dock settlement. Solo runs end immediately while keeping XP and Rank; co-op captains can first ask others to pay or lend the missing Gold, and after bankruptcy may stay to watch or leave the match.",
+  },
+  loan: {
+    term: "Captain's Aid (Pay, Lend)",
+    short: "Gold passed between captains in co-op matches.",
+    body: "When you are short of Gold for a payment, use the ask button in the bottom bar to message every captain in the match. Another captain can Pay (a gift) or Lend (no interest). Repay a loan at any time from Fleet Standings; any balance is collected after Income tax when the match ends, and a captain who cannot cover it goes bankrupt. A loan is cancelled if either captain goes bankrupt or leaves earlier. Aid never counts toward round profit or Renown.",
   },
   rumor: {
     term: "Broker's Whisper",

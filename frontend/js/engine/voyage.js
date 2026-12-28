@@ -146,6 +146,7 @@ function rerollBoons() {
   const isFree = hasRelic("lucky_dice") && !game.boonRerollUsed;
   if (!isFree && game.money < 5) {
     showToast(t("toast_boon_need_gold"), "rose");
+    flagGoldShort("fortune", 5 - game.money);
     return;
   }
   if (!isFree) {
@@ -244,6 +245,7 @@ function refreshMarket() {
   const cost = free ? 0 : 6;
   if (!free && game.money < cost) {
     showToast(t("toast_market_need_gold", { gold: tGoldWord(cost) }), "rose");
+    flagGoldShort("market", cost - game.money);
     return;
   }
   game.money -= cost;
@@ -260,6 +262,7 @@ function purchaseCard(card) {
   const cost = getCardFinalCost(card);
   if (game.money < cost) {
     showToast(t("toast_buy_need_gold", { gold: tGoldWord(cost) }), "rose");
+    flagGoldShort("cargo", cost - game.money);
     return;
   }
   game.money -= cost;
@@ -310,6 +313,7 @@ function purchaseIntel() {
       }),
       "rose",
     );
+    flagGoldShort("whisper", cost - game.money);
     return;
   }
   let count = 0;
@@ -360,6 +364,7 @@ function fireWorker(type, idx) {
   if (list[idx].task !== null) return;
   if (game.money < wage) {
     showToast(t("toast_sev_need", { gold: tGoldWord(wage) }), "rose");
+    flagGoldShort("severance", wage - game.money);
     return;
   }
   game.money -= wage;
@@ -647,6 +652,7 @@ function completeOrder(order) {
     const shortfall =
       prev.transport - (prev.reward - prev.totalVat) - jadeBonus - game.money;
     showToast(t("toast_freight_short", { gold: tGoldWord(shortfall) }), "rose");
+    flagGoldShort("shipping", shortfall);
     return;
   }
   const transport = prev.transport;

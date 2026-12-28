@@ -41,6 +41,24 @@ SHIP_UNLOCK_RANKS = {
     "dragon_warship": 6,
 }
 
+RAW_GOODS = ("Hemp Cloth", "Silk", "Tea Leaves")
+CRAFTED_GOODS = ("Hemp Garb", "Cloth Tunic", "Fine Brocade", "Scented Sachet")
+PORTS = ("Quanzhou", "Guangzhou", "Ningbo", "Yangzhou", "Hangzhou")
+ARTISAN_TYPES = ("weaver", "master", "sachet_maker")
+AID_MAX_AMOUNT = 500
+AID_REASONS = {
+    "upkeep",
+    "loan",
+    "fortune",
+    "market",
+    "cargo",
+    "whisper",
+    "severance",
+    "shipping",
+    "upgrade",
+    "cleanse",
+}
+
 RANK_THRESHOLDS = [0, 100, 240, 420, 650, 920, 1250, 1650]
 PHASE_ORDER = [
     "sea_lane",

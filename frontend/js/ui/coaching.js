@@ -993,7 +993,7 @@ function showOrderDetailModal(id) {
 function getPendingObligations() {
   const inYard = [4, "module_draft", "module_swap"].includes(game.phase);
   const settled = inYard || game.phase === 3;
-  const wages = settled ? 0 : wageBill();
+  const wages = settled && !game.wagesOwed ? 0 : wageBill();
   const maint = inYard || game.maintenancePaid ? 0 : getEffectiveMaintCost();
   const tax =
     inYard && !game._mpFinalSettled
@@ -1153,6 +1153,7 @@ function refreshOpenOverlayOnLangChange() {
   else if (kind === "log") showLogModal();
   else if (kind === "order_detail") showOrderDetailModal(arg);
   else if (kind === "review_dock") reviewDock();
+  else if (kind === "review_loans") reviewLoans();
   else if (kind === "rumor") showRumorBoard();
   else if (kind === "achievements") showAchievementsModal();
   else if (kind === "tips") showTips();
@@ -1201,7 +1202,7 @@ function showRumorBoard() {
       <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
     </div>
     <p class="modal-body-text">${purchaseText}</p>
-    <button type="button" class="btn btn-primary btn-block" onclick="purchaseIntel(); showRumorBoard()" ${noMore || !canAfford ? "disabled" : ""}>
+    <button type="button" class="btn btn-primary btn-block" onclick="purchaseIntel(); ${canAfford ? "showRumorBoard()" : "closeModal()"}" ${noMore || (!canAfford && !isMpActive()) ? "disabled" : ""}>
       ${buyBtnText}
     </button>
     <div class="modal-section">
@@ -1315,6 +1316,7 @@ function buildCodexFlowHTML() {
           <li><strong>所得税（10%）：</strong>离港时按本回合正净盈利征收，绝不会导致破产。</li>
           <li><strong>第4回合里程碑：</strong>通过第4回合免费获赠1件遗物（遗物集齐则改赠35声望）。</li>
           <li><strong>多人联机：</strong>支持双人对决与2至5人公开房间，所有船长的实时金币与声望会同步展示于船队排行与底栏。拒绝邀请触发20秒冷却，断线泊位保留60秒。</li>
+          <li><strong>船长互助：</strong>多人联机中金币不足时，可在底栏向其他船长求助，由对方代付（无需偿还）或借出（不计利息，对局结束前归还）。快捷消息可分享库存、工匠或卡片。</li>
         </ul>
       </div>
       <p class="modal-footnote">操作提示：单人航行可在顶栏存档，也可使用方向键切换选项；多人联机进度由服务器自动同步。</p>
@@ -1368,6 +1370,7 @@ function buildCodexFlowHTML() {
         <li><strong>Income Tax (10%):</strong> collected on positive net round profit when leaving the Shipyard. Cannot cause bankruptcy.</li>
         <li><strong>Round 4 Milestone:</strong> clearing Round 4 grants 1 free permanent Relic (or +35 Renown if all 8 Relics are owned).</li>
         <li><strong>Co-op:</strong> 2P Duels or 2 to 5 player Public Rooms. Live Gold and Renown appear in Fleet Standings and the bottom bar. Declining an invite sets a 20s cooldown; disconnected seats hold for 60s.</li>
+        <li><strong>Captain's Aid:</strong> short of Gold in a co-op match? Ask from the bottom bar, and another captain can Pay (a gift) or Lend (no interest, due by the end of the match). Quick messages share your goods, Artisans, or a card.</li>
       </ul>
     </div>
     <p class="modal-footnote">Shortcuts: Ctrl+S saves solo progress · Ctrl+N advances the stage · Ctrl+R restarts solo run or leaves match · F1 opens this Manual · Esc closes windows.</p>

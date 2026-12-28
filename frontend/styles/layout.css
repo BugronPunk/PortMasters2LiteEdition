@@ -677,6 +677,17 @@ body:not(.is-run) .action-dock {
 .dock-right-cluster > .ready-pips {
   flex-shrink: 0;
 }
+.aid-dock-name {
+  display: inline-block;
+  max-width: 9ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+.aid-dock-btn.is-calling {
+  border-color: rgba(194, 75, 62, 0.4);
+  color: var(--cinnabar-bot);
+}
 .dock-mp-pips {
   display: inline-flex;
   align-items: center;
@@ -774,6 +785,7 @@ body:not(.is-run) .action-dock {
 }
 
 .action-hint {
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -783,10 +795,16 @@ body:not(.is-run) .action-dock {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.action-hint > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .action-hint strong {
   color: var(--ink-1);
 }
 .action-hint svg {
+  flex-shrink: 0;
   width: 15px;
   height: 15px;
   color: var(--jade-mid);

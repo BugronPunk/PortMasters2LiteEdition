@@ -46,7 +46,20 @@ Co-op runs over the same WebSocket connection in two formats using the Captain a
 
 Declining a direct duel invite or a room invite places a 20 second cooldown on the sender for that specific player. Invites expire automatically after 45 seconds.
 
-During an active co-op match, all captains sail through eight rounds and seven synchronized phases together. Every captain's live **Gold**, **Renown**, **Flagship Level**, and **Ready** status broadcast in real time in the Flagship ledger, bottom Action Dock, and live Fleet Standings dialog. Highest Renown wins, with Gold breaking ties. If someone goes bankrupt, their fleet sits out while the remaining captains finish the match. If a player disconnects unexpectedly, their seat is held for 60 seconds so they can rejoin right where they left off.
+During an active co-op match, all captains sail through eight rounds and seven synchronized phases together. Every captain's live **Gold**, **Renown**, **Flagship Level**, and **Ready** status broadcast in real time in the Flagship ledger, bottom Action Dock, and live Fleet Standings dialog. Highest Renown wins, with Gold breaking ties. A captain who goes bankrupt can stay to watch a live status board of every fleet, or leave the match with their record saved. If a player disconnects unexpectedly, their seat is held for 60 seconds so they can rejoin right where they left off.
+
+#### Captain's Aid
+
+When a captain is short of Gold for a payment, an ask button appears in the bottom bar. It posts an interactive message to every captain in the match, and any one of them can choose from a dropdown:
+
+- **Pay (default):** A gift that never needs to be repaid.
+- **Lend:** A loan with no interest. The borrower can repay it at any time from Fleet Standings.
+
+Any loan still open when the match ends is collected automatically after Income tax. A captain who cannot cover it goes bankrupt. A loan is cancelled if either captain goes bankrupt or leaves before then. Aid does not count toward round profit, Income tax, or Renown, and a captain cannot give away Gold needed for their own costs.
+
+#### Fleet Chat and Quick Messages
+
+Four quick messages share live details with the other captains: Raw goods in hold, Crafted goods in hold, Artisans (including whether each is Skilled), and one card from your Cargo Market or Port Orders. Each captain reads them in their own language.
 
 ## How a Round Works
 
@@ -120,6 +133,7 @@ Keyboard shortcuts:
   - `database.py`: SQLite schema and persistence for accounts, sessions, and match records.
   - `http_static.py`: Static asset server for `frontend/` with MIME detection, path traversal protection, and mtime caching.
   - `lobby.py`: Lobby presence, public rooms, direct invites, removal permissions, and 20 second rejection cooldowns.
+  - `aid.py`: Captain's Aid requests, gifts, loans, final loan collection, and quick message validation.
   - `match_engine.py`: Synchronized co-op barriers, live Gold and Renown standings, disconnect grace windows, and final placements.
   - `hub.py`: WebSocket router, authentication lifecycle, solo records, and match record handlers.
 - `frontend/`: Modular browser client served directly with no build step:
@@ -128,6 +142,6 @@ Keyboard shortcuts:
   - `js/data/`: Game catalogs and A to Z glossary (`catalogs.js`), complete English and Chinese localization engine (`i18n.js`), engraved UI icons (`icons.js`), and 75 woodblock SVG illustrations (`avatars.js`).
   - `js/engine/`: Core state (`state.js`), economy and generators (`economy.js`), round loop (`voyage.js`), dock and shipyard (`dock.js`), and local persistence plus Web Audio (`storage.js`).
   - `js/ui/`: First Mate Guide, Stage Tips, and five tab Game Manual (`coaching.js`), shell and action dock (`shell.js`), stage views (`phases.js`), and harbor lobby plus live co-op standings (`lobby.js`).
-  - `js/net/`: WebSocket client (`client.js`), synchronized co-op runner (`co-op.js`), and keyboard plus startup wiring (`boot.js`).
+  - `js/net/`: WebSocket client (`client.js`), synchronized co-op runner (`co-op.js`), Captain's Aid and quick messages (`aid.js`), and keyboard plus startup wiring (`boot.js`).
 - `requirements.txt`: Python dependency pin (`websockets==16.0.0`).
 - `portmasters.db`: Local SQLite database created automatically at runtime (ignored by git).

@@ -27,6 +27,9 @@ const PM = {
   chatChannelKey: null,
   chatOpen: false,
   chatUnread: 0,
+  chatPicking: false,
+  aidModes: {},
+  watching: false,
   _pendingUiRestore: null,
   _syncTimer: null,
   _reconnectTimer: null,
@@ -182,6 +185,17 @@ function setAuthErrorMsg(errObj) {
   if (errEl) {
     errEl.textContent = PM.authError;
     errEl.hidden = !PM.authError;
+  }
+}
+
+function applyServerUser(user) {
+  if (!user) return;
+  const earned = PM.user?.unlocked || [];
+  PM.user = user;
+  const merged = Array.from(new Set([...(user.unlocked || []), ...earned]));
+  if (merged.length !== (user.unlocked || []).length) {
+    PM.user.unlocked = merged;
+    saveMetaStats(getMetaStats());
   }
 }
 
@@ -346,7 +360,7 @@ function handleServerMsg(msg) {
       showToast(t("toast_duel_cancelled"), "amber");
       break;
     case "meta_updated":
-      if (msg.user) PM.user = msg.user;
+      applyServerUser(msg.user);
       if (Array.isArray(msg.history)) PM.history = msg.history;
       if (game.phase === 0) render();
       break;
@@ -377,6 +391,7 @@ function handleServerMsg(msg) {
       if (!(msg.snapshot && applyState(msg.snapshot))) {
         initializeMpPlayerState(msg.match);
       }
+      applyMatchTransfers(msg.match);
       showToast(t("toast_reconnected"), "emerald");
       if (meR && meR.status !== "active") {
         enterMpBankruptView();
@@ -405,31 +420,20 @@ function handleServerMsg(msg) {
         break;
       }
       PM.mpWaiting = false;
+      applyMatchTransfers(msg.match);
       enterMpPhase(msg.match.round, msg.match.phase);
       break;
     }
     case "match_ended": {
-      const localUnlocked = Array.isArray(PM.user?.unlocked)
-        ? [...PM.user.unlocked]
-        : [];
       PM.match = null;
       PM.mpWaiting = false;
       PM.mpResult = msg;
       if (typeof resetChatState === "function") resetChatState();
-      if (msg.user) PM.user = msg.user;
+      applyServerUser(msg.user);
       if (Array.isArray(msg.history)) PM.history = msg.history;
       game.gameOver = true;
       game.phase = 0;
       game._mpPhaseKey = null;
-      if (PM.user && localUnlocked.length) {
-        const merged = Array.from(
-          new Set([...(PM.user.unlocked || []), ...localUnlocked]),
-        );
-        if (merged.length !== (PM.user.unlocked || []).length) {
-          PM.user.unlocked = merged;
-          saveMetaStats(getMetaStats());
-        }
-      }
       const maxRounds = msg.match?.max_rounds || MAX_ROUNDS;
       const meSt = Array.isArray(msg.standings)
         ? msg.standings.find(
