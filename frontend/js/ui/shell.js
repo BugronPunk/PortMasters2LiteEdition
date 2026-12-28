@@ -65,9 +65,7 @@ function renderSoundIcon() {
   if (menuIcon) menuIcon.innerHTML = uiIcon(iconName);
   const menuLabel = document.getElementById("menu-sound-label");
   if (menuLabel)
-    menuLabel.textContent = game.soundEnabled
-      ? "Mute sound"
-      : "Enable sound";
+    menuLabel.textContent = game.soundEnabled ? "Mute sound" : "Enable sound";
   const btn = document.getElementById("btn-sound");
   if (btn) {
     btn.title = game.soundEnabled ? "Mute sound" : "Enable sound";
@@ -100,8 +98,7 @@ function confirmDraft(kind) {
   } else if (kind === "boon") {
     const picks = game.currentBoonChoices || [];
     const id =
-      _draftSelection.boon &&
-      picks.some((b) => b.id === _draftSelection.boon)
+      _draftSelection.boon && picks.some((b) => b.id === _draftSelection.boon)
         ? _draftSelection.boon
         : picks[0]?.id;
     if (id) selectBoonById(id);
@@ -121,9 +118,12 @@ function render() {
   try {
     const restartLbl = document.getElementById("menu-restart-label");
     if (restartLbl)
-      restartLbl.textContent = isMpActive()
-        ? "Leave match"
-        : "Restart run";
+      restartLbl.textContent = isMpActive() ? "Leave match" : "Restart run";
+    const guidedLbl = document.getElementById("menu-guided-label");
+    if (guidedLbl)
+      guidedLbl.textContent = game.guidedMode
+        ? "Hide First Mate guide"
+        : "Show First Mate guide";
     document.body.classList.toggle("is-authed", !!PM.authed);
     if (!PM.authed) {
       document.body.classList.remove("in-port", "is-mp", "is-run");
@@ -172,10 +172,25 @@ function render() {
     renderStatus();
     renderPhase();
     renderControls();
+    applyCoachSpotlight();
     _lastRenderedPhase = game.phase;
     if (isMpActive()) pmScheduleSync();
   } catch (err) {
     console.error("Render Error:", err);
+  }
+}
+
+function applyCoachSpotlight() {
+  document.querySelectorAll(".is-coach-focus").forEach((el) => {
+    el.classList.remove("is-coach-focus");
+  });
+  const brief = typeof getGuidedBrief === "function" ? getGuidedBrief() : null;
+  if (!brief || !brief.targetFocusKey) return;
+  const target = document.querySelector(
+    `[data-focus-key="${CSS.escape(brief.targetFocusKey)}"]`,
+  );
+  if (target && !target.disabled) {
+    target.classList.add("is-coach-focus");
   }
 }
 
@@ -194,43 +209,47 @@ function renderHeaderStepper() {
   el.innerHTML = `<span class="voyage-track" aria-label="Voyage ${game.currentRound} of ${game.maxRounds}"><span class="voyage-track-lbl">Voyage ${game.currentRound}/${game.maxRounds}</span><span class="course-pips" aria-hidden="true">${coursePips}</span></span>`;
 }
 
+function buildMpRouteRightHTML() {
+  if (!isMpActive() || !PM.match) return "";
+  const total = Math.max(1, PM.match.active_count || 2);
+  const ready = PM.match.ready_count || 0;
+  const bars = Array.from(
+    { length: total },
+    (_, i) => `<i${i < ready ? ' class="is-filled"' : ""}></i>`,
+  ).join("");
+  return `<button type="button" class="mp-fleet-btn" onclick="showMpStandingsModal()" title="View all captains' Gold and Reputation">${uiIcon("users")}<span>Standings</span></button><span class="ready-pips"><span class="ready-pips-bars" aria-hidden="true">${bars}</span><span>Ready ${ready}/${total}</span></span>`;
+}
+
 function renderFolioRouteHTML() {
   const cur = getStageIndex();
   if (cur < 0) return "";
   const tasks = {
-    sea_lane: "Sea lane",
-    5: "Boon",
-    1: "Market",
+    sea_lane: "Sea Lane",
+    5: "Voyage Boon",
+    1: "Cargo Market",
     worker_mgmt: "Artisans",
-    event: "Encounter",
-    2: "Orders",
+    event: game.eventOutcome ? "Outcome" : "Encounter",
+    2: "Port Orders",
     3: "Settlement",
     4: "Shipyard",
-    module_draft: "Modules",
-    module_swap: "Replace",
+    module_draft: "Free Module",
+    module_swap: "Replace Module",
   };
   const steps = STAGES.map((s, i) => {
     const state = i < cur ? "done" : i === cur ? "current" : "todo";
     const dot = i < cur ? uiIcon("check") : String(i + 1);
     const sub =
-      i === cur && tasks[game.phase] && tasks[game.phase] !== s.label
+      i === cur && tasks[game.phase]
         ? `<small> · ${tasks[game.phase]}</small>`
-        : "";
-    const item = `<span class="stepper-item ${state}"${i === cur ? ' aria-current="step"' : ""}><span class="stepper-dot">${dot}</span><span class="stepper-label">${s.label}${sub}</span></span>`;
+        : s.sub && i > cur
+          ? `<small class="stepper-hint"> · ${s.sub}</small>`
+          : "";
+    const item = `<span class="stepper-item ${state}" title="${s.label}: ${s.sub || s.label}"${i === cur ? ' aria-current="step"' : ""}><span class="stepper-dot">${dot}</span><span class="stepper-label">${s.label}${sub}</span></span>`;
     return i < STAGES.length - 1
       ? `${item}<span class="stepper-sep${i < cur ? " is-done" : ""}" aria-hidden="true"></span>`
       : item;
   }).join("");
-  let mpReadyHtml = "";
-  if (isMpActive() && PM.match) {
-    const total = Math.max(1, PM.match.active_count || 2);
-    const ready = PM.match.ready_count || 0;
-    const bars = Array.from(
-      { length: total },
-      (_, i) => `<i${i < ready ? ' class="is-filled"' : ""}></i>`,
-    ).join("");
-    mpReadyHtml = `<span class="ready-pips"><span class="ready-pips-bars" aria-hidden="true">${bars}</span><span>Ready ${ready}/${total}</span></span>`;
-  }
+  const mpReadyHtml = buildMpRouteRightHTML();
   return `<div class="folio-route"><div class="stage-stepper" aria-label="Voyage steps">${steps}</div>${mpReadyHtml ? `<div class="folio-route-right">${mpReadyHtml}</div>` : ""}</div>`;
 }
 
@@ -250,16 +269,16 @@ function renderTopbarHUD() {
   const diff = Math.abs(game.money - pending.total);
   const reserveTip = inYard
     ? safe
-      ? "Gold left after setting aside estimated departure tax."
-      : "Gold still needed for estimated departure tax."
+      ? "Gold left after setting aside estimated Income tax."
+      : "Gold still needed for estimated Income tax."
     : safe
-      ? "Gold left after setting aside upkeep."
-      : "Gold still needed to cover upkeep.";
+      ? "Gold left after setting aside Upkeep."
+      : "Gold still needed to cover Upkeep.";
   el.hidden = false;
   el.innerHTML = `
-    <span class="hud-metric is-gold" title="Gold pays for cargo, upgrades, and upkeep"><span class="hud-k">Gold</span><span class="hud-v">${game.money}g</span></span>
+    <span class="hud-metric is-gold" title="Gold pays for cargo, upgrades, and Upkeep"><span class="hud-k">Gold</span><span class="hud-v">${game.money}g</span></span>
     <span class="hud-divider" aria-hidden="true"></span>
-    <span class="hud-metric" title="Reputation is your score. Ship orders to raise it."><span class="hud-k">Rep</span><span class="hud-v">${game.score}</span></span>
+    <span class="hud-metric" title="Reputation is your winning score. Ship Port Orders to raise it."><span class="hud-k">Rep</span><span class="hud-v">${game.score}</span></span>
     <span class="hud-divider" aria-hidden="true"></span>
     <span class="hud-metric ${safe ? "is-safe" : "is-short"}" title="${reserveTip}"><span class="hud-k">${safe ? "Safe" : "Short"}</span><span class="hud-v">${diff}g</span></span>
   `;
@@ -299,7 +318,7 @@ function buildGearStrip() {
   ];
   if (!all.length)
     return `<button type="button" class="btn btn-ghost btn-sm" onclick="showUpgradesModal()">None installed yet</button>`;
-  if (all.length <= 2) {
+  if (all.length <= 2 && !isMpActive()) {
     return `<div class="gear-list">${all.map((x) => `<button type="button" class="gear-row${x.bane ? " is-bane" : ""}" onclick="showUpgradesModal()" title="${escapeHtml(x.name)}: ${escapeHtml(x.desc)}">${gameIcon(x.id, "art-xs")}<span class="gear-row-text"><strong>${escapeHtml(x.name)}</strong><span>${x.kind}</span></span></button>`).join("")}</div>`;
   }
   return `<div class="gear-strip">${all.map((x) => `<button type="button" class="gear-btn${x.bane ? " is-bane" : ""}" onclick="showUpgradesModal()" title="${escapeHtml(x.name)}: ${escapeHtml(x.desc)}">${gameIcon(x.id, "art-sm")}</button>`).join("")}</div>`;
@@ -314,15 +333,15 @@ function buildStatusHTML() {
   const safe = game.money >= pending.total;
   const diff = Math.abs(game.money - pending.total);
   const stripTip = inYard
-    ? "Estimated voyage income tax due when departing the Shipyard."
-    : "Upkeep is artisan wages plus ship maintenance, paid at the Dock.";
+    ? "Estimated Income tax due when leaving the Shipyard."
+    : "Upkeep is Artisan wages plus Ship maintenance, paid at Dock Settlement.";
   const reserveTip = inYard
     ? safe
-      ? "Gold left after setting aside estimated departure tax."
-      : "Gold still needed for estimated departure tax."
+      ? "Gold left after setting aside estimated Income tax."
+      : "Gold still needed for estimated Income tax."
     : safe
-      ? "Gold left after setting aside upkeep."
-      : "Gold still needed to cover upkeep.";
+      ? "Gold left after setting aside Upkeep."
+      : "Gold still needed to cover Upkeep.";
   const maxSlots = getMaxModuleSlots();
   const freightOff =
     game.shipLevel * 5 +
@@ -341,11 +360,24 @@ function buildStatusHTML() {
   const craftedTiles = PRODUCTS.map(buildCargoChip).join("");
   const activeLane = game.selectedLane;
   const activeBoon = BOONS.find((b) => b.id === game.activeBoonId);
+  const pendingCraft = {};
+  for (const w of [
+    ...game.weavers,
+    ...game.masterWeavers,
+    ...game.sachetMakers,
+  ]) {
+    if (w.task)
+      pendingCraft[w.task] = (pendingCraft[w.task] || 0) + artisanOutput(w);
+  }
+  const pendingEntries = Object.entries(pendingCraft);
+  const pendingRow = pendingEntries.length
+    ? `<div class="workshop-pending-row" title="Crafted goods are delivered into your hold at Dock for the next voyage.">${uiIcon("package")}<span>At dock: ${pendingEntries.map(([g, n]) => `${rawName(g)} ×${n}`).join(", ")}</span></div>`
+    : "";
   const voyageContext =
     activeLane || activeBoon
       ? `<div class="voyage-tags-2">
-        ${activeLane ? `<div class="gear-row" title="${escapeHtml(activeLane.name)}">${gameIcon(activeLane.id, "art-xs")}<span class="gear-row-text"><strong>${activeLane.name}</strong><span>Sea lane</span></span></div>` : ""}
-        ${activeBoon ? `<div class="gear-row" title="${escapeHtml(activeBoon.name)}">${gameIcon(activeBoon.id, "art-xs")}<span class="gear-row-text"><strong>${activeBoon.name}</strong><span>Boon</span></span></div>` : ""}
+        ${activeLane ? `<div class="gear-row" title="${escapeHtml(activeLane.name)}: ${escapeHtml(activeLane.desc)}">${gameIcon(activeLane.id, "art-xs")}<span class="gear-row-text"><strong>${activeLane.name}</strong><span>Sea Lane</span></span></div>` : ""}
+        ${activeBoon ? `<div class="gear-row" title="${escapeHtml(activeBoon.name)}: ${escapeHtml(activeBoon.desc)}">${gameIcon(activeBoon.id, "art-xs")}<span class="gear-row-text"><strong>${activeBoon.name}</strong><span>Voyage Boon</span></span></div>` : ""}
       </div>`
       : "";
   const rank = getRankInfo().rank;
@@ -359,19 +391,20 @@ function buildStatusHTML() {
         </div>
       </div>
       <div class="rail-treasury">
-        <div class="rail-stat is-gold" title="Gold pays for cargo, upgrades, and upkeep"><span class="rail-stat-label">Gold</span><span class="rail-stat-val">${game.money}g</span></div>
-        <div class="rail-stat" title="Reputation is your score. Ship orders to raise it."><span class="rail-stat-label">Reputation</span><span class="rail-stat-val">${game.score}</span></div>
+        <button type="button" class="rail-stat is-gold is-term" onclick="showGlossaryModal('gold')" title="Gold pays for cargo, upgrades, and upkeep. Click for details."><span class="rail-stat-label">Gold</span><span class="rail-stat-val">${game.money}g</span></button>
+        <button type="button" class="rail-stat is-term" onclick="showGlossaryModal('reputation')" title="Reputation is your winning score. Ship orders to raise it. Click for details."><span class="rail-stat-label">Reputation</span><span class="rail-stat-val">${game.score}</span></button>
       </div>
-      <div class="upkeep-strip ${safe ? "is-safe" : "is-short"}" title="${stripTip}">
-        <span>${pending.tax || inYard ? "Tax estimate" : "Still due"} <strong>${pending.total}g</strong></span>
+      <button type="button" class="upkeep-strip is-term ${safe ? "is-safe" : "is-short"}" onclick="showGlossaryModal('${inYard ? "tax" : "upkeep"}')" title="${stripTip}">
+        <span>${pending.tax || inYard ? "Income tax" : "Upkeep due"} <strong>${pending.total}g</strong></span>
         <span title="${reserveTip}"><strong>${safe ? `Safe ${diff}g` : `Short ${diff}g`}</strong></span>
-      </div>
-      <div class="upkeep-detail">${game.phase === 3 ? `Wages paid ${game.workerWages}g · ${pending.maint ? `Due ${pending.maint}g` : "Paid"}` : inYard ? "Upkeep paid · Tax at departure" : `Wages ${pending.wages}g · Hull ${pending.maint}g`}</div>
+      </button>
+      <div class="upkeep-detail">${game.phase === 3 ? `Wages paid ${game.workerWages}g · ${pending.maint ? `Maint ${pending.maint}g` : "Paid"}` : inYard ? "Upkeep paid · Income tax on exit" : `Wages ${pending.wages}g · Maint ${pending.maint}g`}</div>
     </section>
     <section class="rail-section">
-      <div class="rail-heading"><h3>Cargo hold</h3><span title="${freightOff > 0 ? "Freight discount reduces the shipping fee on every order." : "Freight is the shipping fee charged on every order."}">${freightLabel}</span></div>
+      <div class="rail-heading"><h3>Cargo hold</h3><button type="button" class="rail-term-btn" onclick="showGlossaryModal('freight')" title="${freightOff > 0 ? "Freight discount reduces the shipping fee on every order." : "Freight is the shipping fee charged on every order."}">${freightLabel}</button></div>
       <div class="cargo-raw-grid">${rawTiles}</div>
       <div class="cargo-crafted-grid">${craftedTiles}</div>
+      ${pendingRow}
     </section>
     <section class="rail-section is-loadout">
       <div class="gear-list">
@@ -437,8 +470,22 @@ function closeShipDrawer() {
 
 function buildDockMpPipsHTML() {
   if (!isMpActive() || !PM.match) return "";
-  return `<div class="dock-mp-pips" aria-label="Fleet status">${PM.match.players
+  const ordered =
+    typeof getSortedMpPlayers === "function"
+      ? getSortedMpPlayers()
+      : PM.match.players;
+  let visible = ordered;
+  let hiddenCount = 0;
+  if (ordered.length > 3) {
+    const picked = ordered.slice(0, 3);
+    const selfPl = ordered.find((p) => p.user_id === PM.user?.id);
+    if (selfPl && !picked.includes(selfPl)) picked[2] = selfPl;
+    visible = picked;
+    hiddenCount = ordered.length - visible.length;
+  }
+  const pills = visible
     .map((pl) => {
+      const isSelf = pl.user_id === PM.user?.id;
       const dotCls =
         pl.status !== "active"
           ? "is-out"
@@ -447,9 +494,16 @@ function buildDockMpPipsHTML() {
             : pl.ready
               ? "is-ready"
               : "";
-      return `<span class="mp-pip${pl.ready && pl.status === "active" ? " is-ready" : ""}" title="${escapeHtml(pl.username)} · ${pl.score} Rep"><span class="mp-dot ${dotCls}"></span><span>${escapeHtml(pl.username.slice(0, 8))}</span></span>`;
+      const goldVal = Number.isFinite(pl.gold) ? pl.gold : 0;
+      const repVal = Number.isFinite(pl.score) ? pl.score : 0;
+      return `<button type="button" class="mp-pip${isSelf ? " is-self" : ""}${pl.ready && pl.status === "active" ? " is-ready" : ""}${pl.status !== "active" ? " is-out" : ""}" onclick="showMpStandingsModal()" title="${escapeHtml(pl.username)}: ${goldVal}g Gold, ${repVal} Reputation (click for full standings)"><span class="mp-dot ${dotCls}"></span><span class="mp-pip-name">${escapeHtml(pl.username.slice(0, 8))}</span><span class="mp-pip-gold">${goldVal}g</span><span class="mp-pip-rep">${repVal} Rep</span></button>`;
     })
-    .join("")}</div>`;
+    .join("");
+  const moreBtn =
+    hiddenCount > 0
+      ? `<button type="button" class="mp-pip" onclick="showMpStandingsModal()" title="View all ${ordered.length} captains' Gold and Reputation">+${hiddenCount} more</button>`
+      : "";
+  return `<div class="dock-mp-pips" aria-label="Fleet Gold and Reputation">${pills}${moreBtn}</div>`;
 }
 
 function renderControls() {
@@ -468,7 +522,7 @@ function renderControls() {
   const cap = CAPTAINS.find((x) => x.id === game.captainId);
   const ship =
     SHIP_TYPES.find((x) => x.id === game.shipTypeId) || SHIP_TYPES[0];
-  const crestBtn = `<button type="button" class="dock-crest" onclick="openShipDrawer()" title="Open vessel details and voyage log">
+  const crestBtn = `<button type="button" class="dock-crest" onclick="openShipDrawer()" title="Open Ship ledger and voyage log">
     ${gameIcon(cap ? cap.id : ship.id, "art-sm")}
     <span class="dock-crest-copy"><strong>${escapeHtml(cap ? cap.name : ship.name)}</strong><span>${escapeHtml(ship.name)} · Lv ${game.shipLevel}</span></span>
   </button>`;
@@ -479,25 +533,24 @@ function renderControls() {
     const sel =
       lanes.find((l) => l.id === _draftSelection.sea_lane) || lanes[0];
     cfg = {
-      hint: `Selected course: <strong>${sel.name}</strong>`,
+      hint: `Selected Sea Lane: <strong>${sel.name}</strong>`,
       label: `Chart ${sel.name}`,
       action: "confirmDraft('sea_lane')",
       tone: "primary",
     };
   } else if (game.phase === 5) {
     const picks = game.currentBoonChoices || [];
-    const sel =
-      picks.find((b) => b.id === _draftSelection.boon) || picks[0];
+    const sel = picks.find((b) => b.id === _draftSelection.boon) || picks[0];
     if (sel)
       cfg = {
-        hint: `Selected favor: <strong>${sel.name}</strong>`,
+        hint: `Selected Voyage Boon: <strong>${sel.name}</strong>`,
         label: `Take ${sel.name}`,
         action: "confirmDraft('boon')",
         tone: "primary",
       };
   } else if (game.phase === 1) {
     cfg = {
-      hint: `${remainingGold(game.money - getPendingObligations().total)} after upkeep`,
+      hint: `${remainingGold(game.money - getPendingObligations().total)} after Upkeep`,
       label: "Artisans",
       action: "nextPhase()",
       tone: "primary",
@@ -509,9 +562,9 @@ function renderControls() {
     cfg = {
       hint:
         working === 1
-          ? "1 artisan assigned for dock delivery"
-          : `${working} artisans assigned for dock delivery`,
-      label: "Port orders",
+          ? "1 artisan assigned for Dock delivery"
+          : `${working} artisans assigned for Dock delivery`,
+      label: "Port Orders",
       action: "nextPhase()",
       tone: "primary",
     };
@@ -520,8 +573,8 @@ function renderControls() {
     const ready = game.customerCards.some(orderCanFulfill);
     cfg = {
       hint: shortage
-        ? `<strong>${shortage}g short</strong> for dock upkeep`
-        : `${after}g left after dock upkeep`,
+        ? `<strong>${shortage}g short</strong> for Dock Upkeep`
+        : `${after}g left after Dock Upkeep`,
       label: shortage
         ? "Review shortfall"
         : isMpActive()
@@ -535,14 +588,14 @@ function renderControls() {
     const afford = !dockProjection().shortage;
     cfg = {
       hint: game.maintenancePaid
-        ? "Harbor dues settled"
+        ? "Upkeep settled"
         : afford
-          ? `${game.money - cost}g left after ship maintenance`
-          : `${dockProjection().shortage}g short of maintenance`,
+          ? `${game.money - cost}g left after Ship maintenance`
+          : `${dockProjection().shortage}g short of Ship maintenance`,
       label: afford
         ? game.maintenancePaid
-          ? "Enter shipyard"
-          : `Pay ${cost}g maintenance`
+          ? "Enter Shipyard"
+          : `Pay ${cost}g Ship maintenance`
         : "Review shortfall",
       action: "nextPhase()",
       tone: afford ? "primary" : "danger",
@@ -551,7 +604,7 @@ function renderControls() {
     const last = game.currentRound >= game.maxRounds;
     const tax = getPendingObligations().tax;
     cfg = {
-      hint: `Estimated tax ${tax}g · ${Math.max(0, game.money - tax)}g carried forward`,
+      hint: `Est. Income tax ${tax}g · ${Math.max(0, game.money - tax)}g carried forward`,
       label: last
         ? "Close voyage ledger"
         : `Set sail · Voyage ${game.currentRound + 1}`,
@@ -564,25 +617,34 @@ function renderControls() {
     const isSwap = getMaxModuleSlots() - game.equippedModules.length <= 0;
     if (sel)
       cfg = {
-        hint: `Selected refit: <strong>${sel.name}</strong>`,
+        hint: `Selected Ship Module: <strong>${sel.name}</strong>`,
         label: isSwap ? `Swap in ${sel.name}` : `Install ${sel.name}`,
         action: "confirmDraft('module')",
         tone: "upgrade",
       };
   } else if (game.phase === "module_swap") {
     cfg = {
-      hint: "Choose an installed module above to replace",
+      hint: "Choose an installed Ship Module above to replace",
       label: "",
       action: "",
       tone: "wait",
     };
   } else if (game.phase === "event") {
-    cfg = {
-      hint: "Select a course of action above",
-      label: "",
-      action: "",
-      tone: "wait",
-    };
+    if (game.eventOutcome) {
+      cfg = {
+        hint: "Encounter resolved · Ready to trade at port",
+        label: "Continue to port orders",
+        action: "finishEventOutcome()",
+        tone: "primary",
+      };
+    } else {
+      cfg = {
+        hint: "Select a course of action above",
+        label: "",
+        action: "",
+        tone: "wait",
+      };
+    }
   } else if (game.phase === "bankruptcy") {
     cfg = {
       hint: "Waiting for the remaining captains to finish",
@@ -619,7 +681,9 @@ function renderControls() {
           ? "btn-defer"
           : "btn-primary";
   const ctaText =
-    isMpActive() && [1, "worker_mgmt", 2, 4].includes(game.phase)
+    isMpActive() &&
+    [1, "worker_mgmt", 2, 4].includes(game.phase) &&
+    !cfg.label.startsWith("Ready")
       ? `Ready · ${cfg.label}`
       : cfg.label;
   c.innerHTML = `<div class="dock-left-cluster">${crestBtn}${hintHtml}</div>

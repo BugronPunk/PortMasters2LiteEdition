@@ -10,19 +10,12 @@ function showWelcome() {
 
 document.addEventListener("keydown", (e) => {
   const radioEl =
-    e.target && e.target.closest
-      ? e.target.closest('[role="radio"]')
-      : null;
+    e.target && e.target.closest ? e.target.closest('[role="radio"]') : null;
   if (
     radioEl &&
-    [
-      "ArrowLeft",
-      "ArrowRight",
-      "ArrowUp",
-      "ArrowDown",
-      "Home",
-      "End",
-    ].includes(e.key)
+    ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(
+      e.key,
+    )
   ) {
     const group = radioEl.closest('[role="radiogroup"]');
     const radios = group
@@ -133,7 +126,8 @@ document.addEventListener("keydown", (e) => {
       PM.authed &&
       !modalOpen &&
       !isDrawerOpen() &&
-      [1, "worker_mgmt", 2, 3, 4].includes(game.phase)
+      ([1, "worker_mgmt", 2, 3, 4].includes(game.phase) ||
+        (game.phase === "event" && !!game.eventOutcome))
     )
       nextPhase();
   } else if (e.ctrlKey && e.key.toLowerCase() === "r") {
@@ -147,22 +141,37 @@ document.addEventListener("keydown", (e) => {
 });
 
 document.addEventListener("mouseover", (ev) => {
-  const card = ev.target && ev.target.closest ? ev.target.closest(".slot-card[data-goods]") : null;
-  document.querySelectorAll(".hold-slot").forEach((s) => s.classList.remove("is-hl", "is-hl-warn"));
+  const card =
+    ev.target && ev.target.closest
+      ? ev.target.closest(".slot-card[data-goods]")
+      : null;
+  document
+    .querySelectorAll(".hold-slot")
+    .forEach((s) => s.classList.remove("is-hl", "is-hl-warn"));
   if (!card) return;
   const goods = (card.dataset.goods || "").split(",").filter(Boolean);
   const isOrder = card.classList.contains("order-card");
   goods.forEach((g) => {
-    const slot = document.querySelector(`.hold-slot[data-good="${CSS.escape(g)}"]`);
+    const slot = document.querySelector(
+      `.hold-slot[data-good="${CSS.escape(g)}"]`,
+    );
     if (slot) slot.classList.add(isOrder ? "is-hl" : "is-hl-warn");
   });
 });
 document.addEventListener("mouseout", (ev) => {
-  const fromCard = ev.target && ev.target.closest ? ev.target.closest(".slot-card[data-goods]") : null;
+  const fromCard =
+    ev.target && ev.target.closest
+      ? ev.target.closest(".slot-card[data-goods]")
+      : null;
   if (!fromCard) return;
-  const toCard = ev.relatedTarget && ev.relatedTarget.closest ? ev.relatedTarget.closest(".slot-card[data-goods]") : null;
+  const toCard =
+    ev.relatedTarget && ev.relatedTarget.closest
+      ? ev.relatedTarget.closest(".slot-card[data-goods]")
+      : null;
   if (fromCard !== toCard) {
-    document.querySelectorAll(".hold-slot").forEach((s) => s.classList.remove("is-hl", "is-hl-warn"));
+    document
+      .querySelectorAll(".hold-slot")
+      .forEach((s) => s.classList.remove("is-hl", "is-hl-warn"));
   }
 });
 

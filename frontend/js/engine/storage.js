@@ -52,7 +52,10 @@ function applyState(d) {
   );
   game.selectedLane = SEA_LANES.find((l) => l.id === laneId) || null;
   game.currentEvent = EVENTS.find((e) => e.id === eventId) || null;
-  if (game.phase === "event" && !game.currentEvent) game.phase = 2;
+  if (game.phase !== "event") game.eventOutcome = null;
+  if (game.phase === "event" && !game.currentEvent && !game.eventOutcome)
+    game.phase = 2;
+  game.guidedMode = !!data.guidedMode && !isMpActive();
   game.modifierFlags =
     data.modifierFlags && typeof data.modifierFlags === "object"
       ? data.modifierFlags
@@ -61,9 +64,7 @@ function applyState(d) {
     Array.isArray(data._laneChoices) ? data._laneChoices : []
   )
     .map((l) => SEA_LANES.find((x) => x.id === (l && l.id ? l.id : l)))
-    .filter(
-      (l, i, arr) => l && arr.findIndex((x) => x && x.id === l.id) === i,
-    );
+    .filter((l, i, arr) => l && arr.findIndex((x) => x && x.id === l.id) === i);
   if (!game._laneChoices.length) {
     game._laneChoices = pickLaneChoices(game.currentRound);
   }
@@ -97,8 +98,7 @@ function applyState(d) {
         Number(worker.producedCount ?? worker.crafts ?? 0) || 0;
       return {
         task:
-          typeof worker.task === "string" &&
-          allowedTasks.includes(worker.task)
+          typeof worker.task === "string" && allowedTasks.includes(worker.task)
             ? worker.task
             : null,
         producedCount,
@@ -132,9 +132,7 @@ function applyState(d) {
   ];
   game.banes = [
     ...new Set(
-      (Array.isArray(data.banes) ? data.banes : []).filter(
-        (id) => BANES[id],
-      ),
+      (Array.isArray(data.banes) ? data.banes : []).filter((id) => BANES[id]),
     ),
   ];
   game.resourceCards = (
@@ -190,8 +188,7 @@ function applyState(d) {
     ? data._draftChoices
         .map(canonicalModule)
         .filter(
-          (m, i, arr) =>
-            m && arr.findIndex((x) => x && x.id === m.id) === i,
+          (m, i, arr) => m && arr.findIndex((x) => x && x.id === m.id) === i,
         )
     : null;
   game._newModule = canonicalModule(data._newModule);
@@ -221,10 +218,7 @@ function saveGame() {
     game.phase === "endgame" ||
     game.phase === "bankruptcy"
   ) {
-    showToast(
-      "This run has ended. Start a new run to save again.",
-      "amber",
-    );
+    showToast("This run has ended. Start a new run to save again.", "amber");
     return false;
   }
   try {
@@ -286,10 +280,7 @@ function playSound() {
       _audioCtx.currentTime + 0.09,
     );
     gain.gain.setValueAtTime(0.16, _audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(
-      0.005,
-      _audioCtx.currentTime + 0.25,
-    );
+    gain.gain.exponentialRampToValueAtTime(0.005, _audioCtx.currentTime + 0.25);
     osc.start();
     osc.stop(_audioCtx.currentTime + 0.25);
   } catch {}

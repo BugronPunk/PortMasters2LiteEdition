@@ -56,6 +56,8 @@ const game = {
   boonRerollUsed: false,
   currentBoonChoices: [],
   currentEvent: null,
+  eventOutcome: null,
+  guidedMode: false,
   soundEnabled: true,
   _draftChoices: null,
   _newModule: null,
@@ -73,9 +75,7 @@ function getMetaStats() {
       xp: PM.user.xp || 0,
       bestScore: PM.user.best_score || 0,
       runs: PM.user.runs_cleared || 0,
-      unlocked: Array.isArray(PM.user.unlocked)
-        ? [...PM.user.unlocked]
-        : [],
+      unlocked: Array.isArray(PM.user.unlocked) ? [...PM.user.unlocked] : [],
     };
   }
   return { xp: 0, bestScore: 0, runs: 0, unlocked: [] };
@@ -84,16 +84,9 @@ function getMetaStats() {
 function saveMetaStats(data) {
   if (window.PM && PM.user) {
     PM.user.xp = Math.max(PM.user.xp || 0, data.xp || 0);
-    PM.user.best_score = Math.max(
-      PM.user.best_score || 0,
-      data.bestScore || 0,
-    );
-    PM.user.runs_cleared = Math.max(
-      PM.user.runs_cleared || 0,
-      data.runs || 0,
-    );
-    if (Array.isArray(data.unlocked))
-      PM.user.unlocked = [...data.unlocked];
+    PM.user.best_score = Math.max(PM.user.best_score || 0, data.bestScore || 0);
+    PM.user.runs_cleared = Math.max(PM.user.runs_cleared || 0, data.runs || 0);
+    if (Array.isArray(data.unlocked)) PM.user.unlocked = [...data.unlocked];
     if (typeof wsSend === "function" && PM.authed && !isMpActive()) {
       wsSend({
         type: "sync_meta",
@@ -123,9 +116,7 @@ function getRankInfo(xp = null) {
       : RANK_THRESHOLDS[RANK_THRESHOLDS.length - 1] +
         (rank - RANK_THRESHOLDS.length) * 450;
   const nextFloor =
-    rank < RANK_THRESHOLDS.length
-      ? RANK_THRESHOLDS[rank]
-      : curFloor + 450;
+    rank < RANK_THRESHOLDS.length ? RANK_THRESHOLDS[rank] : curFloor + 450;
   const pct = Math.min(
     100,
     Math.max(
@@ -218,20 +209,14 @@ function hasBane(id) {
   return game.banes.includes(id);
 }
 function getMaxModuleSlots() {
-  return (
-    game.shipLevel + (game.shipTypeId === "treasure_carrack" ? 1 : 0)
-  );
+  return game.shipLevel + (game.shipTypeId === "treasure_carrack" ? 1 : 0);
 }
 
 function addRelic(id) {
   if (!RELICS[id] || hasRelic(id)) return false;
   game.relics.push(id);
   if (id === "loom_of_suzhou") {
-    for (const list of [
-      game.weavers,
-      game.masterWeavers,
-      game.sachetMakers,
-    ]) {
+    for (const list of [game.weavers, game.masterWeavers, game.sachetMakers]) {
       for (const w of list || []) {
         if (!w.isSkilled && (w.producedCount || 0) >= 1) {
           w.isSkilled = true;
@@ -272,9 +257,7 @@ function cleanseBane(id) {
   game.money -= BANE_CLEANSE_COST;
   game.roundCosts += BANE_CLEANSE_COST;
   game.banes = game.banes.filter((b) => b !== id);
-  log(
-    `Cleansed ${bane.name} at the Shipyard for ${BANE_CLEANSE_COST} Gold.`,
-  );
+  log(`Cleansed ${bane.name} at the Shipyard for ${BANE_CLEANSE_COST} Gold.`);
   showToast(`Cleansed ${bane.name}!`, "emerald", id);
   triggerJuice();
   render();
@@ -296,9 +279,7 @@ function checkAchievements() {
   if (game.relics.length >= 3) unlockAchievement("relic_3");
   if (game.shipLevel >= 3) unlockAchievement("full_rig");
   const totalWorkers =
-    game.weavers.length +
-    game.masterWeavers.length +
-    game.sachetMakers.length;
+    game.weavers.length + game.masterWeavers.length + game.sachetMakers.length;
   if (totalWorkers >= 3) unlockAchievement("artisan_guild");
 }
 

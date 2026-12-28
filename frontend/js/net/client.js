@@ -10,6 +10,7 @@ const PM = {
   authError: "",
   authDraftUser: "",
   hubTab: "solo",
+  guidedPref: null,
   historyFilter: "all",
   history: [],
   online: [],
@@ -28,9 +29,7 @@ window.PM = PM;
 
 function getSaveKey() {
   const u =
-    PM.user && PM.user.username
-      ? PM.user.username.toLowerCase()
-      : "guest";
+    PM.user && PM.user.username ? PM.user.username.toLowerCase() : "guest";
   return `portmasters_save_${u}`;
 }
 
@@ -240,8 +239,7 @@ function handleServerMsg(msg) {
         }
       }
       renderInviteBanners();
-      if (PM.authed && game.phase === 0 && !PM.mpResult)
-        refreshHubRight();
+      if (PM.authed && game.phase === 0 && !PM.mpResult) refreshHubRight();
       break;
     case "invite_received":
       showToast(`Invite from ${msg.invite.sender_name}!`, "teal");
@@ -286,8 +284,7 @@ function handleServerMsg(msg) {
       PM.history = Array.isArray(msg.history) ? msg.history : [];
       if (msg.cleared_count !== undefined)
         showToast("All match records deleted.", "emerald");
-      else if (msg.deleted_id)
-        showToast("Match record deleted.", "emerald");
+      else if (msg.deleted_id) showToast("Match record deleted.", "emerald");
       if (game.phase === 0 && PM.hubTab === "history") refreshHubRight();
       break;
     case "match_started":
@@ -356,8 +353,7 @@ function handleServerMsg(msg) {
       const meSt = Array.isArray(msg.standings)
         ? msg.standings.find(
             (st) =>
-              st.user_id === PM.user?.id ||
-              st.username === PM.user?.username,
+              st.user_id === PM.user?.id || st.username === PM.user?.username,
           )
         : null;
       if (
@@ -385,9 +381,7 @@ function setAuthMode(mode) {
 
 function submitAuthForm(ev) {
   ev.preventDefault();
-  const u = (
-    document.getElementById("auth-username")?.value || ""
-  ).trim();
+  const u = (document.getElementById("auth-username")?.value || "").trim();
   const pw = document.getElementById("auth-password")?.value || "";
   PM.authDraftUser = u;
   if (!PM.connected) {
@@ -440,14 +434,22 @@ function refreshHubRight() {
   const pane = document.getElementById("hub-right-pane");
   if (!pane || game.phase !== 0 || PM.mpResult) return;
   if (PM.hubTab === "multi") {
-        const focus = pane.contains(document.activeElement) ? document.activeElement.dataset.focusKey : "";
-        const scroll = Array.from(pane.querySelectorAll(".mp-scroll"),el=>el.scrollTop);
-        pane.innerHTML = buildMultiLobbyHTML();
-        pane.querySelectorAll(".mp-scroll").forEach((el,i)=>{el.scrollTop=scroll[i] || 0});
-        if (focus) pane.querySelector(`[data-focus-key="${CSS.escape(focus)}"]`)?.focus({preventScroll:true});
-      }
-  else if (PM.hubTab === "history")
-    pane.innerHTML = buildHistoryPaneHTML();
+    const focus = pane.contains(document.activeElement)
+      ? document.activeElement.dataset.focusKey
+      : "";
+    const scroll = Array.from(
+      pane.querySelectorAll(".mp-scroll"),
+      (el) => el.scrollTop,
+    );
+    pane.innerHTML = buildMultiLobbyHTML();
+    pane.querySelectorAll(".mp-scroll").forEach((el, i) => {
+      el.scrollTop = scroll[i] || 0;
+    });
+    if (focus)
+      pane
+        .querySelector(`[data-focus-key="${CSS.escape(focus)}"]`)
+        ?.focus({ preventScroll: true });
+  } else if (PM.hubTab === "history") pane.innerHTML = buildHistoryPaneHTML();
 }
 
 function getCdLeft(targetId) {
@@ -463,9 +465,7 @@ function getCdLeft(targetId) {
 
 function submitHostRoom(ev) {
   ev.preventDefault();
-  const name = (
-    document.getElementById("host-room-name")?.value || ""
-  ).trim();
+  const name = (document.getElementById("host-room-name")?.value || "").trim();
   const max_players = parseInt(
     document.getElementById("host-room-max")?.value || "5",
     10,

@@ -217,7 +217,11 @@ function buildSoloBuilderHTML() {
           </div>
         </div>
         <div class="folio-foot">
-          <div class="folio-meta"><span>8 voyages · 5 ports</span><span>Manual save</span></div>
+          <div class="folio-meta"><span>Survive 8 voyages</span><span>Reputation wins</span></div>
+          <button type="button" class="guide-toggle-row${shouldStartGuided() ? " is-on" : ""}" aria-pressed="${shouldStartGuided()}" onclick="toggleHubGuided()">
+            <span class="guide-toggle-left">${uiIcon("compass")}<span><strong>Guided First Voyage</strong><small>First Mate highlights each step on Voyage 1</small></span></span>
+            <span class="guide-toggle-pill">${shouldStartGuided() ? "On" : "Off"}</span>
+          </button>
           <button type="button" class="btn btn-gilt-hero btn-lg btn-block" onclick="launchSelectedRun()"><span>Set sail</span>${uiIcon("arrowRight")}</button>
           ${saved ? `<button type="button" class="btn btn-secondary btn-block" onclick="loadGame()"><span>Resume voyage ${saved.round} · ${saved.money}g</span></button>` : ""}
         </div>
@@ -228,18 +232,31 @@ function buildSoloBuilderHTML() {
 
 function openInviteRoomModal() {
   const others = PM.online.filter((p) => !p.is_self);
-  const rows = others.length ? others.map((pl) => {
-    const cd = getCdLeft(pl.user_id);
-    const busy = pl.status !== "idle";
-    const pending = PM.outgoingInvites.some((i) => i.target_id === pl.user_id);
-    let act = "";
-    if (busy) act = `<span class="chip">${pl.status === "in_match" ? "At sea" : "Seated"}</span>`;
-    else if (pending) act = `<span class="chip chip-gilt">Invited</span>`;
-    else if (cd > 0) act = buildCooldownPill(cd);
-    else act = `<button type="button" class="btn btn-primary btn-sm" onclick="pmInviteRoom(${pl.user_id});closeModal()">Invite</button>`;
-    const statusText = pl.status === "idle" ? "Available" : pl.status === "in_match" ? "At sea" : "In room";
-    return `<div class="mp-row" style="padding:8px 2px;border-color:var(--rule-dark)"><div class="mp-row-user">${captainMedallion("fleet_commander", { rank: pl.rank, size: "sm", status: pl.status })}<div class="mp-row-left"><strong style="color:var(--chalk-1)">${escapeHtml(pl.username)}</strong><span style="color:var(--chalk-3)">Rank ${pl.rank} · ${statusText}</span></div></div>${act}</div>`;
-  }).join("") : `<p class="modal-body-text">No other captains are currently in port.</p>`;
+  const rows = others.length
+    ? others
+        .map((pl) => {
+          const cd = getCdLeft(pl.user_id);
+          const busy = pl.status !== "idle";
+          const pending = PM.outgoingInvites.some(
+            (i) => i.target_id === pl.user_id,
+          );
+          let act = "";
+          if (busy)
+            act = `<span class="chip">${pl.status === "in_match" ? "At sea" : "Seated"}</span>`;
+          else if (pending) act = `<span class="chip chip-gilt">Invited</span>`;
+          else if (cd > 0) act = buildCooldownPill(cd);
+          else
+            act = `<button type="button" class="btn btn-primary btn-sm" onclick="pmInviteRoom(${pl.user_id});closeModal()">Invite</button>`;
+          const statusText =
+            pl.status === "idle"
+              ? "Available"
+              : pl.status === "in_match"
+                ? "At sea"
+                : "In room";
+          return `<div class="mp-row" style="padding:8px 2px;border-color:var(--rule-dark)"><div class="mp-row-user">${captainMedallion("fleet_commander", { rank: pl.rank, size: "sm", status: pl.status })}<div class="mp-row-left"><strong style="color:var(--chalk-1)">${escapeHtml(pl.username)}</strong><span style="color:var(--chalk-3)">Rank ${pl.rank} · ${statusText}</span></div></div>${act}</div>`;
+        })
+        .join("")
+    : `<p class="modal-body-text">No other captains are currently in port.</p>`;
   showModal(`
     <div class="modal-head">
       <div><p class="stage-eyebrow">Public room</p><h2 class="modal-title">Invite a captain</h2></div>
@@ -260,7 +277,8 @@ function buildCooldownPill(secs) {
 function buildMultiLobbyHTML() {
   const myRoom = PM.myRoom;
   const amHost = myRoom && myRoom.host_id === PM.user?.id;
-  const myMember = myRoom && myRoom.members.find((m) => m.user_id === PM.user?.id);
+  const myMember =
+    myRoom && myRoom.members.find((m) => m.user_id === PM.user?.id);
   const seatPips = (cur, max) =>
     `<span class="seat-pips" aria-hidden="true">${Array.from({ length: max }, (_, i) => `<span class="seat-pip${i < cur ? " is-on" : ""}"></span>`).join("")}</span>`;
 
@@ -269,10 +287,16 @@ function buildMultiLobbyHTML() {
     for (let i = 0; i < myRoom.max_players; i++) {
       const m = myRoom.members[i];
       if (m) {
-        const capName = CAPTAINS.find((c) => c.id === m.captain_id)?.name || "Captain";
-        const shipName = SHIP_TYPES.find((s) => s.id === m.ship_id)?.name || "Ship";
+        const capName =
+          CAPTAINS.find((c) => c.id === m.captain_id)?.name || "Captain";
+        const shipName =
+          SHIP_TYPES.find((s) => s.id === m.ship_id)?.name || "Ship";
         const onlineMatch = PM.online.find((o) => o.user_id === m.user_id);
-        const capRank = onlineMatch ? onlineMatch.rank : m.user_id === PM.user?.id ? getRankInfo().rank : 1;
+        const capRank = onlineMatch
+          ? onlineMatch.rank
+          : m.user_id === PM.user?.id
+            ? getRankInfo().rank
+            : 1;
         berths.push(`<article class="berth-col card${m.user_id === PM.user?.id ? " is-self" : ""}">
           <div class="berth-top">
             <span class="berth-num">0${i + 1}</span>
@@ -284,13 +308,16 @@ function buildMultiLobbyHTML() {
             <div class="berth-meta">${escapeHtml(capName)}<br>${escapeHtml(shipName)}</div>
           </div>
           <div class="berth-foot">
-            ${amHost && myRoom.mode === "room" && m.user_id !== PM.user?.id
-              ? `<button type="button" class="btn btn-risk-outline btn-sm" onclick="pmKick(${m.user_id})">Remove</button>`
-              : `<span class="chip${myRoom.mode === "duel" && m.ready ? " chip-jade" : ""}">${myRoom.mode === "duel" ? (m.ready ? "Ready to sail" : "Preparing") : "Aboard"}</span>`}
+            ${
+              amHost && myRoom.mode === "room" && m.user_id !== PM.user?.id
+                ? `<button type="button" class="btn btn-risk-outline btn-sm" onclick="pmKick(${m.user_id})">Remove</button>`
+                : `<span class="chip${myRoom.mode === "duel" && m.ready ? " chip-jade" : ""}">${myRoom.mode === "duel" ? (m.ready ? "Ready to sail" : "Preparing") : "Aboard"}</span>`
+            }
           </div>
         </article>`);
       } else {
-        const canInv = amHost && myRoom.mode === "room" && myRoom.count < myRoom.max_players;
+        const canInv =
+          amHost && myRoom.mode === "room" && myRoom.count < myRoom.max_players;
         berths.push(`<div class="berth-col is-vacant">
           <span class="berth-num">0${i + 1}</span>
           ${uiIcon("users")}
@@ -299,12 +326,14 @@ function buildMultiLobbyHTML() {
         </div>`);
       }
     }
-    const canInvFooter = amHost && myRoom.mode === "room" && myRoom.count < myRoom.max_players;
-    const primaryRoomBtn = myRoom.mode === "duel"
-      ? `<button type="button" class="btn ${myMember?.ready ? "btn-done" : "btn-primary"}" onclick="wsSend({type:'room_loadout',ready:${!myMember?.ready},captain_id:game.selectedCaptainId||'fleet_commander',ship_id:game.selectedShipTypeId||'merchant_junk'})">${myMember?.ready ? "Ready · Cancel" : "Ready to duel"}</button>`
-      : amHost
-        ? `<div style="display:flex;gap:8px;align-items:center">${canInvFooter ? `<button type="button" class="btn btn-secondary" onclick="openInviteRoomModal()">Invite</button>` : ""}<button type="button" class="btn btn-brass" onclick="wsSend({type:'room_start'})" ${myRoom.count < 2 ? "disabled" : ""}>${myRoom.count < 2 ? "Need 2 captains" : "Start match"}${uiIcon("arrowRight")}</button></div>`
-        : `<span class="chip">Waiting for host</span>`;
+    const canInvFooter =
+      amHost && myRoom.mode === "room" && myRoom.count < myRoom.max_players;
+    const primaryRoomBtn =
+      myRoom.mode === "duel"
+        ? `<button type="button" class="btn ${myMember?.ready ? "btn-done" : "btn-primary"}" onclick="wsSend({type:'room_loadout',ready:${!myMember?.ready},captain_id:game.selectedCaptainId||'fleet_commander',ship_id:game.selectedShipTypeId||'merchant_junk'})">${myMember?.ready ? "Ready · Cancel" : "Ready to duel"}</button>`
+        : amHost
+          ? `<div style="display:flex;gap:8px;align-items:center">${canInvFooter ? `<button type="button" class="btn btn-secondary" onclick="openInviteRoomModal()">Invite</button>` : ""}<button type="button" class="btn btn-brass" onclick="wsSend({type:'room_start'})" ${myRoom.count < 2 ? "disabled" : ""}>${myRoom.count < 2 ? "Need 2 captains" : "Start match"}${uiIcon("arrowRight")}</button></div>`
+          : `<span class="chip">Waiting for host</span>`;
     return `<div class="mp-shell in-room">
       <div class="mp-hero-bar slate-card">
         <div class="mp-hero-copy">
@@ -331,15 +360,21 @@ function buildMultiLobbyHTML() {
       <span class="chip chip-gilt">${PM.rooms.length} open</span>
     </div>
     <div class="mp-scroll">
-      ${PM.rooms.length
-        ? PM.rooms.map((r) => `<div class="mp-row">
+      ${
+        PM.rooms.length
+          ? PM.rooms
+              .map(
+                (r) => `<div class="mp-row">
             <div class="mp-row-left">
               <strong>${escapeHtml(r.name)}</strong>
               <span>${seatPips(r.count, r.max_players)} Host: ${escapeHtml(r.host_name)} (${r.count}/${r.max_players})</span>
             </div>
             <button type="button" class="btn btn-primary btn-sm" data-focus-key="join-room-${escapeHtml(r.id)}" onclick="pmJoinRoom('${r.id}')" ${r.count >= r.max_players ? "disabled" : ""}>${r.count >= r.max_players ? "Full" : "Join"}</button>
-          </div>`).join("")
-        : `<div class="mp-empty">${uiIcon("mapPin")}<span>No public rooms open yet.<br>Host a room for up to 5 captains.</span></div>`}
+          </div>`,
+              )
+              .join("")
+          : `<div class="mp-empty">${uiIcon("mapPin")}<span>No public rooms open yet.<br>Host a room for up to 5 captains.</span></div>`
+      }
     </div>
     <div class="mp-pane-foot">${uiIcon("info")}<span>Public rooms hold 2 to 5 captains. Hosts can invite or remove seats.</span></div>
   </section>`;
@@ -350,18 +385,30 @@ function buildMultiLobbyHTML() {
       <span class="chip chip-jade">${PM.online.length} online</span>
     </div>
     <div class="mp-scroll">
-      ${others.length
-        ? others.map((pl) => {
-            const cd = getCdLeft(pl.user_id);
-            const busy = pl.status !== "idle";
-            const pending = PM.outgoingInvites.some((i) => i.target_id === pl.user_id);
-            let act = "";
-            if (busy) act = `<span class="chip">${pl.status === "in_match" ? "At sea" : "Seated"}</span>`;
-            else if (pending) act = `<span class="chip chip-gilt">Invited</span>`;
-            else if (cd > 0) act = buildCooldownPill(cd);
-            else act = `<button type="button" class="btn btn-primary btn-sm" data-focus-key="duel-${pl.user_id}" onclick="pmInviteDirect(${pl.user_id})">Duel</button>`;
-            const statusText = pl.status === "idle" ? "Available" : pl.status === "in_match" ? "At sea" : "In room";
-            return `<div class="mp-row">
+      ${
+        others.length
+          ? others
+              .map((pl) => {
+                const cd = getCdLeft(pl.user_id);
+                const busy = pl.status !== "idle";
+                const pending = PM.outgoingInvites.some(
+                  (i) => i.target_id === pl.user_id,
+                );
+                let act = "";
+                if (busy)
+                  act = `<span class="chip">${pl.status === "in_match" ? "At sea" : "Seated"}</span>`;
+                else if (pending)
+                  act = `<span class="chip chip-gilt">Invited</span>`;
+                else if (cd > 0) act = buildCooldownPill(cd);
+                else
+                  act = `<button type="button" class="btn btn-primary btn-sm" data-focus-key="duel-${pl.user_id}" onclick="pmInviteDirect(${pl.user_id})">Duel</button>`;
+                const statusText =
+                  pl.status === "idle"
+                    ? "Available"
+                    : pl.status === "in_match"
+                      ? "At sea"
+                      : "In room";
+                return `<div class="mp-row">
               <div class="mp-row-user">
                 ${captainMedallion("fleet_commander", { rank: pl.rank, size: "sm", status: pl.status })}
                 <div class="mp-row-left">
@@ -371,8 +418,10 @@ function buildMultiLobbyHTML() {
               </div>
               ${act}
             </div>`;
-          }).join("")
-        : `<div class="mp-empty">${uiIcon("users")}<span>Quiet harbor for now.<br>Invite a friend to sail head to head.</span></div>`}
+              })
+              .join("")
+          : `<div class="mp-empty">${uiIcon("users")}<span>Quiet harbor for now.<br>Invite a friend to sail head to head.</span></div>`
+      }
     </div>
     <div class="mp-pane-foot">${uiIcon("mail")}<span>A declined duel or room invite sets a 20s cooldown for that captain.</span></div>
   </section>`;
@@ -423,10 +472,17 @@ function openHostRoomModal() {
 function renderInviteBanners() {
   const root = document.getElementById("invite-banner-root");
   if (!root) return;
-  if (!PM.incomingInvites.length) { root.innerHTML = ""; return; }
-  root.innerHTML = PM.incomingInvites.map((inv) => {
-    const pct = Math.max(0, Math.min(100, Math.round((inv.expires_in / 45) * 100)));
-    return `<div class="invite-toast">
+  if (!PM.incomingInvites.length) {
+    root.innerHTML = "";
+    return;
+  }
+  root.innerHTML = PM.incomingInvites
+    .map((inv) => {
+      const pct = Math.max(
+        0,
+        Math.min(100, Math.round((inv.expires_in / 45) * 100)),
+      );
+      return `<div class="invite-toast">
       <div class="invite-toast-head">
         <strong>${uiIcon("mail")}<span>${inv.kind === "room" ? "Room invite" : "Duel invite"}</span></strong>
         <span class="chip chip-dark is-gold tnum">${inv.expires_in}s</span>
@@ -438,16 +494,38 @@ function renderInviteBanners() {
       </div>
       <div class="invite-fuse" aria-hidden="true"><div class="invite-fuse-bar" style="width:${pct}%"></div></div>
     </div>`;
-  }).join("");
+    })
+    .join("");
 }
 
 function buildHistoryPaneHTML() {
   const f = PM.historyFilter || "all";
-  const rows = PM.history.filter((r) => f === "all" ? true : f === "solo" ? r.mode === "solo" : r.mode !== "solo");
-  const wins = PM.history.filter((r) => r.outcome === "won" || r.outcome === "victory").length;
-  const best = PM.history.reduce((m, r) => Math.max(m, r.score || 0), PM.user?.best_score || 0);
-  const outcomeTone = { won: "chip-pos", victory: "chip-pos", draw: "chip-gilt", lost: "chip-danger", bankrupt: "chip-danger", left: "" };
-  const outcomeText = { won: "Won", victory: "Victory", draw: "Draw", lost: "Lost", bankrupt: "Bankrupt", left: "Left" };
+  const rows = PM.history.filter((r) =>
+    f === "all" ? true : f === "solo" ? r.mode === "solo" : r.mode !== "solo",
+  );
+  const wins = PM.history.filter(
+    (r) => r.outcome === "won" || r.outcome === "victory",
+  ).length;
+  const best = PM.history.reduce(
+    (m, r) => Math.max(m, r.score || 0),
+    PM.user?.best_score || 0,
+  );
+  const outcomeTone = {
+    won: "chip-pos",
+    victory: "chip-pos",
+    draw: "chip-gilt",
+    lost: "chip-danger",
+    bankrupt: "chip-danger",
+    left: "",
+  };
+  const outcomeText = {
+    won: "Won",
+    victory: "Victory",
+    draw: "Draw",
+    lost: "Lost",
+    bankrupt: "Bankrupt",
+    left: "Left",
+  };
   return `
     <div class="history-wrap">
       <div class="history-kpi">
@@ -464,13 +542,26 @@ function buildHistoryPaneHTML() {
         <button type="button" class="btn btn-risk-outline btn-sm" onclick="confirmClearHistory()" ${PM.history.length ? "" : "disabled"}>${uiIcon("trash")}<span>Delete all</span></button>
       </div>
       <div class="history-list-shell card">
-        ${rows.length
-          ? rows.map((r) => {
-              const when = r.played_at ? r.played_at.replace("T", " ").replace(/-/g, ".").slice(0, 16) : "";
-              const opp = r.mode !== "solo" && Array.isArray(r.players)
-                ? `vs ${r.players.filter((x) => x.username !== PM.user?.username).map((x) => x.username).join(", ") || "Fleet"}`
-                : "Solo voyage";
-              return `<div class="history-card">
+        ${
+          rows.length
+            ? rows
+                .map((r) => {
+                  const when = r.played_at
+                    ? r.played_at
+                        .replace("T", " ")
+                        .replace(/-/g, ".")
+                        .slice(0, 16)
+                    : "";
+                  const opp =
+                    r.mode !== "solo" && Array.isArray(r.players)
+                      ? `vs ${
+                          r.players
+                            .filter((x) => x.username !== PM.user?.username)
+                            .map((x) => x.username)
+                            .join(", ") || "Fleet"
+                        }`
+                      : "Solo voyage";
+                  return `<div class="history-card">
                 ${gameIcon(r.captain_id || "fleet_commander", "art-md")}
                 <div class="history-meta">
                   <div class="history-top">
@@ -482,8 +573,10 @@ function buildHistoryPaneHTML() {
                 <div class="history-score"><strong>${r.score} Rep</strong><span>${r.gold}g</span></div>
                 <button type="button" class="btn-icon-del" onclick="pmDeleteRecord(${r.id})" title="Delete record" aria-label="Delete match record">${uiIcon("trash")}</button>
               </div>`;
-            }).join("")
-          : `<div class="mp-empty">${uiIcon("history")}<span>No voyages recorded yet.<br>Finish a solo or multiplayer run to fill your archive.</span></div>`}
+                })
+                .join("")
+            : `<div class="mp-empty">${uiIcon("history")}<span>No voyages recorded yet.<br>Finish a solo or multiplayer run to fill your archive.</span></div>`
+        }
       </div>
     </div>
   `;
@@ -509,14 +602,31 @@ function confirmClearHistory() {
   `);
 }
 
+function getSortedMpPlayers() {
+  if (!PM.match || !Array.isArray(PM.match.players)) return [];
+  const rankStatus = { active: 2, bankrupt: 1, left: 0 };
+  return [...PM.match.players].sort((a, b) => {
+    const sr = (rankStatus[b.status] || 0) - (rankStatus[a.status] || 0);
+    if (sr !== 0) return sr;
+    const sc = (b.score || 0) - (a.score || 0);
+    if (sc !== 0) return sc;
+    return (b.gold || 0) - (a.gold || 0);
+  });
+}
+
 function buildMpScoreboardHTML() {
   if (!PM.match) return "";
+  const ordered = getSortedMpPlayers();
   return `
-    <div>
-      <div class="rail-heading"><h3>Fleet standings</h3><span>${PM.match.ready_count}/${PM.match.active_count} ready</span></div>
+    <div class="mp-board-wrap">
+      <div class="rail-heading">
+        <h3>Fleet standings</h3>
+        <button type="button" class="rail-term-btn" onclick="showMpStandingsModal()">Full table</button>
+      </div>
       <div class="mp-board">
-        ${PM.match.players
-          .map((pl) => {
+        ${ordered
+          .map((pl, idx) => {
+            const isSelf = pl.user_id === PM.user?.id;
             const dotCls =
               pl.status !== "active"
                 ? "is-out"
@@ -528,25 +638,99 @@ function buildMpScoreboardHTML() {
             const reconnectLeft = Number.isFinite(pl.reconnect_left)
               ? Math.max(0, pl.reconnect_left)
               : 0;
-            const label =
+            const stateLabel =
               pl.status === "left"
                 ? "Left"
                 : pl.status === "bankrupt"
                   ? "Bankrupt"
                   : !pl.connected
-                    ? reconnectLeft === 1
-                      ? "1s"
-                      : `${reconnectLeft}s`
-                    : `${pl.score}`;
-            return `<div class="mp-player${pl.ready && pl.status === "active" ? " is-ready" : ""}${pl.status !== "active" ? " is-out" : ""}">
-            <span class="mp-player-name"><span class="mp-dot ${dotCls}"></span><span>${escapeHtml(pl.username)}</span></span>
-            <span class="mp-player-stat">${pl.connected && pl.status === "active" ? `${pl.ready ? "Ready" : "Deciding"} · ${label} Rep` : !pl.connected && pl.status === "active" ? `Rejoining · ${label}` : label}</span>
-          </div>`;
+                    ? `Rejoining ${reconnectLeft}s`
+                    : pl.ready
+                      ? "Ready"
+                      : "Playing";
+            const goldVal = Number.isFinite(pl.gold) ? pl.gold : 0;
+            const repVal = Number.isFinite(pl.score) ? pl.score : 0;
+            return `<button type="button" class="mp-player${isSelf ? " is-self" : ""}${pl.ready && pl.status === "active" ? " is-ready" : ""}${pl.status !== "active" ? " is-out" : ""}" onclick="showMpStandingsModal()" title="${escapeHtml(pl.username)}: ${goldVal}g Gold, ${repVal} Reputation, Hull Lv ${pl.ship_level || 0} (${stateLabel})">
+            <span class="mp-player-name"><span class="mp-rank-num">#${idx + 1}</span><span class="mp-dot ${dotCls}"></span><span class="mp-uname">${escapeHtml(pl.username)}</span></span>
+            <span class="mp-player-metrics"><span class="mp-metric-gold">${goldVal}g</span><span class="mp-metric-rep">${repVal}R</span></span>
+          </button>`;
           })
           .join("")}
       </div>
     </div>
   `;
+}
+
+function buildMpStandingsRowsHTML() {
+  if (!PM.match) return "";
+  const ordered = getSortedMpPlayers();
+  return ordered
+    .map((pl, idx) => {
+      const isSelf = pl.user_id === PM.user?.id;
+      const cap = CAPTAINS.find((c) => c.id === pl.captain_id) || CAPTAINS[0];
+      const ship = SHIP_TYPES.find((s) => s.id === pl.ship_id) || SHIP_TYPES[0];
+      const statusText =
+        pl.status === "left"
+          ? "Left"
+          : pl.status === "bankrupt"
+            ? "Bankrupt"
+            : !pl.connected
+              ? `Rejoining (${Math.max(0, pl.reconnect_left || 0)}s)`
+              : pl.ready
+                ? "Ready"
+                : "Deciding";
+      const statusTone =
+        pl.status !== "active"
+          ? "chip-danger"
+          : pl.ready
+            ? "chip-jade"
+            : "chip-dark";
+      return `<div class="mp-live-row${isSelf ? " is-self" : ""}">
+        <span class="mp-live-place">#${idx + 1}</span>
+        ${captainMedallion(cap.id, { size: "sm", ready: pl.status === "active" && pl.ready })}
+        <div class="mp-live-who">
+          <strong>${escapeHtml(pl.username)}${isSelf ? " (you)" : ""}</strong>
+          <span>${escapeHtml(cap.name)} · ${escapeHtml(ship.name)} Lv ${pl.ship_level || 0} · ${pl.relics_count || 0} ${pl.relics_count === 1 ? "Relic" : "Relics"}</span>
+        </div>
+        <div class="mp-live-nums">
+          <span class="mp-live-gold">${pl.gold ?? 0}g</span>
+          <span class="mp-live-rep">${pl.score ?? 0} Rep</span>
+        </div>
+        <span class="chip ${statusTone}">${statusText}</span>
+      </div>`;
+    })
+    .join("");
+}
+
+function showMpStandingsModal() {
+  if (!PM.match) return;
+  showModal(
+    `
+    <div class="modal-head">
+      <div><p class="stage-eyebrow">Voyage ${PM.match.round} of ${PM.match.max_rounds} · Live standings</p><h2 class="modal-title">${escapeHtml(PM.match.name || matchModeLabel(PM.match.mode))}</h2></div>
+      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="Close">${uiIcon("close")}</button>
+    </div>
+    <p class="modal-body-text">Standings update live as captains trade. Highest <strong>Reputation</strong> wins (with <strong>Gold</strong> breaking ties).</p>
+    <div id="mp-standings-live" class="mp-live-list">${buildMpStandingsRowsHTML()}</div>
+    <div class="modal-footer">
+      <span class="modal-footnote">${PM.match.ready_count} of ${PM.match.active_count} active captains ready for next step</span>
+      <div class="modal-footer-end"><button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>Close</button></div>
+    </div>
+  `,
+    { size: "lg" },
+  );
+}
+
+function refreshMpLiveChrome() {
+  if (!isMpActive() || !PM.match) return;
+  const routeRight = document.querySelector(".folio-route-right");
+  if (routeRight && typeof buildMpRouteRightHTML === "function") {
+    routeRight.innerHTML = buildMpRouteRightHTML();
+  }
+  const liveBox = document.getElementById("mp-standings-live");
+  if (liveBox) {
+    liveBox.innerHTML = buildMpStandingsRowsHTML();
+  }
 }
 
 function renderMpResult(p) {

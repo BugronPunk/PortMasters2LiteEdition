@@ -1,9 +1,11 @@
 "use strict";
 
 function artisanOutput(worker) {
-  return (worker.isSkilled ? 2 : 1) +
+  return (
+    (worker.isSkilled ? 2 : 1) +
     (game.modifierFlags.worker_bonus_production || 0) +
-    (hasModule("artisans_workshop") ? 1 : 0);
+    (hasModule("artisans_workshop") ? 1 : 0)
+  );
 }
 
 function processProduction() {
@@ -32,9 +34,11 @@ function processProduction() {
 }
 
 function wageBill() {
-  return game.weavers.length * getWorkerWage("weaver") +
+  return (
+    game.weavers.length * getWorkerWage("weaver") +
     game.masterWeavers.length * getWorkerWage("master") +
-    game.sachetMakers.length * getWorkerWage("sachet_maker");
+    game.sachetMakers.length * getWorkerWage("sachet_maker")
+  );
 }
 
 function payWages() {
@@ -95,9 +99,10 @@ function triggerBankruptcy(cause = "maintenance") {
   if (cause === "wages") {
     game.lossReason = `The fleet reached dock with ${game.money}g and ${wagesDue}g in artisan wages due.`;
   } else if (cause === "zero_after_wages") {
-    game.lossReason = game.workerWages > 0
-      ? `Artisan wages of ${game.workerWages}g used the last gold in the treasury.`
-      : `The treasury reached dock empty with ${maintDue}g in ship maintenance due.`;
+    game.lossReason =
+      game.workerWages > 0
+        ? `Artisan wages of ${game.workerWages}g used the last gold in your balance.`
+        : `Your Ship reached Dock with 0g Gold and ${maintDue}g in ship maintenance due.`;
   } else {
     game.lossReason = `Ship maintenance cost ${maintDue}g. You had ${game.money}g left after wages.`;
   }
@@ -139,16 +144,15 @@ function startPhase4() {
 
 function upgradeShip() {
   if (game.shipLevel >= 3) return;
-  const cost =
-    game.shipUpgradeCost[game.shipLevel] + game.shipUpgradePenalty;
+  const cost = game.shipUpgradeCost[game.shipLevel] + game.shipUpgradePenalty;
   if (game.money < cost) {
-    showToast(`Need ${cost} Gold to upgrade vessel.`, "rose");
+    showToast(`Need ${cost} Gold to upgrade Ship.`, "rose");
     return;
   }
   game.money -= cost;
   game.roundCosts += cost;
   game.shipLevel++;
-  log(`Vessel upgraded to Level ${game.shipLevel} for ${cost}g.`);
+  log(`Ship upgraded to Hull Level ${game.shipLevel} for ${cost}g.`);
   checkAchievements();
   triggerJuice();
   render();
@@ -189,11 +193,7 @@ function equipModule(mod, swapIdx = null) {
   if (swapIdx !== null) {
     const old = game.equippedModules[swapIdx];
     if (!old || old.id === mod.id) return false;
-    if (
-      game.equippedModules.some(
-        (m, i) => i !== swapIdx && m.id === mod.id,
-      )
-    )
+    if (game.equippedModules.some((m, i) => i !== swapIdx && m.id === mod.id))
       return false;
     if (old.id === "bulk_hauler") game.shipUpgradePenalty -= 15;
     if (old.id === "overdrive_engine") game.maintenancePenalty -= 10;
@@ -244,15 +244,18 @@ function settleRoundFinances() {
   const tax = calcIncomeTax(preTax);
   const paid = Math.max(0, Math.min(game.money, tax));
   game.lastSettlement = {
-    round: game.currentRound, revenue: game.roundRevenue, costs: game.roundCosts,
-    tax: paid, shipped: game.orderCount,
-    balance: game.money - paid
+    round: game.currentRound,
+    revenue: game.roundRevenue,
+    costs: game.roundCosts,
+    tax: paid,
+    shipped: game.orderCount,
+    balance: game.money - paid,
   };
   if (tax > 0) {
     game.money -= paid;
-    if (paid >= tax) log(`Paid ${tax}g income tax.`);
-    else if (paid > 0) log(`Paid ${paid}g of ${tax}g income tax.`);
-    else log(`${tax}g income tax due, but the treasury is empty.`);
+    if (paid >= tax) log(`Paid ${tax}g Income tax.`);
+    else if (paid > 0) log(`Paid ${paid}g of ${tax}g Income tax.`);
+    else log(`${tax}g Income tax due, but your Gold balance is 0g.`);
   }
   awardXP(25, `Voyage ${game.currentRound} Cleared`);
   if (game.currentRound === 4) {
@@ -283,12 +286,19 @@ function resetRoundState() {
   game.purchasedCards.clear();
   game.completedOrders.clear();
   game.currentEvent = null;
+  game.eventOutcome = null;
   game._mpFinalSettled = false;
 }
 
 function endRound() {
   settleRoundFinances();
+  const finishedGuided = game.guidedMode && game.currentRound === 1;
   game.currentRound++;
+  if (finishedGuided) {
+    game.guidedMode = false;
+    if (typeof markGuidedDone === "function") markGuidedDone();
+    showToast("First voyage complete! You have the helm now.", "emerald");
+  }
   if (game.currentRound > game.maxRounds) {
     endGame();
     return;
@@ -373,6 +383,8 @@ function resetGameState() {
     boonRerollUsed: false,
     currentBoonChoices: [],
     currentEvent: null,
+    eventOutcome: null,
+    guidedMode: false,
     _draftChoices: null,
     _newModule: null,
     _laneChoices: null,
@@ -428,7 +440,11 @@ function restartGameNow() {
 
 function nextPhase(acceptLoss = false) {
   if (game.gameOver || (isMpActive() && PM.mpWaiting)) return;
-  if ((game.phase === 2 || game.phase === 3) && dockProjection().shortage && acceptLoss !== true) {
+  if (
+    (game.phase === 2 || game.phase === 3) &&
+    dockProjection().shortage &&
+    acceptLoss !== true
+  ) {
     reviewDock();
     return;
   }
@@ -442,6 +458,7 @@ function nextPhase(acceptLoss = false) {
   }
   if (game.phase === 1) completePhase1();
   else if (game.phase === "worker_mgmt") startPhase2WithEventCheck();
+  else if (game.phase === "event" && game.eventOutcome) finishEventOutcome();
   else if (game.phase === 2) completePhase2();
   else if (game.phase === 3) doMaintenance();
   else if (game.phase === 4) endRound();

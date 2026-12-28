@@ -2,10 +2,8 @@
 
 function initializeMpPlayerState(match) {
   const me = findMpMe(match);
-  const cap =
-    CAPTAINS.find((c) => c.id === me?.captain_id) || CAPTAINS[0];
-  const ship =
-    SHIP_TYPES.find((s) => s.id === me?.ship_id) || SHIP_TYPES[0];
+  const cap = CAPTAINS.find((c) => c.id === me?.captain_id) || CAPTAINS[0];
+  const ship = SHIP_TYPES.find((s) => s.id === me?.ship_id) || SHIP_TYPES[0];
   applyLoadoutToRun(cap, ship);
   game.currentRound = match.round || 1;
   game._mpPhaseKey = null;
@@ -55,6 +53,7 @@ function syncMpFromMatch(match) {
   game._mpPhaseKey = `${match.round}:${match.phase}`;
   renderStatus();
   renderControls();
+  if (typeof refreshMpLiveChrome === "function") refreshMpLiveChrome();
 }
 
 function enterMpPhase(round, phase) {
@@ -158,12 +157,7 @@ function pmLeaveMatch() {
 setInterval(() => {
   if (!PM.authed) return;
   const hasCd = Object.keys(PM.cooldowns).length > 0;
-  if (
-    hasCd &&
-    game.phase === 0 &&
-    PM.hubTab === "multi" &&
-    !PM.mpResult
-  ) {
+  if (hasCd && game.phase === 0 && PM.hubTab === "multi" && !PM.mpResult) {
     refreshHubRight();
   }
   if (PM.incomingInvites.length) {
