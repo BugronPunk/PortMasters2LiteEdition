@@ -27,7 +27,7 @@
       style="position: absolute; overflow: hidden"
       aria-hidden="true"
     >
-      <defs id="pm-global-defs">
+      <defs>
         <linearGradient
           id="mt_gold"
           gradientUnits="userSpaceOnUse"
@@ -263,11 +263,11 @@
         </radialGradient>
       </defs>
     </svg>
-    <a id="skip-link-text" class="skip-link" href="#phase-panel"
+    <a class="skip-link" href="#phase-panel" data-i18n="skip_link"
       >Skip to main content</a
     >
 
-    <div id="app" class="game-frame" data-mode="solo" data-ground="aqua">
+    <div id="app" class="game-frame" data-mode="solo">
       <header class="topbar">
         <div class="brand">
           <svg class="brand-seal" viewBox="0 0 48 48" aria-hidden="true">
@@ -283,8 +283,8 @@
             />
           </svg>
           <div class="brand-text">
-            <span id="brand-name-text" class="brand-name">PortMasters 2</span>
-            <span id="brand-sub-text" class="brand-sub">Lite Edition</span>
+            <span data-i18n="brand_name" class="brand-name">PortMasters 2</span>
+            <span data-i18n="brand_sub" class="brand-sub">Lite Edition</span>
           </div>
         </div>
 
@@ -293,13 +293,15 @@
           id="btn-ship-drawer"
           class="ship-id"
           onclick="openShipDrawer()"
-          aria-label="Open flagship and cargo"
+          data-i18n-label="rail_ship_drawer_title"
+          aria-label="Flagship and cargo"
           aria-haspopup="dialog"
         ></button>
 
         <nav
           id="header-stepper"
           class="topbar-mid"
+          data-i18n-label="aria_voyage_progress"
           aria-label="Round progress"
         ></nav>
 
@@ -308,20 +310,20 @@
             id="topbar-hud"
             class="topbar-hud"
             role="group"
+            data-i18n-label="aria_hud_summary"
             aria-label="Gold and Renown summary"
-            hidden
           ></div>
 
           <button
             type="button"
-            id="btn-chat-drawer"
+            data-i18n-label="chat_open_aria"
             class="round-btn chat-toggle-btn"
             onclick="toggleChatDrawer()"
             aria-label="Open fleet chat"
             aria-haspopup="dialog"
             title="Open fleet chat"
           >
-            <span id="ico-chat-btn"></span>
+            <span data-ico="chat"></span>
             <span id="chat-unread-badge" class="chat-unread-badge" hidden
               >0</span
             >
@@ -330,35 +332,42 @@
           <button
             type="button"
             id="btn-manual"
+            data-i18n-label="menu_manual"
             class="round-btn"
             onclick="openStageManual()"
             aria-label="Game Manual"
             title="Game Manual"
           >
-            <span id="ico-manual-btn"></span>
+            <span data-ico="book"></span>
           </button>
 
           <div class="menu-wrap">
             <button
               type="button"
               id="btn-more"
+              data-i18n-label="more_options"
               class="round-btn"
-              onclick="toggleOverflowMenu(event)"
+              onclick="toggleOverflowMenu()"
               aria-label="More options"
               aria-haspopup="menu"
               aria-controls="overflow-menu"
               aria-expanded="false"
               title="More options"
             >
-              <span id="ico-more-btn"></span>
+              <span data-ico="more"></span>
             </button>
             <div
               id="overflow-menu"
               class="overflow-menu"
               role="menu"
+              data-i18n-label="aria_game_menu"
               aria-label="Game menu"
             >
-              <div id="menu-lbl-explore" class="menu-label" role="presentation">
+              <div
+                data-i18n="menu_explore"
+                class="menu-label"
+                role="presentation"
+              >
                 Explore
               </div>
               <button
@@ -371,7 +380,9 @@
                 "
               >
                 <span class="mi-ico" data-ico="trophy"></span>
-                <span id="menu-rank-label">Captain Rank and Trophies</span>
+                <span data-i18n="menu_rank_trophies"
+                  >Captain Rank and Trophies</span
+                >
               </button>
               <button
                 type="button"
@@ -379,11 +390,11 @@
                 role="menuitem"
                 onclick="
                   closeOverflowMenu(true);
-                  showInstructions();
+                  showCodex('flow');
                 "
               >
                 <span class="mi-ico" data-ico="book"></span>
-                <span id="menu-manual-label">Game Manual</span>
+                <span data-i18n="menu_manual">Game Manual</span>
               </button>
               <button
                 type="button"
@@ -395,7 +406,7 @@
                 "
               >
                 <span class="mi-ico" data-ico="lightbulb"></span>
-                <span id="menu-tips-label">Strategy tips</span>
+                <span data-i18n="menu_tips">Strategy tips</span>
               </button>
               <button
                 type="button"
@@ -407,7 +418,7 @@
                 "
               >
                 <span class="mi-ico" data-ico="map"></span>
-                <span id="menu-tour-label">Quick tour</span>
+                <span data-i18n="menu_tour">Quick tour</span>
               </button>
               <button
                 type="button"
@@ -419,11 +430,11 @@
                 "
               >
                 <span class="mi-ico" data-ico="history"></span>
-                <span id="menu-record-label">Match record</span>
+                <span data-i18n="menu_record">Match record</span>
               </button>
               <div class="menu-sep menu-run-sep" role="separator"></div>
               <div
-                id="menu-lbl-voyage"
+                data-i18n="menu_voyage"
                 class="menu-label menu-label-voyage"
                 role="presentation"
               >
@@ -435,11 +446,11 @@
                 role="menuitem"
                 onclick="
                   closeOverflowMenu(true);
-                  handleSaveClick();
+                  saveGame();
                 "
               >
                 <span class="mi-ico" data-ico="save"></span>
-                <span id="menu-save-label">Save voyage</span>
+                <span data-i18n="menu_save">Save voyage</span>
               </button>
               <button
                 type="button"
@@ -451,7 +462,7 @@
                 "
               >
                 <span class="mi-ico" data-ico="log"></span>
-                <span id="menu-log-label">Voyage log</span>
+                <span data-i18n="menu_log">Captain's log</span>
               </button>
               <button
                 type="button"
@@ -463,7 +474,7 @@
                 "
               >
                 <span class="mi-ico" data-ico="compass"></span>
-                <span id="menu-guided-label">Show First Mate guide</span>
+                <span id="menu-guided-label">Show First Mate Guide</span>
               </button>
               <button
                 type="button"
@@ -491,10 +502,14 @@
                 "
               >
                 <span class="mi-ico" data-ico="globe"></span>
-                <span id="menu-lang-label">Switch to Chinese</span>
+                <span data-i18n="menu_lang_switch">Switch to Chinese</span>
               </button>
               <div class="menu-sep menu-run-sep" role="separator"></div>
-              <div id="menu-lbl-session" class="menu-label" role="presentation">
+              <div
+                data-i18n="menu_session"
+                class="menu-label"
+                role="presentation"
+              >
                 Session
               </div>
               <button
@@ -507,7 +522,7 @@
                 "
               >
                 <span class="mi-ico" data-ico="reset"></span>
-                <span id="menu-restart-label">Restart run</span>
+                <span id="menu-restart-label">Restart voyage</span>
               </button>
               <button
                 type="button"
@@ -519,7 +534,7 @@
                 "
               >
                 <span class="mi-ico" data-ico="logout"></span>
-                <span id="menu-logout-label">Sign out</span>
+                <span data-i18n="menu_sign_out">Sign out</span>
               </button>
             </div>
           </div>
@@ -528,7 +543,7 @@
 
       <div id="invite-banner-root" aria-live="assertive"></div>
 
-      <main class="stage-col" id="main-content">
+      <main class="stage-col">
         <section id="phase-panel" class="stage-folio" tabindex="-1"></section>
         <div
           id="phase-status"
@@ -543,6 +558,7 @@
         id="control-panel"
         class="tray"
         role="region"
+        data-i18n-label="aria_stage_action"
         aria-label="Stage action"
       ></footer>
     </div>

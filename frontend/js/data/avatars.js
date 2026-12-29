@@ -86,17 +86,6 @@ const AVATARS = {
     </g>`,
   },
 
-  fallback: {
-    tile: "indigo",
-    svg: `
-    <g>
-      <circle cx="32" cy="32" r="17" fill="none" stroke="url(#mt_gold)" stroke-width="1.05"/>
-      <path d="M32 15l3.2 13.8L49 32l-13.8 3.2L32 49l-3.2-13.8L15 32l13.8-3.2Z" fill="url(#mt_gold)"/>
-      <path d="M32 15v17l-3.2-3.2Z M49 32H32l3.2-3.2Z M32 49V32l3.2 3.2Z M15 32h17l-3.2 3.2Z" fill="#FFF9E6" opacity="0.38"/>
-      <circle cx="32" cy="32" r="2.4" fill="#17242E" stroke="url(#mt_gold_hi)" stroke-width="0.95"/>
-    </g>`,
-  },
-
   merchant_junk: {
     tile: "peach",
     svg: `

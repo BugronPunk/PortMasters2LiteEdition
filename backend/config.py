@@ -11,12 +11,29 @@ DB_PATH = Path(os.environ.get("PM_DB_PATH", str(BASE_DIR / "portmasters.db")))
 HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8765"))
 
-USERNAME_RE = re.compile(r"^[A-Za-z0-9_-]{3,20}$")
-INVITE_EXPIRE_SECONDS = 45.0
-REJECT_COOLDOWN_SECONDS = 20.0
-RECONNECT_GRACE_SECONDS = 60.0
+USERNAME_RE = re.compile(r"[A-Za-z0-9_-]{3,20}")
 SESSION_TTL_DAYS = 30
+
+INVITE_EXPIRE_SECONDS = 45
+REJECT_COOLDOWN_SECONDS = 20
+ROOM_GRACE_SECONDS = 8
+RECONNECT_GRACE_SECONDS = 60
+
+CHAT_HISTORY = 50
+CHAT_MAX_LENGTH = 240
+CHAT_BURST = 5
+CHAT_BURST_SECONDS = 4
+
+MAX_PLAYERS = 5
 MAX_ROUNDS = 8
+MAX_SCORE = 50_000
+MAX_GOLD = 100_000
+MAX_RELICS = 20
+MAX_SHIP_LEVEL = 3
+MAX_XP = 10_000_000
+
+DEFAULT_CAPTAIN = "fleet_commander"
+DEFAULT_SHIP = "merchant_junk"
 
 CAPTAIN_UNLOCK_RANKS = {
     "fleet_commander": 1,
@@ -46,7 +63,7 @@ CRAFTED_GOODS = ("Hemp Garb", "Cloth Tunic", "Fine Brocade", "Scented Sachet")
 PORTS = ("Quanzhou", "Guangzhou", "Ningbo", "Yangzhou", "Hangzhou")
 ARTISAN_TYPES = ("weaver", "master", "sachet_maker")
 AID_MAX_AMOUNT = 500
-AID_REASONS = {
+AID_REASONS = (
     "upkeep",
     "loan",
     "fortune",
@@ -57,10 +74,20 @@ AID_REASONS = {
     "shipping",
     "upgrade",
     "cleanse",
-}
+)
 
-RANK_THRESHOLDS = [0, 100, 240, 420, 650, 920, 1250, 1650]
-PHASE_ORDER = [
+ACHIEVEMENTS = (
+    "first_win",
+    "tycoon_300",
+    "rich_250",
+    "relic_3",
+    "full_rig",
+    "artisan_guild",
+)
+RANK_THRESHOLDS = (0, 100, 240, 420, 650, 920, 1250, 1650)
+XP_PER_EXTRA_RANK = 450
+OUTCOME_XP = {"won": 95, "draw": 65, "lost": 45, "bankrupt": 20, "left": 0}
+PHASE_ORDER = (
     "sea_lane",
     "boon",
     "cargo",
@@ -68,4 +95,4 @@ PHASE_ORDER = [
     "orders",
     "maintenance",
     "shipyard",
-]
+)

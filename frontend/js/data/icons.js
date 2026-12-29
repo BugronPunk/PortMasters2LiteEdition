@@ -21,8 +21,6 @@ const UI_ICONS = {
     '<path d="M20.5 4.5V9.5H15.5M3.5 19.5V14.5H8.5M19.8 9.3A8.3 8.3 0 0 0 5 7.8M4.2 14.7A8.3 8.3 0 0 0 19 16.2" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
   reset:
     '<path d="M4.2 4.5V10H9.7M4.9 9.6A8.2 8.2 0 1 1 4.6 15" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
-  mapPin:
-    '<path fill-rule="evenodd" d="M12 22C16.8 16.6 20 13 20 9A8 8 0 0 0 4 9C4 13 7.2 16.6 12 22ZM12 5.6A3.4 3.4 0 1 0 12 12.4A3.4 3.4 0 1 0 12 5.6Z" fill="currentColor"/>',
   book: '<path d="M11 6.6C8.9 4.8 6 4.2 3.6 4.4C2.9 4.5 2.5 4.9 2.5 5.6V17.2C2.5 17.9 2.9 18.3 3.6 18.3C6.2 18.2 8.9 18.8 11 20.5ZM13 6.6C15.1 4.8 18 4.2 20.4 4.4C21.1 4.5 21.5 4.9 21.5 5.6V17.2C21.5 17.9 21.1 18.3 20.4 18.3C17.8 18.2 15.1 18.8 13 20.5Z" fill="currentColor"/>',
   bookmark:
     '<path d="M7 3.5H17A1.5 1.5 0 0 1 18.5 5V20L12 15.5L5.5 20V5A1.5 1.5 0 0 1 7 3.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
@@ -66,7 +64,6 @@ const UI_ICONS = {
   globe:
     '<circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3.4 12H20.600M12 3.200C16.4 7.8 16.4 16.2 12 20.800C7.6 16.2 7.6 7.8 12 3.200Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
   send: '<path d="M3 11.200L20.8 3.200L14.6 20.800L11.2 13.200Z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
-  wave: '<path d="M2.5 16C8 16 7 5 14.5 5C19 5 21.5 8 20.8 11.200C20.2 13.8 16.5 14.3 15.5 11.800M2.5 20.500C5.5 18.5 8 18.5 11 20C14 21.5 18 21.5 21.5 19" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 
 const ART_TILES = {
@@ -75,7 +72,6 @@ const ART_TILES = {
   celadon: "#ddf4e7",
   mist: "#dff2fb",
   ochre: "#ffe3a8",
-  dawn: "#ffe0d8",
   peach: "#ffe2c2",
   sky: "#cdebf8",
   indigo: "#1f5f78",
@@ -93,45 +89,24 @@ function gameIcon(key, cls = "art-md") {
     return `<span class="art-box is-captain ${cls}" data-art="${key}" aria-hidden="true"></span>`;
   if (RESOURCES.includes(key) || PRODUCTS.includes(key))
     return `<span class="art-box is-good ${cls}" data-art="${key}" aria-hidden="true"></span>`;
-  const art = AVATARS[key] || AVATARS.fallback;
+  const art = AVATARS[key];
   const box = key === "player_avatar" ? "0 0 64 64" : "7 7 50 50";
-  return `<span class="art-box ${cls}" aria-hidden="true"><svg viewBox="${box}"><rect width="64" height="64" fill="${ART_TILES[art.tile] || ART_TILES.washi}"/>${art.svg}</svg></span>`;
+  return `<span class="art-box ${cls}" aria-hidden="true"><svg viewBox="${box}"><rect width="64" height="64" fill="${ART_TILES[art.tile]}"/>${art.svg}</svg></span>`;
 }
 
-function captainMedallion(capId, opts = {}) {
-  const size =
-    { sm: "art-sm", md: "art-md", lg: "art-lg" }[opts.size] || "art-md";
-  const dot = opts.status
-    ? `<span class="cap-dot${opts.status === "idle" ? "" : opts.status === "offline" ? " is-off" : " is-busy"}"></span>`
+function captainMedallion(id, { size, status, ready = false }) {
+  const dot = status
+    ? `<span class="cap-dot${status === "idle" ? "" : " is-busy"}"></span>`
     : "";
-  const seal = opts.ready
-    ? `<span class="cap-seal">${uiIcon("check")}</span>`
-    : "";
-  return `<span class="cap-medallion" aria-hidden="true">${gameIcon(capId, size)}${dot}${seal}</span>`;
+  const seal = ready ? `<span class="cap-seal">${uiIcon("check")}</span>` : "";
+  return `<span class="cap-medallion" aria-hidden="true">${gameIcon(id, `art-${size}`)}${dot}${seal}</span>`;
 }
 
-function uiIcon(name, cls = "") {
-  return `<svg class="ui-ico${cls ? ` ${cls}` : ""}" viewBox="-1 -1 26 26" aria-hidden="true">${UI_ICONS[name] || ""}</svg>`;
+function uiIcon(name) {
+  return `<svg class="ui-ico" viewBox="-1 -1 26 26" aria-hidden="true">${UI_ICONS[name]}</svg>`;
 }
 
 function hydrateStaticIcons() {
-  const map = {
-    "ico-chat-btn": "chat",
-    "ico-manual-btn": "book",
-    "ico-more-btn": "more",
-  };
-  for (const [id, name] of Object.entries(map)) {
-    const el = document.getElementById(id);
-    if (el) el.innerHTML = uiIcon(name);
-  }
-  document.querySelectorAll(".mi-ico").forEach((el) => {
+  for (const el of document.querySelectorAll("[data-ico]"))
     el.innerHTML = uiIcon(el.dataset.ico);
-  });
-}
-
-function cargoCount() {
-  return [...RESOURCES, ...PRODUCTS].reduce(
-    (s, r) => s + (game.inventory[r] || 0),
-    0,
-  );
 }

@@ -1,81 +1,90 @@
 from __future__ import annotations
 
 import asyncio
-import time
+import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from websockets.asyncio.server import ServerConnection
 
-from .config import MAX_ROUNDS
+from .config import PHASE_ORDER
+
+
+def seconds_until(timer: asyncio.TimerHandle | None) -> int:
+    if not timer:
+        return 0
+    return max(0, math.ceil(timer.when() - asyncio.get_running_loop().time()))
 
 
 @dataclass
 class ClientSession:
     ws: ServerConnection
     user_id: int | None = None
-    username: str | None = None
-    token: str | None = None
+    username: str = ""
+    token: str = ""
+    rank: int = 1
     chat_times: list[float] = field(default_factory=list)
 
 
 @dataclass
-class Invite:
-    id: str
-    kind: str
-    sender_id: int
-    sender_name: str
-    target_id: int
-    target_name: str
-    room_id: str | None
-    room_name: str | None
-    expires_at: float
-    sender_captain_id: str = "fleet_commander"
-    sender_ship_id: str = "merchant_junk"
-    expire_task: asyncio.Task[None] | None = None
+class Seat:
+    user_id: int
+    username: str
+    captain_id: str
+    ship_id: str
+    ready: bool = False
+    grace_timer: asyncio.TimerHandle | None = None
+
+    def start_grace(self, seconds: int, on_expire: Callable[[int], None]) -> None:
+        self.stop_grace()
+        self.grace_timer = asyncio.get_running_loop().call_later(
+            seconds, on_expire, self.user_id
+        )
+
+    def stop_grace(self) -> None:
+        if self.grace_timer:
+            self.grace_timer.cancel()
+        self.grace_timer = None
 
 
 @dataclass
-class RoomMember:
-    user_id: int
-    username: str
-    captain_id: str = "fleet_commander"
-    ship_id: str = "merchant_junk"
-    ready: bool = False
+class MatchPlayer(Seat):
+    score: int = 0
+    gold: int = 0
+    relics_count: int = 0
+    ship_level: int = 0
+    rounds_cleared: int = 0
+    status: str = "active"
+    snapshot: dict[str, Any] | None = None
 
 
 @dataclass
 class Room:
     id: str
     name: str
-    host_id: int
     max_players: int
-    is_public: bool
     mode: str
-    members: dict[int, RoomMember] = field(default_factory=dict)
-    order: list[int] = field(default_factory=list)
+    members: dict[int, Seat] = field(default_factory=dict)
     chat: list[dict[str, Any]] = field(default_factory=list)
-    created_at: float = field(default_factory=time.monotonic)
+
+    @property
+    def host(self) -> Seat:
+        return next(iter(self.members.values()))
+
+    @property
+    def is_full(self) -> bool:
+        return len(self.members) >= self.max_players
 
 
 @dataclass
-class MatchPlayer:
-    user_id: int
-    username: str
-    captain_id: str
-    ship_id: str
-    score: int = 0
-    gold: int = 110
-    relics_count: int = 0
-    ship_level: int = 0
-    rounds_cleared: int = 0
-    ready: bool = False
-    status: str = "active"
-    connected: bool = True
-    reconnect_deadline: float | None = None
-    disconnect_task: asyncio.Task[None] | None = None
-    snapshot: dict[str, Any] | None = None
-    recorded: bool = False
+class Invite:
+    id: str
+    sender: Seat
+    target_id: int
+    target_name: str
+    room: Room | None
+    expire_timer: asyncio.TimerHandle
 
 
 @dataclass
@@ -97,7 +106,6 @@ class Loan:
     borrower_id: int
     borrower_name: str
     amount: int
-    status: str = "open"
 
 
 @dataclass
@@ -116,14 +124,19 @@ class Match:
     id: str
     mode: str
     name: str
+    host_name: str
+    chat: list[dict[str, Any]]
     round: int = 1
-    max_rounds: int = MAX_ROUNDS
-    phase: str = "sea_lane"
+    phase: str = PHASE_ORDER[0]
     players: dict[int, MatchPlayer] = field(default_factory=dict)
-    order: list[int] = field(default_factory=list)
-    chat: list[dict[str, Any]] = field(default_factory=list)
     aid: list[AidRequest] = field(default_factory=list)
     loans: list[Loan] = field(default_factory=list)
     transfers: list[GoldTransfer] = field(default_factory=list)
-    finished: bool = False
-    started_at: float = field(default_factory=time.monotonic)
+
+    @property
+    def active_players(self) -> list[MatchPlayer]:
+        return [p for p in self.players.values() if p.status == "active"]
+
+    @property
+    def rounds_cleared(self) -> int:
+        return self.round if self.phase == PHASE_ORDER[-1] else self.round - 1

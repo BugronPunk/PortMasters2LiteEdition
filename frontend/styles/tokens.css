@@ -34,7 +34,6 @@
   --fs-xs: max(11px, 0.82rem);
   --fs-sm: max(12px, 0.92rem);
   --fs-md: max(13px, 1.06rem);
-  --fs-lg: 1.2rem;
 
   --tap: max(44px, 3.25rem);
   --gutter: 2.5rem;
@@ -97,19 +96,19 @@ body[data-ground="sky"] {
   --tint: #dff2fb;
 }
 
-[data-port="guangzhou"] {
+[data-port="Guangzhou"] {
   --port: #cf4a35;
 }
-[data-port="quanzhou"] {
+[data-port="Quanzhou"] {
   --port: #bd6710;
 }
-[data-port="ningbo"] {
+[data-port="Ningbo"] {
   --port: #2a78b0;
 }
-[data-port="hangzhou"] {
+[data-port="Hangzhou"] {
   --port: #2a875c;
 }
-[data-port="yangzhou"] {
+[data-port="Yangzhou"] {
   --port: #7055ba;
 }
 

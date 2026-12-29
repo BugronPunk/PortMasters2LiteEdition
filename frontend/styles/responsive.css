@@ -2436,7 +2436,7 @@
     font-size: 1.05rem;
   }
 
-  .tour-footer {
+  .modal-tour .modal-footer {
     flex-wrap: wrap;
   }
 

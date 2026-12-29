@@ -1,42 +1,69 @@
 from __future__ import annotations
 
-import asyncio
 import json
-import logging
 import re
 import secrets
 import sqlite3
 import time
-from pathlib import Path
+from collections.abc import Iterable
 from typing import Any
 
-from websockets.asyncio.server import ServerConnection
+from websockets.asyncio.server import ServerConnection, broadcast
 from websockets.exceptions import ConnectionClosed
-from websockets.http11 import Response
 
 from .aid import AidMixin, clean_quick_message
-from .config import FRONTEND_DIR, MAX_ROUNDS, USERNAME_RE
+from .config import (
+    ACHIEVEMENTS,
+    CAPTAIN_UNLOCK_RANKS,
+    CHAT_BURST,
+    CHAT_BURST_SECONDS,
+    CHAT_HISTORY,
+    CHAT_MAX_LENGTH,
+    DEFAULT_CAPTAIN,
+    DEFAULT_SHIP,
+    MAX_GOLD,
+    MAX_RELICS,
+    MAX_ROUNDS,
+    MAX_SCORE,
+    MAX_XP,
+    RECONNECT_GRACE_SECONDS,
+    ROOM_GRACE_SECONDS,
+    SHIP_UNLOCK_RANKS,
+    USERNAME_RE,
+)
 from .database import Database
-from .http_static import StaticAssetServer
 from .lobby import LobbyMixin
 from .match_engine import MatchMixin
 from .models import ClientSession, Invite, Match, Room
 from .security import (
     compute_rank,
+    pick_unlocked,
     safe_int,
     safe_str,
-    valid_captain,
-    valid_ship,
     verify_password,
 )
 
-log = logging.getLogger("portmasters")
+
+def read_credentials(msg: dict[str, Any]) -> tuple[str, str]:
+    password = msg.get("password")
+    return safe_str(msg.get("username")), password if isinstance(password, str) else ""
+
+
+def read_progress(msg: dict[str, Any]) -> dict[str, Any]:
+    unlocked = msg.get("unlocked")
+    return {
+        "xp_total": safe_int(msg.get("xp"), 0, 0, MAX_XP),
+        "unlocked": [
+            item
+            for item in ACHIEVEMENTS
+            if isinstance(unlocked, list) and item in unlocked
+        ],
+    }
 
 
 class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
-    def __init__(self, db: Database, frontend_dir: Path = FRONTEND_DIR) -> None:
+    def __init__(self, db: Database) -> None:
         self.db = db
-        self.static = StaticAssetServer(frontend_dir)
         self.clients: dict[int, ClientSession] = {}
         self.invites: dict[str, Invite] = {}
         self.cooldowns: dict[tuple[int, int], float] = {}
@@ -44,499 +71,304 @@ class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
         self.matches: dict[str, Match] = {}
         self.user_room: dict[int, str] = {}
         self.user_match: dict[int, str] = {}
-        self.room_disconnect_tasks: dict[int, asyncio.Task[None]] = {}
+        self.auth_commands = {
+            "auth_register": self.handle_auth_register,
+            "auth_login": self.handle_auth_login,
+            "auth_resume": self.handle_auth_resume,
+        }
+        self.commands = {
+            "logout": self.handle_logout,
+            "sync": self.handle_sync,
+            "sync_meta": self.handle_sync_meta,
+            "solo_record": self.handle_solo_record,
+            "history_list": self.handle_history_list,
+            "history_delete": self.handle_history_delete,
+            "history_clear": self.handle_history_clear,
+            "chat_send": self.handle_chat_send,
+            "lobby_refresh": self.handle_lobby_refresh,
+            "invite_direct": self.handle_invite_direct,
+            "invite_respond": self.handle_invite_respond,
+            "room_create": self.handle_room_create,
+            "room_join": self.handle_room_join,
+            "room_leave": self.handle_room_leave,
+            "room_invite": self.handle_room_invite,
+            "room_kick": self.handle_room_kick,
+            "room_loadout": self.handle_room_loadout,
+            "room_start": self.handle_room_start,
+            "mp_sync": self.handle_mp_sync,
+            "mp_ready": self.handle_mp_ready,
+            "mp_bankrupt": self.handle_mp_bankrupt,
+            "mp_leave": self.handle_mp_leave,
+            "aid_request": self.handle_aid_request,
+            "aid_cancel": self.handle_aid_cancel,
+            "aid_fund": self.handle_aid_fund,
+            "loan_repay": self.handle_loan_repay,
+        }
 
-    def _user_rank(self, user_id: int) -> int:
-        row = self.db.get_user_by_id(user_id)
-        return compute_rank(row["xp"]) if row else 1
-
-    def process_request(
-        self, connection: ServerConnection, request: Any
-    ) -> Response | None:
-        return self.static.handle_request(connection, request)
-
-    async def send(self, ws: ServerConnection, payload: dict[str, Any]) -> None:
+    async def handle_connection(self, ws: ServerConnection) -> None:
+        sess = ClientSession(ws)
         try:
-            await ws.send(json.dumps(payload))
+            async for raw in ws:
+                self._dispatch(sess, raw)
         except ConnectionClosed:
             pass
-        except Exception as exc:
-            log.debug("Send failed: %s", exc)
+        finally:
+            self._drop_connection(sess)
 
-    async def send_user(self, user_id: int, payload: dict[str, Any]) -> None:
-        sess = self.clients.get(user_id)
-        if sess:
-            await self.send(sess.ws, payload)
+    def _dispatch(self, sess: ClientSession, raw: str | bytes) -> None:
+        try:
+            msg = json.loads(raw)
+        except ValueError:
+            msg = None
+        if not isinstance(msg, dict):
+            self.send_error(sess, "BAD_REQUEST")
+            return
+        command = safe_str(msg.get("type"))
+        if command in self.auth_commands:
+            if sess.user_id is None:
+                self.auth_commands[command](sess, msg)
+        elif sess.user_id is None:
+            self.send_error(sess, "AUTH_REQUIRED")
+        elif command in self.commands:
+            self.commands[command](sess, msg)
+        else:
+            self.send_error(sess, "BAD_REQUEST")
 
-    async def send_error(
-        self, ws: ServerConnection, message: str, code: str = "ERROR", **extra: Any
-    ) -> None:
-        await self.send(
-            ws, {"type": "error", "code": code, "message": message, **extra}
+    def send(self, sess: ClientSession, payload: dict[str, Any]) -> None:
+        broadcast([sess.ws], json.dumps(payload))
+
+    def send_users(self, user_ids: Iterable[int], payload: dict[str, Any]) -> None:
+        sockets = [self.clients[uid].ws for uid in user_ids if uid in self.clients]
+        broadcast(sockets, json.dumps(payload))
+
+    def send_error(self, sess: ClientSession, code: str, **extra: Any) -> None:
+        self.send(sess, {"type": "error", "code": code, **extra})
+
+    def _pick_loadout(
+        self,
+        sess: ClientSession,
+        msg: dict[str, Any],
+        captain_id: str = DEFAULT_CAPTAIN,
+        ship_id: str = DEFAULT_SHIP,
+    ) -> tuple[str, str]:
+        return (
+            pick_unlocked(
+                msg.get("captain_id"), CAPTAIN_UNLOCK_RANKS, sess.rank, captain_id
+            ),
+            pick_unlocked(msg.get("ship_id"), SHIP_UNLOCK_RANKS, sess.rank, ship_id),
         )
 
-    async def handle_auth_register(
-        self, sess: ClientSession, msg: dict[str, Any]
-    ) -> None:
-        username = safe_str(msg.get("username"), "", 24)
-        password = msg.get("password") if isinstance(msg.get("password"), str) else ""
-        if not USERNAME_RE.match(username):
-            await self.send_error(
-                sess.ws,
-                "Username must be 3 to 20 characters using letters, numbers, underscores, or dashes.",
-                "BAD_USERNAME",
-            )
+    def handle_auth_register(self, sess: ClientSession, msg: dict[str, Any]) -> None:
+        username, password = read_credentials(msg)
+        if not USERNAME_RE.fullmatch(username):
+            self.send_error(sess, "BAD_USERNAME")
             return
-        if len(password) < 6 or len(password) > 128:
-            await self.send_error(
-                sess.ws, "Password must be 6 to 128 characters.", "BAD_PASSWORD"
-            )
+        if not 6 <= len(password) <= 128:
+            self.send_error(sess, "BAD_PASSWORD")
             return
         user = self.db.create_user(username, password)
         if not user:
-            await self.send_error(
-                sess.ws, "That username is already taken.", "USERNAME_TAKEN"
-            )
+            self.send_error(sess, "USERNAME_TAKEN")
             return
-        await self._finish_auth(sess, user)
+        self._sign_in(sess, user, self.db.create_session(user["id"]))
 
-    async def handle_auth_login(self, sess: ClientSession, msg: dict[str, Any]) -> None:
-        username = safe_str(msg.get("username"), "", 24)
-        password = msg.get("password") if isinstance(msg.get("password"), str) else ""
+    def handle_auth_login(self, sess: ClientSession, msg: dict[str, Any]) -> None:
+        username, password = read_credentials(msg)
         user = self.db.get_user_by_username(username)
         if not user or not verify_password(password, user["pw_salt"], user["pw_hash"]):
-            await self.send_error(
-                sess.ws, "Invalid username or password.", "INVALID_CREDENTIALS"
-            )
+            self.send_error(sess, "INVALID_CREDENTIALS")
             return
-        await self._finish_auth(sess, user)
+        self._sign_in(sess, user, self.db.create_session(user["id"]))
 
-    async def handle_auth_resume(
-        self, sess: ClientSession, msg: dict[str, Any]
-    ) -> None:
-        token = safe_str(msg.get("token"), "", 128)
-        if not token:
-            await self.send(sess.ws, {"type": "auth_required"})
-            return
+    def handle_auth_resume(self, sess: ClientSession, msg: dict[str, Any]) -> None:
+        token = safe_str(msg.get("token"))
         user = self.db.get_user_by_session(token)
-        if not user:
-            await self.send(sess.ws, {"type": "auth_required"})
-            return
-        await self._finish_auth(sess, user, existing_token=token)
+        if user:
+            self._sign_in(sess, user, token)
+        else:
+            self.send(sess, {"type": "auth_required"})
 
-    async def _finish_auth(
-        self, sess: ClientSession, user: sqlite3.Row, existing_token: str | None = None
-    ) -> None:
-        uid = int(user["id"])
-        old_sess = self.clients.get(uid)
-        if old_sess and old_sess is not sess:
-            await self.send(old_sess.ws, {"type": "session_replaced"})
-            old_sess.user_id = None
-            old_sess.username = None
-            try:
-                await old_sess.ws.close()
-            except Exception:
-                pass
-
-        token = existing_token or self.db.create_session(uid)
+    def _sign_in(self, sess: ClientSession, user: sqlite3.Row, token: str) -> None:
+        uid = user["id"]
+        replaced = self.clients.get(uid)
+        if replaced:
+            self.send(replaced, {"type": "session_replaced"})
+            replaced.user_id = None
         sess.user_id = uid
         sess.username = user["username"]
         sess.token = token
+        sess.rank = compute_rank(user["xp"])
         self.clients[uid] = sess
-        pending_room_task = self.room_disconnect_tasks.pop(uid, None)
-        if pending_room_task and not pending_room_task.done():
-            pending_room_task.cancel()
 
-        mid = self.user_match.get(uid)
-        match = self.matches.get(mid) if mid else None
-        mp = match.players.get(uid) if match else None
-        resumable = bool(match and mp and mp.status != "left" and not match.finished)
-
-        await self.send(
-            sess.ws,
+        room = self._room_of(uid)
+        if room:
+            room.members[uid].stop_grace()
+        match = self._match_of(uid)
+        self.send(
+            sess,
             {
                 "type": "auth_ok",
                 "token": token,
-                "user": self.db.user_payload(user),
-                "history": self.db.list_match_records(uid),
-                "has_active_match": resumable,
+                "has_active_match": match is not None,
+                **self._account(uid),
             },
         )
-
-        if resumable and match and mp:
-            if mp.disconnect_task and not mp.disconnect_task.done():
-                mp.disconnect_task.cancel()
-            mp.disconnect_task = None
-            mp.connected = True
-            mp.reconnect_deadline = None
-            await self.send(
-                sess.ws,
+        if match:
+            player = match.players[uid]
+            player.stop_grace()
+            self.send(
+                sess,
                 {
                     "type": "match_resume",
                     "match": self.serialize_match(match),
-                    "snapshot": mp.snapshot,
+                    "snapshot": player.snapshot,
                 },
             )
-            await self.broadcast_match(match, "match_state")
+            self.broadcast_match(match)
+        self.broadcast_lobby()
 
-        await self.broadcast_lobby()
-
-    async def handle_sync(self, user_id: int) -> None:
-        match = self.matches.get(self.user_match.get(user_id, ""))
-        if match:
-            await self.send_user(
-                user_id, {"type": "match_state", "match": self.serialize_match(match)}
-            )
-        else:
-            await self.send_lobby_to(user_id)
-
-    async def handle_logout(self, sess: ClientSession) -> None:
-        if sess.token:
-            self.db.delete_session(sess.token)
+    def _drop_connection(self, sess: ClientSession) -> None:
         uid = sess.user_id
-        if uid is not None:
-            await self._handle_user_depart(uid, explicit_logout=True)
-            if self.clients.get(uid) is sess:
-                del self.clients[uid]
-        sess.user_id = None
-        sess.username = None
-        sess.token = None
-        await self.send(sess.ws, {"type": "auth_required"})
-        await self.broadcast_lobby()
-
-    async def handle_solo_record(
-        self, sess: ClientSession, msg: dict[str, Any]
-    ) -> None:
-        assert sess.user_id is not None and sess.username is not None
-        outcome = safe_str(msg.get("outcome"), "", 16)
-        if outcome not in ("victory", "bankrupt"):
-            await self.send_error(sess.ws, "Invalid match outcome.", "BAD_OUTCOME")
+        if uid is None:
             return
-        score = safe_int(msg.get("score"), 0, 0, 50_000)
-        gold = safe_int(msg.get("gold"), 0, 0, 100_000)
-        rounds_cleared = safe_int(msg.get("rounds_cleared"), 0, 0, MAX_ROUNDS)
-        rank = self._user_rank(sess.user_id)
-        captain_id = valid_captain(msg.get("captain_id"), rank=rank)
-        ship_id = valid_ship(msg.get("ship_id"), rank=rank)
-        relics_count = safe_int(msg.get("relics_count"), 0, 0, 20)
-        xp_total = msg.get("xp")
-        unlocked_in = msg.get("unlocked")
-        unlocked_add = (
-            [x for x in unlocked_in if isinstance(x, str)]
-            if isinstance(unlocked_in, list)
-            else None
+        del self.clients[uid]
+        self._clear_user_invites(uid)
+        room = self._room_of(uid)
+        if room:
+            room.members[uid].start_grace(ROOM_GRACE_SECONDS, self._leave_room)
+        match = self._match_of(uid)
+        if match and match.players[uid].status == "active":
+            match.players[uid].start_grace(RECONNECT_GRACE_SECONDS, self._leave_match)
+            self.broadcast_match(match)
+        self.broadcast_lobby()
+
+    def handle_logout(self, sess: ClientSession, _msg: dict[str, Any]) -> None:
+        uid = sess.user_id
+        self.db.delete_session(sess.token)
+        del self.clients[uid]
+        sess.user_id = None
+        self._clear_user_invites(uid)
+        self._remove_from_room(uid)
+        self._leave_match(uid)
+
+    def handle_sync(self, sess: ClientSession, _msg: dict[str, Any]) -> None:
+        match = self._match_of(sess.user_id)
+        if match:
+            self._send_match_state(sess, match)
+        else:
+            self.send_lobby([sess.user_id])
+
+    def _account(self, user_id: int) -> dict[str, Any]:
+        return {
+            "user": self.db.user_payload(user_id),
+            "history": self.db.list_match_records(user_id),
+        }
+
+    def _save_progress(self, user_id: int, **changes: Any) -> None:
+        xp = self.db.update_progress(user_id, **changes)
+        if user_id in self.clients:
+            self.clients[user_id].rank = compute_rank(xp)
+
+    def handle_sync_meta(self, sess: ClientSession, msg: dict[str, Any]) -> None:
+        self._save_progress(sess.user_id, **read_progress(msg))
+        self.send(
+            sess, {"type": "meta_updated", "user": self.db.user_payload(sess.user_id)}
         )
 
+    def handle_solo_record(self, sess: ClientSession, msg: dict[str, Any]) -> None:
+        outcome = msg.get("outcome")
+        if outcome not in ("victory", "bankrupt"):
+            self.send_error(sess, "BAD_REQUEST")
+            return
+        score = safe_int(msg.get("score"), 0, 0, MAX_SCORE)
+        self._save_progress(
+            sess.user_id,
+            **read_progress(msg),
+            score=score,
+            cleared=outcome == "victory",
+        )
+        captain_id, ship_id = self._pick_loadout(sess, msg)
         self.db.add_match_record(
             user_id=sess.user_id,
             match_uid=f"solo-{secrets.token_hex(6)}",
             mode="solo",
             outcome=outcome,
             score=score,
-            gold=gold,
-            rounds_cleared=rounds_cleared,
-            max_rounds=MAX_ROUNDS,
+            gold=safe_int(msg.get("gold"), 0, 0, MAX_GOLD),
+            rounds_cleared=safe_int(msg.get("rounds_cleared"), 0, 0, MAX_ROUNDS),
             captain_id=captain_id,
             ship_id=ship_id,
-            relics_count=relics_count,
-            players=[
-                {
-                    "username": sess.username,
-                    "score": score,
-                    "gold": gold,
-                    "status": outcome,
-                    "placement": 1,
-                    "captain_id": captain_id,
-                    "ship_id": ship_id,
-                }
-            ],
+            relics_count=safe_int(msg.get("relics_count"), 0, 0, MAX_RELICS),
+            players=[],
         )
-        updated = self.db.update_user_meta(
-            sess.user_id,
-            set_xp=(
-                safe_int(xp_total, 0, 0, 10_000_000) if xp_total is not None else None
-            ),
-            score=score,
-            cleared=(outcome == "victory"),
-            unlocked_add=unlocked_add,
-        )
-        await self.send(
-            sess.ws,
-            {
-                "type": "meta_updated",
-                "user": self.db.user_payload(updated),
-                "history": self.db.list_match_records(sess.user_id),
-            },
-        )
-        await self.broadcast_lobby()
+        self.send(sess, {"type": "meta_updated", **self._account(sess.user_id)})
+        self.broadcast_lobby()
 
-    async def handle_sync_meta(self, sess: ClientSession, msg: dict[str, Any]) -> None:
-        assert sess.user_id is not None
-        xp = msg.get("xp")
-        unlocked_in = msg.get("unlocked")
-        unlocked_add = (
-            [x for x in unlocked_in if isinstance(x, str)]
-            if isinstance(unlocked_in, list)
-            else None
-        )
-        updated = self.db.update_user_meta(
-            sess.user_id,
-            set_xp=safe_int(xp, 0, 0, 10_000_000) if xp is not None else None,
-            unlocked_add=unlocked_add,
-        )
-        await self.send(
-            sess.ws, {"type": "meta_updated", "user": self.db.user_payload(updated)}
-        )
-
-    async def handle_history_list(self, sess: ClientSession) -> None:
-        assert sess.user_id is not None
-        await self.send(
-            sess.ws,
+    def _send_history(self, sess: ClientSession, removed: str | None = None) -> None:
+        self.send(
+            sess,
             {
                 "type": "history_data",
                 "history": self.db.list_match_records(sess.user_id),
+                "removed": removed,
             },
         )
 
-    async def handle_history_delete(
-        self, sess: ClientSession, msg: dict[str, Any]
-    ) -> None:
-        assert sess.user_id is not None
-        rec_id = safe_int(msg.get("id"), 0, 1, 10_000_000)
-        ok = self.db.delete_match_record(sess.user_id, rec_id)
-        await self.send(
-            sess.ws,
-            {
-                "type": "history_data",
-                "history": self.db.list_match_records(sess.user_id),
-                "deleted_id": rec_id if ok else None,
-            },
-        )
+    def handle_history_list(self, sess: ClientSession, _msg: dict[str, Any]) -> None:
+        self._send_history(sess)
 
-    async def _chat_allowed(self, sess: ClientSession) -> bool:
-        now_mono = time.monotonic()
-        sess.chat_times = [t for t in sess.chat_times if now_mono - t < 4.0]
-        if len(sess.chat_times) >= 5:
-            await self.send_error(
-                sess.ws,
-                "Sending messages too quickly. Pause a moment.",
-                code="CHAT_RATE_LIMIT",
-            )
+    def handle_history_delete(self, sess: ClientSession, msg: dict[str, Any]) -> None:
+        self.db.delete_match_record(sess.user_id, safe_int(msg.get("id"), 0, 0, 2**62))
+        self._send_history(sess, "one")
+
+    def handle_history_clear(self, sess: ClientSession, _msg: dict[str, Any]) -> None:
+        self.db.clear_match_records(sess.user_id)
+        self._send_history(sess, "all")
+
+    def _chat_allowed(self, sess: ClientSession) -> bool:
+        now = time.monotonic()
+        sess.chat_times = [
+            at for at in sess.chat_times if now - at < CHAT_BURST_SECONDS
+        ]
+        if len(sess.chat_times) >= CHAT_BURST:
+            self.send_error(sess, "CHAT_RATE_LIMIT")
             return False
-        sess.chat_times.append(now_mono)
+        sess.chat_times.append(now)
         return True
 
-    def _match_chat_recipients(self, match: Match) -> list[int]:
-        return [
-            p.user_id
-            for p in match.players.values()
-            if p.connected and p.status != "left" and p.user_id in self.clients
-            and self.user_match.get(p.user_id) == match.id
-        ]
-
-    async def _push_chat(
-        self,
-        channel: str,
-        channel_id: str,
-        chat_log: list[dict[str, Any]],
-        recipients: list[int],
-        entry: dict[str, Any],
-    ) -> None:
-        chat_log.append(entry)
-        if len(chat_log) > 60:
-            del chat_log[:-60]
-        payload = {
-            "type": "chat_message",
-            "channel": channel,
-            "channel_id": channel_id,
-            "message": entry,
-        }
-        for r_uid in recipients:
-            await self.send_user(r_uid, payload)
-
-    async def handle_chat_send(
-        self, sess: ClientSession, msg: dict[str, Any]
-    ) -> None:
-        assert sess.user_id is not None and sess.username is not None
-        quick = clean_quick_message(msg.get("quick"))
-        raw = "" if quick else msg.get("text")
-        if not isinstance(raw, str):
-            await self.send_error(sess.ws, "Message cannot be empty.", code="CHAT_EMPTY")
-            return
-        text = re.sub(r"[\x00-\x1f\x7f]+", " ", raw).strip()
-        text = re.sub(r"\s+", " ", text)[:240].strip()
-        if not text and not quick:
-            await self.send_error(sess.ws, "Message cannot be empty.", code="CHAT_EMPTY")
-            return
-        if not await self._chat_allowed(sess):
-            return
-
-        uid = sess.user_id
-        channel: str | None = None
-        channel_id: str | None = None
-        captain_id = "player_avatar"
-        recipients: list[int] = []
-        chat_log: list[dict[str, Any]] | None = None
-
-        mid = self.user_match.get(uid)
-        match = self.matches.get(mid) if mid else None
-        if match and not match.finished and uid in match.players:
-            mp = match.players[uid]
-            if mp.status != "left":
-                channel = "match"
-                channel_id = match.id
-                captain_id = mp.captain_id or "player_avatar"
-                recipients = self._match_chat_recipients(match)
-                chat_log = match.chat
-
-        if channel is None and not quick:
-            rid = self.user_room.get(uid)
-            room = self.rooms.get(rid) if rid else None
-            if room and uid in room.members:
-                channel = "room"
-                channel_id = room.id
-                captain_id = room.members[uid].captain_id or "player_avatar"
-                recipients = [
-                    m_uid for m_uid in room.order if m_uid in self.clients
-                ]
-                chat_log = room.chat
-
-        if channel is None or channel_id is None or chat_log is None:
-            await self.send_error(
-                sess.ws,
-                "Join a co-op room or match to chat.",
-                code="CHAT_NO_CHANNEL",
-            )
-            return
-
+    def _post_chat(self, user_id: int, **content: Any) -> None:
+        venue = self._match_of(user_id) or self._room_of(user_id)
+        if isinstance(venue, Match):
+            channel, seats, readers = "match", venue.players, self._seated(venue)
+        else:
+            channel, seats, readers = "room", venue.members, list(venue.members)
         entry = {
             "id": secrets.token_hex(6),
-            "user_id": uid,
-            "username": sess.username,
-            "captain_id": captain_id,
-            "text": text,
+            "user_id": user_id,
+            "username": seats[user_id].username,
+            "captain_id": seats[user_id].captain_id,
             "ts": int(time.time()),
+            **content,
         }
-        if quick:
-            entry["quick"] = quick
-        await self._push_chat(channel, channel_id, chat_log, recipients, entry)
-
-    async def handle_history_clear(self, sess: ClientSession) -> None:
-        assert sess.user_id is not None
-        count = self.db.clear_match_records(sess.user_id)
-        await self.send(
-            sess.ws,
-            {"type": "history_data", "history": [], "cleared_count": count},
+        venue.chat.append(entry)
+        del venue.chat[:-CHAT_HISTORY]
+        self.send_users(
+            readers,
+            {
+                "type": "chat_message",
+                "channel": channel,
+                "channel_id": venue.id,
+                "message": entry,
+            },
         )
 
-    def shutdown(self) -> None:
-        for inv in list(self.invites.values()):
-            if inv.expire_task and not inv.expire_task.done():
-                inv.expire_task.cancel()
-        self.invites.clear()
-        for task in list(self.room_disconnect_tasks.values()):
-            if not task.done():
-                task.cancel()
-        self.room_disconnect_tasks.clear()
-        for match in list(self.matches.values()):
-            for mp in match.players.values():
-                if mp.disconnect_task and not mp.disconnect_task.done():
-                    mp.disconnect_task.cancel()
-
-    async def handle_connection(self, ws: ServerConnection) -> None:
-        sess = ClientSession(ws=ws)
-        try:
-            async for raw in ws:
-                if not isinstance(raw, str):
-                    continue
-                try:
-                    msg = json.loads(raw)
-                except json.JSONDecodeError:
-                    await self.send_error(ws, "Invalid JSON payload.", code="BAD_JSON")
-                    continue
-                if not isinstance(msg, dict):
-                    continue
-                t = msg.get("type")
-                if t == "ping":
-                    await self.send(ws, {"type": "pong"})
-                    continue
-                if t == "auth_register":
-                    await self.handle_auth_register(sess, msg)
-                    continue
-                if t == "auth_login":
-                    await self.handle_auth_login(sess, msg)
-                    continue
-                if t == "auth_resume":
-                    await self.handle_auth_resume(sess, msg)
-                    continue
-
-                if sess.user_id is None:
-                    await self.send_error(ws, "Sign in required.", code="AUTH_REQUIRED")
-                    continue
-
-                if t == "logout":
-                    await self.handle_logout(sess)
-                elif t == "sync":
-                    await self.handle_sync(sess.user_id)
-                elif t == "lobby_refresh":
-                    await self.send_lobby_to(sess.user_id)
-                elif t == "solo_record":
-                    await self.handle_solo_record(sess, msg)
-                elif t == "sync_meta":
-                    await self.handle_sync_meta(sess, msg)
-                elif t == "history_list":
-                    await self.handle_history_list(sess)
-                elif t == "history_delete":
-                    await self.handle_history_delete(sess, msg)
-                elif t == "history_clear":
-                    await self.handle_history_clear(sess)
-                elif t == "invite_direct":
-                    await self.handle_invite_direct(sess, msg)
-                elif t == "invite_respond":
-                    await self.handle_invite_respond(sess, msg)
-                elif t == "room_create":
-                    await self.handle_room_create(sess, msg)
-                elif t == "room_join":
-                    await self.handle_room_join(sess, msg)
-                elif t == "room_leave":
-                    await self.handle_room_leave(sess)
-                elif t == "room_invite":
-                    await self.handle_room_invite(sess, msg)
-                elif t == "room_kick":
-                    await self.handle_room_kick(sess, msg)
-                elif t == "room_loadout":
-                    await self.handle_room_loadout(sess, msg)
-                elif t == "room_start":
-                    await self.handle_room_start(sess)
-                elif t == "mp_sync":
-                    await self.handle_mp_sync(sess, msg)
-                elif t == "mp_ready":
-                    await self.handle_mp_ready(sess, msg)
-                elif t == "mp_bankrupt":
-                    await self.handle_mp_bankrupt(sess, msg)
-                elif t == "mp_leave":
-                    await self.handle_mp_leave(sess)
-                elif t == "aid_request":
-                    await self.handle_aid_request(sess, msg)
-                elif t == "aid_cancel":
-                    await self.handle_aid_cancel(sess)
-                elif t == "aid_fund":
-                    await self.handle_aid_fund(sess, msg)
-                elif t == "loan_repay":
-                    await self.handle_loan_repay(sess, msg)
-                elif t == "chat_send":
-                    await self.handle_chat_send(sess, msg)
-                else:
-                    await self.send_error(
-                        ws, f"Unknown command: {t}", code="UNKNOWN_COMMAND", command=str(t)
-                    )
-        except ConnectionClosed:
-            pass
-        except Exception as exc:
-            log.exception("WebSocket error: %s", exc)
-        finally:
-            uid = sess.user_id
-            if uid is not None and self.clients.get(uid) is sess:
-                del self.clients[uid]
-                await self._handle_user_depart(uid, explicit_logout=False)
-                await self.broadcast_lobby()
+    def handle_chat_send(self, sess: ClientSession, msg: dict[str, Any]) -> None:
+        quick = clean_quick_message(msg.get("quick"))
+        text = re.sub(r"[\x00-\x1f\x7f\s]+", " ", str(msg.get("text", ""))).strip()
+        if not quick and not text:
+            self.send_error(sess, "BAD_REQUEST")
+        elif self.user_status(sess.user_id) == "idle":
+            self.send_error(sess, "CHAT_NO_CHANNEL")
+        elif self._chat_allowed(sess):
+            content = {"quick": quick} if quick else {"text": text[:CHAT_MAX_LENGTH]}
+            self._post_chat(sess.user_id, **content)

@@ -2,190 +2,140 @@
 
 const STAGES = [
   {
-    id: "route",
     labelKey: "stage_route",
     subKey: "stage_route_sub",
-    phases: ["sea_lane", 5],
+    phases: ["sea_lane", "boon"],
   },
   {
-    id: "cargo",
     labelKey: "stage_cargo",
     subKey: "stage_cargo_sub",
-    phases: [1, "worker_mgmt"],
+    phases: ["cargo", "artisans"],
   },
   {
-    id: "orders",
     labelKey: "stage_orders",
     subKey: "stage_orders_sub",
-    phases: ["event", 2],
+    phases: ["event", "orders"],
   },
   {
-    id: "dock",
     labelKey: "stage_dock",
     subKey: "stage_dock_sub",
-    phases: [3, 4, "module_draft", "module_swap"],
+    phases: ["maintenance", "shipyard", "module_draft", "module_swap"],
   },
 ];
 
-let _activeModalRef = null;
+let _activeModal = null;
+let _modalTrigger = null;
 
 function isSoloMode() {
-  if (isMpActive()) return false;
-  return (
-    game.phase === 0 || game.phase === "endgame" || game.phase === "bankruptcy"
-  );
+  return !isMpActive() && ["hub", "endgame", "bankruptcy"].includes(game.phase);
 }
 
-function getStageIndex(phase = game.phase) {
-  if (isSoloMode()) return -1;
-  return STAGES.findIndex((s) => s.phases.includes(phase));
-}
-
-function getGuidedDoneKey() {
-  const u =
-    PM.user && PM.user.username ? PM.user.username.toLowerCase() : "guest";
-  return `portmasters_guided_done_${u}`;
-}
-
-function hasCompletedGuided() {
-  try {
-    if (localStorage.getItem(getGuidedDoneKey()) === "1") return true;
-  } catch {}
-  return (PM.user?.runs_cleared || 0) > 0;
+function getStageIndex() {
+  return isSoloMode()
+    ? -1
+    : STAGES.findIndex((s) => s.phases.includes(game.phase));
 }
 
 function markGuidedDone() {
-  try {
-    localStorage.setItem(getGuidedDoneKey(), "1");
-  } catch {}
+  writeStored(accountKey("guided_done"), 1);
 }
 
 function shouldStartGuided() {
-  if (PM.guidedPref !== null && PM.guidedPref !== undefined) {
-    return !!PM.guidedPref;
-  }
-  return !hasCompletedGuided();
+  if (PM.guidedPref !== null) return PM.guidedPref;
+  return !readStored(accountKey("guided_done")) && !PM.user.runs_cleared;
 }
 
 function toggleHubGuided() {
   PM.guidedPref = !shouldStartGuided();
-  if (typeof saveUiState === "function") saveUiState();
+  saveUiState();
   render();
 }
 
-function isGuidedActive() {
-  return (
-    !!game.guidedMode && !isMpActive() && !game.gameOver && game.phase !== 0
-  );
-}
-
 function toggleGuidedDuringRun() {
-  if (isMpActive() || game.phase === 0) return;
   game.guidedMode = !game.guidedMode;
-  if (!game.guidedMode) {
+  if (game.guidedMode) showToast(t("toast_guided_show"), "emerald");
+  else {
     markGuidedDone();
     showToast(t("toast_guided_hide"), "teal");
-  } else {
-    showToast(t("toast_guided_show"), "emerald");
   }
   render();
 }
 
+function silkStock() {
+  return SILK_GOODS.reduce((sum, good) => sum + game.inventory[good], 0);
+}
+
 function getBoonFit(boon) {
-  if (!boon) return { tone: "muted", label: t("kind_boon") };
-  const artisanCount =
-    game.weavers.length + game.masterWeavers.length + game.sachetMakers.length;
-  const silkStock =
-    (game.inventory.Silk || 0) +
-    (game.inventory["Fine Brocade"] || 0) +
-    (game.inventory["Cloth Tunic"] || 0) +
-    (game.inventory["Scented Sachet"] || 0);
+  const fit = (tone, key, params) => ({ tone, label: t(key, params) });
+  const crew = allArtisans().length;
+  const silk = silkStock();
   switch (boon.id) {
     case "emergency_loan":
       return game.money < 65
-        ? { tone: "jade", label: t("fit_low_gold") }
-        : { tone: "gilt", label: t("fit_flex_gold") };
+        ? fit("jade", "fit_low_gold")
+        : fit("gilt", "fit_flex_gold");
     case "silk_wind":
-      return silkStock >= 4
-        ? { tone: "jade", label: t("fit_silk_match", { n: silkStock }) }
-        : { tone: "muted", label: t("fit_silk_need") };
+      return silk >= 4
+        ? fit("jade", "fit_silk_match", { n: silk })
+        : fit("muted", "fit_silk_need");
     case "hemp_monopoly":
-      return (game.inventory["Hemp Cloth"] || 0) < 6 || game.weavers.length > 0
-        ? { tone: "jade", label: t("fit_hemp_good") }
-        : { tone: "muted", label: t("fit_hemp_have") };
+      return game.inventory["Hemp Cloth"] < 6 || game.weavers.length
+        ? fit("jade", "fit_hemp_good")
+        : fit("muted", "fit_hemp_have");
     case "artisan_inspiration":
     case "master_apprentice":
-      return artisanCount > 0
-        ? {
-            tone: "jade",
-            label:
-              artisanCount === 1
-                ? t("fit_crew_one")
-                : t("fit_crew_many", { n: artisanCount }),
-          }
-        : { tone: "warn", label: t("fit_crew_zero") };
+      if (!crew) return fit("warn", "fit_crew_zero");
+      return fit("jade", crew === 1 ? "fit_crew_one" : "fit_crew_many", {
+        n: crew,
+      });
     case "merchant_charm":
       return game.money >= 55
-        ? { tone: "jade", label: t("fit_gold_strong") }
-        : { tone: "muted", label: t("fit_buy_lots") };
+        ? fit("jade", "fit_gold_strong")
+        : fit("muted", "fit_buy_lots");
     case "golden_manifest":
-      return { tone: "jade", label: t("fit_all_round") };
+      return fit("jade", "fit_all_round");
     case "favorable_tides":
-      return { tone: "jade", label: t("fit_every_order") };
+      return fit("jade", "fit_every_order");
     case "tax_shelter":
       return game.currentRound >= 3
-        ? { tone: "gilt", label: t("fit_tax_big") }
-        : { tone: "muted", label: t("fit_tax_early") };
-    default:
-      return { tone: "muted", label: t("kind_boon") };
+        ? fit("gilt", "fit_tax_big")
+        : fit("muted", "fit_tax_early");
   }
 }
 
 function getModuleFit(mod) {
-  if (!mod) return { tone: "muted", label: t("kind_module") };
-  const artisanCount =
-    game.weavers.length + game.masterWeavers.length + game.sachetMakers.length;
-  const silkStock =
-    (game.inventory.Silk || 0) +
-    (game.inventory["Fine Brocade"] || 0) +
-    (game.inventory["Cloth Tunic"] || 0) +
-    (game.inventory["Scented Sachet"] || 0);
+  const fit = (tone, key) => ({ tone, label: t(key) });
+  const crew = allArtisans().length;
   switch (mod.id) {
     case "smugglers_hold":
-      return { tone: "jade", label: t("fit_econ_strong") };
+      return fit("jade", "fit_econ_strong");
     case "bulk_hauler":
-      return game.shipLevel >= 3
-        ? { tone: "jade", label: t("fit_lv3_free") }
-        : { tone: "gilt", label: t("fit_upg_early") };
+      return game.shipLevel >= MAX_SHIP_LEVEL
+        ? fit("jade", "fit_lv3_free")
+        : fit("gilt", "fit_upg_early");
     case "artisans_workshop":
-      return artisanCount > 0
-        ? {
-            tone: "jade",
-            label:
-              artisanCount === 1 ? t("fit_boost_one") : t("fit_boost_many"),
-          }
-        : { tone: "warn", label: t("fit_crew_zero_yet") };
+      if (!crew) return fit("warn", "fit_crew_zero_yet");
+      return fit("jade", crew === 1 ? "fit_boost_one" : "fit_boost_many");
     case "tax_evasion":
-      return { tone: "gilt", label: t("fit_risky_save") };
+      return fit("gilt", "fit_risky_save");
     case "silk_monopoly":
-      return silkStock >= 3
-        ? { tone: "jade", label: t("fit_silk_synergy") }
-        : { tone: "jade", label: t("fit_specialty") };
+      return fit(
+        "jade",
+        silkStock() >= 3 ? "fit_silk_synergy" : "fit_specialty",
+      );
     case "brokers_network":
-      return { tone: "jade", label: t("fit_smart_rumors") };
+      return fit("jade", "fit_smart_rumors");
     case "salvage_crane":
-      return { tone: "jade", label: t("fit_free_refunds") };
+      return fit("jade", "fit_free_refunds");
     case "overdrive_engine":
       return game.money >= 60
-        ? { tone: "gilt", label: t("fit_maint_warn") }
-        : { tone: "warn", label: t("fit_maint_heavy") };
-    default:
-      return { tone: "muted", label: t("kind_module") };
+        ? fit("gilt", "fit_maint_warn")
+        : fit("warn", "fit_maint_heavy");
   }
 }
 
 function getGuidedBrief() {
-  if (!isGuidedActive()) return null;
+  if (!game.guidedMode || game.gameOver) return null;
   const zh = isZh();
   const reserve = getPendingObligations();
   const safe = game.money >= reserve.total;
@@ -197,23 +147,15 @@ function getGuidedBrief() {
     codexTab,
   });
   switch (game.phase) {
-    case "sea_lane": {
-      const lanes = game._laneChoices || SEA_LANES.slice(0, 3);
-      const selectedOk = lanes.some((l) => l.id === _draftSelection.sea_lane);
-      const firstKey = lanes.some((l) => l.id === "tradewind")
-        ? "draft-lane-tradewind"
-        : lanes[0]
-          ? `draft-lane-${lanes[0].id}`
-          : "";
+    case "sea_lane":
       return brief(
         1,
         "Every round starts with a Sea Lane. Calm Tradewinds is the gentle pick, and rougher lanes pay more.",
         "每回合先选航道。顺风商道最为平稳，凶险航道回报更丰厚。",
-        selectedOk ? "stage-continue" : firstKey,
+        "stage-continue",
         "flow",
       );
-    }
-    case 5:
+    case "boon":
       return brief(
         2,
         "Fortunes are free and last one round. The note on each card tells you how well it suits your fleet.",
@@ -221,7 +163,7 @@ function getGuidedBrief() {
         "stage-continue",
         "modifiers",
       );
-    case 1:
+    case "cargo":
       if (game.purchasedCards.size === 0) {
         return brief(
           3,
@@ -231,9 +173,7 @@ function getGuidedBrief() {
           safe
             ? `为接下来的港口订单备货。您有${tGold(spendable)}可放心使用，也可先买条牙行密语，提前得知一笔订单。`
             : "金币距维护开支较紧，请只采买本回合能交付订单的货物。",
-          game.phase2DemandTags.length && safe
-            ? "market-rumors"
-            : "stage-continue",
+          game.demandTags.length && safe ? "market-rumors" : "stage-continue",
           "flow",
         );
       }
@@ -248,23 +188,26 @@ function getGuidedBrief() {
         "stage-continue",
         "flow",
       );
-    case "worker_mgmt": {
-      const artisans = [
-        ...game.weavers,
-        ...game.masterWeavers,
-        ...game.sachetMakers,
-      ];
-      const idle = artisans.some((w) => !w.task);
+    case "artisans": {
+      const artisans = allArtisans();
+      if (isFinalRound())
+        return brief(
+          4,
+          "This is the last round, so anything crafted now arrives too late to ship. Sail on to Port Orders.",
+          "这是最后一回合，此时制作的成品已赶不上交付，请直接前往港口订单。",
+          "stage-continue",
+          "recipes",
+        );
       if (!artisans.length) {
         return brief(
           4,
           "Artisans turn raw goods into crafted goods that arrive at Dock for the next round. They charge wages, so skipping is fine.",
-          "工匠会把原料制成成品，进港时入舱，供下一回合交付。雇用需付工资，本回合跳过也无妨。",
+          "工匠会把原料制成成品，进港时入舱，供下一回合交付。雇佣需付工资，本回合跳过也无妨。",
           "stage-continue",
           "recipes",
         );
       }
-      if (idle) {
+      if (artisans.some((w) => !w.task)) {
         return brief(
           4,
           "Idle artisans still collect wages. Give them a craft if you have the goods, or sail on.",
@@ -298,8 +241,8 @@ function getGuidedBrief() {
         "",
         "modifiers",
       );
-    case 2: {
-      const firstReady = game.customerCards.find(orderCanFulfill);
+    case "orders": {
+      const firstReady = game.customerCards.find(canShipOrder);
       if (firstReady) {
         return brief(
           6,
@@ -317,7 +260,7 @@ function getGuidedBrief() {
         "flow",
       );
     }
-    case 3:
+    case "maintenance":
       return brief(
         7,
         "Crafted goods have landed. Pay Ship upkeep to enter the Shipyard.",
@@ -325,12 +268,10 @@ function getGuidedBrief() {
         "stage-continue",
         "flow",
       );
-    case 4: {
+    case "shipyard": {
       const openBay = getMaxModuleSlots() > game.equippedModules.length;
       const canUpgrade =
-        game.shipLevel < 3 &&
-        game.money >=
-          game.shipUpgradeCost[game.shipLevel] + game.shipUpgradePenalty;
+        game.shipLevel < MAX_SHIP_LEVEL && game.money >= getShipUpgradeCost();
       if (openBay) {
         return brief(
           8,
@@ -373,45 +314,18 @@ function getGuidedBrief() {
         "",
         "modifiers",
       );
-    default:
-      return null;
   }
 }
 
 function renderCoachStripHTML() {
   const brief = getGuidedBrief();
   if (!brief) return "";
-  return `<div class="coach"><p><b>${brief.stepLabel}</b> ${brief.text}</p><span class="coach-links"><button type="button" class="text-link" onclick="showCodex('${brief.codexTab || "flow"}')">${t("btn_manual")}</button><button type="button" class="text-link" onclick="toggleGuidedDuringRun()">${t("coach_hide")}</button></span></div>`;
-}
-
-function getNextUnlock(rank) {
-  const items = [
-    ...CAPTAINS.map((c) => ({
-      name: tCaptain(c).name,
-      unlockRank: c.unlockRank,
-    })),
-    ...SHIP_TYPES.map((s) => ({
-      name: tShip(s).name,
-      unlockRank: s.unlockRank,
-    })),
-  ].filter((x) => x.unlockRank > rank);
-  if (!items.length) return null;
-  const nextRank = Math.min(...items.map((x) => x.unlockRank));
-  const names = items
-    .filter((x) => x.unlockRank === nextRank)
-    .map((x) => x.name);
-  return { rank: nextRank, names };
+  return `<div class="coach"><p><b>${brief.stepLabel}</b> ${brief.text}</p><span class="coach-links"><button type="button" class="text-link" onclick="showCodex('${brief.codexTab}')">${t("btn_manual")}</button><button type="button" class="text-link" onclick="toggleGuidedDuringRun()">${t("coach_hide")}</button></span></div>`;
 }
 
 function getSaveSummary() {
-  try {
-    const d = JSON.parse(localStorage.getItem(getSaveKey()) || "null");
-    if (!d || d.gameOver || d.phase === 0 || !d.captainId) return null;
-    if (d.phase === "endgame" || d.phase === "bankruptcy") return null;
-    return { round: d.currentRound || 1, money: d.money || 0 };
-  } catch {
-    return null;
-  }
+  const saved = readSavedVoyage();
+  return saved && { round: saved.currentRound, money: saved.money };
 }
 
 function getCoaching() {
@@ -427,13 +341,13 @@ function getCoaching() {
             codexTab: "flow",
             body: "决定本回合的运费倍率、订单加成、御税与海上奇遇概率。",
             steps: [
-              "对比每条航道的绿色增益与奇遇概率、御税成本。",
+              "对比每条航道的效果与奇遇概率。",
               "点击选中一条航道，再在底栏确认启航。",
               "顺风商道适合稳健起步，凶险航道回报更高。",
             ],
             terms: [
               "运费：每交付一笔港口订单扣除的运输费。",
-              "奇遇概率：进入港口订单前触发海上奇遇的几率。",
+              "奇遇概率：进入港口订单前触发海上奇遇的概率。",
             ],
             tip:
               game.currentRound === 1
@@ -445,7 +359,7 @@ function getCoaching() {
             codexTab: "flow",
             body: "Sets Shipping, order bonuses, Imperial Tariffs, and Maritime Encounter odds for this round only.",
             steps: [
-              "Compare each Sea Lane's green benefits against its encounter chance and tariffs.",
+              "Compare each Sea Lane's effects with its encounter chance.",
               "Select a Sea Lane card, then confirm in the bottom bar.",
               "Calm Tradewinds is the safest route to start; riskier lanes can pay more.",
             ],
@@ -455,10 +369,10 @@ function getCoaching() {
             ],
             tip:
               game.currentRound === 1
-                ? "Calm Tradewinds is the safest route for your first run."
+                ? "Calm Tradewinds is the safest route for your first voyage."
                 : "Higher risk lanes pay more when your Gold reserve is healthy.",
           };
-    case 5:
+    case "boon":
       return zh
         ? {
             title: "选择福缘",
@@ -486,24 +400,23 @@ function getCoaching() {
             ],
             tip: "Emergency Loan helps when Gold is low. Golden Manifest boosts both Gold and Renown.",
           };
-    case 1:
+    case "cargo":
       return zh
         ? {
             title: "货物市场",
             codexTab: "flow",
             body: "预先采买港口订单所需货物。原料成本低且免增值税，成品报酬更高。",
             steps: [
-              "留意顶部热销标签，匹配该港口或货物的订单多付25%金币。",
+              "留意标题旁的热销提示，匹配该港口或货物的订单多付25%金币。",
               "购买牙行密语可提前锁定保底港口订单，避免盲目采买。",
-              "点击“保留”可将1份未购货批留至下一回合。",
-              "花钱前留意结余与缺口，确保能覆盖进港维护开支。",
+              ...(isFinalRound()
+                ? []
+                : ["点击书签可将1份未购货批保留至下一回合。"]),
+              "花钱前先看底栏的可放心使用金额，确保能覆盖进港维护开支。",
             ],
             terms: [
               "原料：麻布、丝绸、茶叶。成品：麻衣、布衣、锦缎、香囊。",
               "维护开支：进港结算时缴纳的工匠工资与船只维护费总和。",
-              safe
-                ? `扣除${tGold(reserve.total)}维护开支后，安全可支配金币为${tGold(spendable)}。`
-                : `当前距离${tGold(reserve.total)}维护开支尚缺${tGold(Math.abs(spendable))}。`,
             ],
             tip: safe
               ? `您最多可花费${tGold(spendable)}且仍能覆盖${tGold(reserve.total)}维护开支。`
@@ -512,30 +425,31 @@ function getCoaching() {
         : {
             title: "Cargo Market",
             codexTab: "flow",
-            body: "Buy goods the ports will request in Port Orders. Raw goods are affordable and pay no VAT; Crafted goods bring bigger rewards.",
+            body: "Buy goods the ports will request in Port Orders. Raw goods are affordable and pay no VAT; crafted goods bring bigger rewards.",
             steps: [
-              "Check the Surge chip in the header. Orders matching that port or good pay +25% Gold this round.",
+              "Read the Surge note beside the title. Orders matching that port or good pay +25% Gold this round.",
               "Buy a Broker's Whisper to reveal guaranteed Port Orders before spending.",
-              "Keep 1 unbought market lot for the next round.",
-              "Watch Safe or Short so you keep enough Gold for Dock Upkeep.",
+              ...(isFinalRound()
+                ? []
+                : [
+                    "Select the bookmark to keep 1 unbought lot for the next round.",
+                  ]),
+              "Check Safe to spend in the bottom bar so you keep enough Gold for Dock Upkeep.",
             ],
             terms: [
               "Raw goods: Hemp Cloth, Silk, and Tea Leaves. Crafted goods: Hemp Garb, Cloth Tunic, Fine Brocade, and Scented Sachet.",
               "Upkeep: Artisan wages plus Ship upkeep, paid at Dock Settlement.",
-              safe
-                ? `Safe to spend: ${spendable}g after setting aside ${reserve.total}g Upkeep.`
-                : `You are ${Math.abs(spendable)}g short of ${reserve.total}g Upkeep.`,
             ],
             tip: safe
               ? `You can spend up to ${spendable}g and still cover ${reserve.total}g Upkeep.`
               : `You are ${Math.abs(spendable)}g short of Upkeep.`,
           };
-    case "worker_mgmt":
+    case "artisans":
       return zh
         ? {
             title: "工坊工匠（可选）",
             codexTab: "recipes",
-            body: "将原料加工为高价成品。原料立即扣除，成品于进港结算时入舱供下一回合使用。",
+            body: "将原料加工为高价成品。原料立即扣除，成品于进港结算时入舱，供下一回合使用。",
             steps: [
               "按需雇佣工匠，每名已雇工匠进港时无论闲忙均会领工资。",
               "点击配方按钮即可向空闲工匠指派制作任务。",
@@ -543,30 +457,34 @@ function getCoaching() {
               "带星标的熟练工匠基础产出翻倍。",
             ],
             terms: [
-              "纺织女工（8金）：麻衣、布衣。",
-              "纺织大师（12金）：麻衣、布衣、锦缎。",
-              "香囊匠人（20金）：香囊。",
-              "遣散费：解雇空闲工匠需支付1回合工资。",
+              `纺织女工（${tGold(getWorkerWage("weaver"))}）：麻衣、布衣。`,
+              `纺织大师（${tGold(getWorkerWage("master"))}）：麻衣、布衣、锦缎。`,
+              `香囊匠人（${tGold(getWorkerWage("sachet_maker"))}）：香囊。`,
+              "遣散费：遣散空闲工匠需支付1回合工资。",
             ],
-            tip: "金币尚紧时跳过工坊可保持低开支，先稳步积累金币。",
+            tip: isFinalRound()
+              ? "这是最后一回合，此时制作的成品已赶不上交付。"
+              : "金币尚紧时跳过工坊可保持低开支，先稳步积累金币。",
           }
         : {
             title: "Artisan Workshop (Optional)",
             codexTab: "recipes",
-            body: "Convert raw goods into higher value Crafted goods. Materials leave now; Crafted goods arrive at Dock for the next round.",
+            body: "Convert raw goods into higher value crafted goods. Raw goods leave now; crafted goods arrive at Dock for the next round.",
             steps: [
               "Hire artisans only if you plan to assign them; every hired artisan collects wages at Dock.",
               "Click a craft recipe button to assign an idle artisan.",
-              "Finished Crafted goods arrive at Dock Settlement after Port Orders, ready for the next round.",
+              "Crafted goods arrive at Dock Settlement after Port Orders, ready for the next round.",
               "Skilled artisans (marked with a star) double base craft output.",
             ],
             terms: [
-              "Weaver (8g): Hemp Garb or Cloth Tunic.",
-              "Master Weaver (12g): Hemp Garb, Cloth Tunic, or Fine Brocade.",
-              "Sachet Maker (20g): Scented Sachet.",
+              `Weaver (${tGold(getWorkerWage("weaver"))}): Hemp Garb or Cloth Tunic.`,
+              `Master Weaver (${tGold(getWorkerWage("master"))}): Hemp Garb, Cloth Tunic, or Fine Brocade.`,
+              `Sachet Maker (${tGold(getWorkerWage("sachet_maker"))}): Scented Sachet.`,
               "Severance: dismissing an idle artisan pays 1 round of wages.",
             ],
-            tip: "Skipping artisans keeps Upkeep low while you build Gold.",
+            tip: isFinalRound()
+              ? "This is the last round, so anything crafted now arrives too late to ship."
+              : "Skipping artisans keeps Upkeep low while you build Gold.",
           };
     case "event":
       return zh
@@ -588,19 +506,19 @@ function getCoaching() {
         : {
             title: "Maritime Encounter",
             codexTab: "modifiers",
-            body: "An open sea event interrupts the round before Port Orders and asks for one decision.",
+            body: "A sea event interrupts the round before Port Orders and asks for one decision.",
             steps: [
               "Read the colored Cost, Gain, Risk, and Safe badges on each choice.",
-              "Select one option to review its exact Outcome on your Ship.",
+              "Select one option to see exactly what changed in your fleet.",
               "Click Continue to Port Orders in the bottom bar once you have reviewed the outcome.",
             ],
             terms: [
-              "Maritime Bane: lingering penalty from risky choices. Cleanse at Shipyard for 20g.",
+              "Maritime Bane: lingering penalty from risky choices. Cleanse it at the Shipyard for 20g.",
               "Relic: permanent passive treasure with no downside.",
             ],
             tip: "Protect your Gold reserve if you are close to Dock Upkeep.",
           };
-    case 2:
+    case "orders":
       return zh
         ? {
             title: "港口订单",
@@ -609,8 +527,8 @@ function getCoaching() {
             steps: [
               "可交付订单优先排在前列，并标明净收益与声望。",
               "点击“交付订单”立即出货结算。",
-              "点击“明细”可核对订单报酬、运费、增值税与声望构成。",
-              "完成后点击底栏“驶向港口”。",
+              "点击报酬与运费一行，可核对订单报酬、运费、增值税与声望构成。",
+              `完成后点击底栏“${t(isMpActive() ? "dock_ready_dock" : "dock_sail_dock")}”。`,
             ],
             terms: [
               "净收益：报酬减去运费与增值税，再加固定加成。",
@@ -618,7 +536,7 @@ function getCoaching() {
               "热销订单：额外支付25%金币。",
               "精英订单：需2至3份同一种原料与1份成品，奖25声望与1件遗物（遗物集齐则改奖35声望），免增值税。",
             ],
-            tip: "带金色标记的订单是当前货舱能交付的最高收益组合。",
+            tip: "金色的交付按钮标出当前货舱能交付的最高收益组合。",
           }
         : {
             title: "Port Orders",
@@ -627,8 +545,8 @@ function getCoaching() {
             steps: [
               "Ready orders sort first. Check both Net Gold and Renown on each ticket.",
               "Click Ship order to deliver cargo immediately.",
-              "Open Breakdown to inspect Reward, Shipping, VAT, Net Gold, and Renown.",
-              "Click Sail to dock in the bottom bar when finished.",
+              "Select the payout line to inspect Reward, Shipping, VAT, Net Gold, and Renown.",
+              `Click ${t(isMpActive() ? "dock_ready_dock" : "dock_sail_dock")} in the bottom bar when finished.`,
             ],
             terms: [
               "Net Gold: Order Reward minus Shipping and VAT, plus fixed bonuses.",
@@ -636,9 +554,9 @@ function getCoaching() {
               "Surge order: pays +25% Gold.",
               "Elite Order: needs 2 to 3 units of one raw good and 1 crafted good, pays +25 Renown and a Relic (or +35 Renown if all Relics are owned), with no VAT.",
             ],
-            tip: "Green Best payout tags mark the highest profit set your cargo hold can ship right now.",
+            tip: "Gold ship buttons mark the most profitable set your cargo hold can ship right now.",
           };
-    case 3:
+    case "maintenance":
       return zh
         ? {
             title: "进港结算",
@@ -664,9 +582,9 @@ function getCoaching() {
         : {
             title: "Dock Settlement",
             codexTab: "flow",
-            body: "Workshop crafts arrive in your hold and Artisan wages are paid. Confirm Ship upkeep to enter the Shipyard.",
+            body: "Crafted goods arrive in your hold and Artisan wages are paid. Confirm Ship upkeep to enter the Shipyard.",
             steps: [
-              "Check Workshop deliveries on the left to see Crafted goods added for the next round.",
+              "Check Workshop deliveries to see the crafted goods added for the next round.",
               game.money >= getEffectiveMaintCost()
                 ? "Confirm Ship upkeep in the bottom bar to enter the Shipyard."
                 : "Select Review shortfall in the bottom bar to inspect your final Gold balance.",
@@ -680,9 +598,9 @@ function getCoaching() {
                 ? "Remaining Gold carries into the Shipyard for upgrades or into the next round."
                 : isMpActive()
                   ? "Falling short of Upkeep marks your fleet bankrupt for this match."
-                  : "Falling short of Upkeep ends the run while keeping Captain Rank and XP.",
+                  : "Falling short of Upkeep ends the voyage, but you keep your Captain Rank and XP.",
           };
-    case 4:
+    case "shipyard":
       return zh
         ? {
             title: "船坞",
@@ -692,11 +610,13 @@ function getCoaching() {
               "升级旗舰可永久减免5金运费（最低4金）并解锁1个新模块槽位。",
               "只要有空闲模块槽位，点击“免费抽取模块”即可免费安装永久模块。",
               "若身负海上厄运，可每项花费20金在此清除。",
-              "整备完毕后点击底栏开启下一回合，并结算所得税。",
+              isFinalRound()
+                ? "整备完毕后点击底栏合上账册，并结算所得税。"
+                : "整备完毕后点击底栏开启下一回合，并结算所得税。",
             ],
             terms: [
               "船舶模块：占用1个模块槽位的永久强化，抽取与替换均为0金。",
-              "所得税：顶部显示预估税额，离港时自动扣缴且不会导致破产。",
+              "所得税：按本回合净盈利征收10%，离港时自动扣缴，不会导致破产。",
             ],
             tip:
               getMaxModuleSlots() > game.equippedModules.length
@@ -706,16 +626,18 @@ function getCoaching() {
         : {
             title: "Shipyard",
             codexTab: "modifiers",
-            body: "Flagship Levels and Ship Modules last for the entire run. Drafting or swapping a Ship Module is always free (0g).",
+            body: "Flagship Levels and Ship Modules last for the entire voyage. Drafting or swapping a Ship Module is always free (0g).",
             steps: [
               "Upgrade your Flagship to raise Flagship Level, cutting Shipping by 5g (minimum 4g) and opening a module slot.",
               "Click Draft for free whenever a module slot is open.",
               "Cleanse any active Maritime Banes for 20g each.",
-              "Start the next round when ready. Income tax is settled as you leave.",
+              isFinalRound()
+                ? "Close the ledger when ready. Income tax is settled as you leave."
+                : "Start the next round when ready. Income tax is settled as you leave.",
             ],
             terms: [
               "Ship Module: permanent upgrade filling 1 module slot, free to draft or swap.",
-              "Income tax: estimated in the header and settled automatically when leaving the Shipyard.",
+              "Income tax: 10% on net round profit, settled automatically as you leave. It never causes bankruptcy.",
             ],
             tip:
               getMaxModuleSlots() > game.equippedModules.length
@@ -727,7 +649,7 @@ function getCoaching() {
         ? {
             title: "抽取船舶模块",
             codexTab: "modifiers",
-            body: "免费永久强化，整局有效。请权衡每张卡的绿色增益与红色代价。",
+            body: "免费永久强化，整局有效。请权衡每张卡的增益与代价。",
             steps: [
               "对比三项船舶模块及其契合度标签。",
               "点击选中一项模块，再在底栏确认安装。",
@@ -739,7 +661,7 @@ function getCoaching() {
         : {
             title: "Draft a Ship Module",
             codexTab: "modifiers",
-            body: "Free permanent upgrade for the rest of the run. Compare the green Gain against any red Tradeoff.",
+            body: "Free permanent upgrade for the rest of the voyage. Weigh each bonus against any tradeoff.",
             steps: [
               "Inspect all three Ship Module cards and their live fit badges.",
               "Select one card, then click Install in the bottom bar.",
@@ -748,7 +670,7 @@ function getCoaching() {
             terms: [
               "If all module slots are full, you will choose which installed Ship Module to replace next.",
             ],
-            tip: "Specialty modules with no downside are strong safe picks on your first run.",
+            tip: "Specialty modules with no downside are strong safe picks on your first voyage.",
           };
     case "module_swap":
       return zh
@@ -774,134 +696,137 @@ function getCoaching() {
             terms: [],
             tip: "Swap out the module that least fits your current strategy.",
           };
-    default:
-      return zh
-        ? {
-            title: "大副提示",
-            codexTab: "flow",
-            body: "祝您在丝路商海扬帆致远。",
-            steps: [],
-            terms: [],
-            tip: "时刻留意底栏的可放心使用金额。",
-          }
-        : {
-            title: "First Mate",
-            codexTab: "flow",
-            body: "Sail wisely across the Silk Road.",
-            steps: [],
-            terms: [],
-            tip: "Watch your Safe Gold balance.",
-          };
   }
+}
+
+function getFocusable(container) {
+  return [
+    ...container.querySelectorAll(
+      "button:not([disabled]), input, select, summary",
+    ),
+  ].filter((el) => el.offsetParent !== null);
+}
+
+function isModalOpen() {
+  return !!document.querySelector("#modal-root .modal-card");
+}
+
+function showModal({
+  kind,
+  arg,
+  size = "",
+  eyebrow,
+  title,
+  body,
+  foot,
+  onSubmit,
+}) {
+  const root = document.getElementById("modal-root");
+  if (!isModalOpen()) _modalTrigger = document.activeElement;
+  _activeModal = { kind, arg };
+  const content = `<div class="modal-body">${body}</div><div class="modal-footer">${foot}</div>`;
+  root.innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal-card${size && ` modal-${size}`}" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <div><p class="stage-eyebrow">${eyebrow}</p><h2 class="modal-title" id="modal-title">${title}</h2></div>
+      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
+    </div>
+    ${onSubmit ? `<form class="form-stack" onsubmit="${onSubmit}">${content}</form>` : content}
+  </div></div>`;
+  const focus =
+    root.querySelector("[data-autofocus]") || root.querySelector(".icon-btn");
+  focus.focus({ preventScroll: true });
+  saveUiState();
+}
+
+function closeModal() {
+  if (!isModalOpen()) return;
+  _activeModal = null;
+  document.getElementById("modal-root").innerHTML = "";
+  saveUiState();
+  _modalTrigger?.focus();
+  _modalTrigger = null;
+}
+
+function modalCloseHTML(labelKey = "btn_close", cls = "btn-primary") {
+  return `<div class="modal-footer-end"><button type="button" class="btn ${cls}" onclick="closeModal()">${t(labelKey)}</button></div>`;
 }
 
 function showGlossaryModal(key) {
   const entry = tGlossaryEntry(key);
-  if (!entry) {
-    showCodex("glossary");
-    return;
-  }
-  showModal(
-    `
-    <div class="modal-head">
-      <div><p class="stage-eyebrow">${t("gloss_eyebrow")}</p><h2 class="modal-title">${escapeHtml(entry.term)}</h2></div>
-      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
-    </div>
-    <div class="modal-section">
-      <h3>${uiIcon("info")} ${escapeHtml(entry.short)}</h3>
-      <p>${escapeHtml(entry.body)}</p>
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-flat" onclick="showCodex('glossary')">${t("gloss_all_terms")}</button>
-      <div class="modal-footer-end">
-        <button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_got_it")}</button>
-      </div>
-    </div>
-  `,
-    { kind: "glossary", arg: key },
-  );
+  showModal({
+    kind: "glossary",
+    arg: key,
+    eyebrow: t("gloss_eyebrow"),
+    title: entry.term,
+    body: `<div class="modal-section">
+      <h3>${uiIcon("info")} ${entry.short}</h3>
+      <p>${entry.body}</p>
+    </div>`,
+    foot: `<button type="button" class="btn btn-flat" onclick="showCodex('glossary')">${t("gloss_all_terms")}</button>${modalCloseHTML("btn_got_it")}`,
+  });
 }
 
 function showTipModal() {
   const c = getCoaching();
-  const stepsHtml = c.steps?.length
-    ? `<div class="modal-section"><h3>${uiIcon("map")} ${t("tips_steps")}</h3><ol>${c.steps.map((x) => `<li>${x}</li>`).join("")}</ol></div>`
-    : "";
-  const termsHtml = c.terms?.length
-    ? `<div class="modal-section"><h3>${uiIcon("book")} ${t("tips_terms")}</h3><ul>${c.terms.map((x) => `<li>${x}</li>`).join("")}</ul></div>`
-    : "";
-  const guideToggleBtn =
-    !isMpActive() && game.phase !== 0
-      ? `<button type="button" class="btn btn-flat" onclick="closeModal();toggleGuidedDuringRun()">${t(game.guidedMode ? "menu_guided_hide" : "menu_guided_show")}</button>`
-      : "";
-  showModal(
-    `
-    <div class="modal-head">
-      <div><p class="stage-eyebrow">${t("tips_eyebrow")}</p><h2 class="modal-title">${c.title}</h2></div>
-      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
-    </div>
-    <div class="modal-section"><h3>${uiIcon("info")} ${t("tips_overview")}</h3><p>${c.body}</p></div>
-    ${stepsHtml}
-    ${termsHtml}
-    <div class="modal-section"><h3>${uiIcon("lightbulb")} ${t("tips_advice")}</h3><p>${c.tip}</p></div>
-    <div class="modal-footer">
-      ${guideToggleBtn}
+  const list = (tag, rows) =>
+    `<${tag}>${rows.map((x) => `<li>${x}</li>`).join("")}</${tag}>`;
+  const section = (icon, titleKey, html) =>
+    `<div class="modal-section"><h3>${uiIcon(icon)} ${t(titleKey)}</h3>${html}</div>`;
+  showModal({
+    kind: "tip",
+    eyebrow: t("tips_eyebrow"),
+    title: c.title,
+    body: [
+      section("info", "tips_overview", `<p>${c.body}</p>`),
+      section("map", "tips_steps", list("ol", c.steps)),
+      c.terms.length ? section("book", "tips_terms", list("ul", c.terms)) : "",
+      section("lightbulb", "tips_advice", `<p>${c.tip}</p>`),
+    ].join(""),
+    foot: `${
+      isMpActive()
+        ? ""
+        : `<button type="button" class="btn btn-flat" onclick="closeModal();toggleGuidedDuringRun()">${t(game.guidedMode ? "menu_guided_hide" : "menu_guided_show")}</button>`
+    }
       <div class="modal-footer-end">
-        <button type="button" class="btn btn-flat" onclick="showCodex('${c.codexTab || "flow"}')">${t("tips_full_manual")}</button>
-        <button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_got_it")}</button>
-      </div>
-    </div>
-  `,
-    { kind: "tip" },
-  );
+        <button type="button" class="btn btn-flat" onclick="showCodex('${c.codexTab}')">${t("tips_full_manual")}</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal()">${t("btn_got_it")}</button>
+      </div>`,
+  });
 }
 
 function showUpgradesModal() {
-  const chunks = [];
-  if (game.equippedModules.length) {
-    chunks.push(
-      `<div class="modal-section"><h3>${t("loadout_mod_head", { used: game.equippedModules.length, max: getMaxModuleSlots() })}</h3>${game.equippedModules
-        .map((m) => {
-          const lm = tModule(m);
-          return `<div class="line-row"><span class="line-left">${gameIcon(m.id, "art-md")}<div><strong>${lm.name}</strong><div class="item-desc">${lm.desc}</div></div></span></div>`;
-        })
-        .join("")}</div>`,
-    );
-  }
-  if (game.relics.length) {
-    chunks.push(
-      `<div class="modal-section"><h3>${t("loadout_relic_head", { n: game.relics.length })}</h3>${game.relics
-        .map((id) => {
-          const lr = tRelic(id);
-          return `<div class="line-row"><span class="line-left">${gameIcon(id, "art-md")}<div><strong>${lr.name}</strong><div class="item-desc">${lr.desc}</div></div></span></div>`;
-        })
-        .join("")}</div>`,
-    );
-  }
-  if (game.banes.length) {
-    chunks.push(
-      `<div class="modal-section"><h3>${t("loadout_bane_head", { n: game.banes.length })}</h3>${game.banes
-        .map((id) => {
-          const lb = tBane(id);
-          return `<div class="line-row"><span class="line-left">${gameIcon(id, "art-md")}<div><strong class="is-neg">${lb.name}</strong><div class="item-desc">${lb.desc}</div></div></span></div>`;
-        })
-        .join("")}</div>`,
-    );
-  }
-  showModal(
-    `
-    <div class="modal-head">
-      <div><p class="stage-eyebrow">${t("loadout_eyebrow")}</p><h2 class="modal-title">${t("loadout_title")}</h2></div>
-      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
-    </div>
-    ${chunks.length ? chunks.join("") : `<p class="modal-body-text">${t("loadout_empty")}</p>`}
-    <div class="modal-footer">
-      <button type="button" class="btn btn-flat" onclick="showCodex('modifiers')">${t("loadout_mod_manual")}</button>
-      <div class="modal-footer-end"><button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_close")}</button></div>
-    </div>
-  `,
-    { kind: "upgrades" },
-  );
+  const section = (title, items, cls = "") =>
+    items.length
+      ? `<div class="modal-section"><h3>${title}</h3>${items
+          .map(
+            (x) =>
+              `<div class="line-row"><span class="line-left">${gameIcon(x.id, "art-md")}<div><strong${cls}>${x.name}</strong><div class="item-desc">${x.desc}</div></div></span></div>`,
+          )
+          .join("")}</div>`
+      : "";
+  const { equippedModules, relics, banes } = game;
+  const body = [
+    section(
+      t("loadout_mod_head", {
+        used: equippedModules.length,
+        max: getMaxModuleSlots(),
+      }),
+      equippedModules.map(tModule),
+    ),
+    section(t("loadout_relic_head", { n: relics.length }), relics.map(tRelic)),
+    section(
+      t("loadout_bane_head", { n: banes.length }),
+      banes.map(tBane),
+      ' class="is-neg"',
+    ),
+  ].join("");
+  showModal({
+    kind: "upgrades",
+    eyebrow: t("loadout_eyebrow"),
+    title: t("loadout_title"),
+    body: body || `<p class="modal-body-text">${t("loadout_empty")}</p>`,
+    foot: `<button type="button" class="btn btn-flat" onclick="showCodex('modifiers')">${t("loadout_mod_manual")}</button>${modalCloseHTML()}`,
+  });
 }
 
 function voyageReceipt() {
@@ -917,64 +842,60 @@ function voyageReceipt() {
 }
 
 function showLogModal() {
-  const html =
-    logs
-      .slice(-80)
-      .map((m) => `<div class="log-line">${escapeHtml(m)}</div>`)
-      .join("") || `<p class="modal-body-text">${t("log_empty")}</p>`;
-  showModal(
-    `
-    <div class="modal-head">
-      <div><p class="stage-eyebrow">${t("log_eyebrow", { cur: game.currentRound, max: game.maxRounds })}</p><h2 class="modal-title">${t("log_title")}</h2></div>
-      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
-    </div>
-    <div class="log-list">${voyageReceipt()}${html}</div>
-    <div class="modal-footer"><div class="modal-footer-end"><button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_close")}</button></div></div>
-  `,
-    { kind: "log" },
-  );
+  const lines = logEntries
+    .slice(-80)
+    .map((e) => `<div class="log-line">${escapeHtml(tLogEntry(e))}</div>`)
+    .join("");
+  showModal({
+    kind: "log",
+    eyebrow: t("log_eyebrow", { cur: game.currentRound, max: MAX_ROUNDS }),
+    title: t("log_title"),
+    body: `<div class="log-list">${voyageReceipt()}${lines}</div>`,
+    foot: modalCloseHTML(),
+  });
 }
 
 function showOrderDetailModal(id) {
-  const o = game.customerCards[id];
-  if (!o) return;
-  const prev = getOrderPreview(o);
-  const repVal = `+${tRep(prev.repGain)}${prev.grantsRelic ? t("order_relic_suffix") : ""}`;
-  showModal(
-    `
-    <div class="modal-head">
-      <div><p class="stage-eyebrow">${tPort(o.demandPort)}</p><h2 class="modal-title">${t("order_modal_title")}</h2></div>
-      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
+  const order = game.customerCards[id];
+  const {
+    reward,
+    transport,
+    totalVat,
+    bonus,
+    netProfit,
+    repGain,
+    grantsRelic,
+  } = getOrderPreview(order);
+  const row = (label, value, tone = "", cls = "") =>
+    `<div class="summary-row${cls}"><span>${label}</span><span class="val ${tone}">${value}</span></div>`;
+  showModal({
+    kind: "order_detail",
+    arg: id,
+    eyebrow: tPort(order.demandPort),
+    title: t("order_modal_title"),
+    body: `<div class="summary-card card">
+      ${row(t("order_modal_reward"), tGold(reward))}
+      ${row(t("order_modal_freight"), tSignedGold(-transport), transport ? "is-neg" : "")}
+      ${totalVat ? row(t("order_modal_vat"), tSignedGold(-totalVat), "is-neg") : ""}
+      ${bonus ? row(tRelic("jade_abacus").name, tSignedGold(bonus), "is-pos") : ""}
+      ${row(t("order_modal_net"), tSignedGold(netProfit), netProfit < 0 ? "is-neg" : "is-pos", " is-total")}
+      ${row(t("order_modal_rep"), `+${tRep(repGain)}${grantsRelic ? t("order_relic_suffix") : ""}`, "is-gilt")}
     </div>
-    <div class="summary-card card">
-      <div class="summary-row"><span>${t("order_modal_reward")}</span><span class="val">${tGold(prev.reward)}</span></div>
-      <div class="summary-row"><span>${t("order_modal_freight")}</span><span class="val${prev.transport > 0 ? " is-neg" : ""}">${prev.transport > 0 ? `-${tGold(prev.transport)}` : tGold(0)}</span></div>
-      ${prev.totalVat > 0 ? `<div class="summary-row"><span>${t("order_modal_vat")}</span><span class="val is-neg">-${tGold(prev.totalVat)}</span></div>` : ""}
-      ${hasRelic("jade_abacus") ? `<div class="summary-row"><span>${t("order_modal_jade")}</span><span class="val is-pos">+${tGold(4)}</span></div>` : ""}
-      <div class="summary-row is-total"><span>${t("order_modal_net")}</span><span class="val ${netGoldTone(prev.netProfit)}">${tSignedGold(prev.netProfit)}</span></div>
-      <div class="summary-row"><span>${t("order_modal_rep")}</span><span class="val is-gilt">${repVal}</span></div>
-    </div>
-    <p class="modal-footnote">${t("order_modal_note")}</p>
-    <div class="modal-footer"><div class="modal-footer-end"><button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_close")}</button></div></div>
-  `,
-    { kind: "order_detail", arg: id },
-  );
+    <p class="modal-footnote">${t("order_modal_note")}</p>`,
+    foot: modalCloseHTML(),
+  });
 }
 
 function getPendingObligations() {
-  const inYard = [4, "module_draft", "module_swap"].includes(game.phase);
-  const settled = inYard || game.phase === 3;
-  const wages = settled && !game.wagesOwed ? 0 : wageBill();
+  const inYard = isShipyardOpen();
+  const docked = inYard || game.phase === "maintenance";
+  const wages = docked && !game.wagesOwed ? 0 : wageBill();
   const maint = inYard || game.maintenancePaid ? 0 : getEffectiveMaintCost();
   const tax =
     inYard && !game._mpFinalSettled
       ? calcIncomeTax(game.roundRevenue - game.roundCosts)
       : 0;
   return { wages, maint, tax, total: wages + maint + tax };
-}
-
-function remainingGold(value) {
-  return tRemainingGold(value);
 }
 
 function dockProjection() {
@@ -987,254 +908,116 @@ function dockProjection() {
 
 function reviewDock() {
   const { wages, maint, shortage } = dockProjection();
-  const atOrders = game.phase === 2;
-  const mp = isMpActive();
-  const phase = game.phase;
-  const round = game.currentRound;
-  showModal(
-    `
-    <div class="modal-head">
-      <div><p class="stage-eyebrow">${t("warn_eyebrow", { round })}</p>
-        <h2 class="modal-title">${t(atOrders ? "warn_orders_title" : "warn_bankrupt_title")}</h2></div>
-      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
-    </div>
-    <p class="modal-body-text">${t("warn_body", {
-      money: tGold(game.money),
-      wagesPart: wages ? t("warn_wages_part", { wages: tGold(wages) }) : "",
-      maint: tGold(maint),
-      shortage: tGold(shortage),
+  const atOrders = game.phase === "orders";
+  showModal({
+    kind: "review_dock",
+    eyebrow: t("warn_eyebrow", { round: game.currentRound }),
+    title: t(atOrders ? "warn_orders_title" : "warn_bankrupt_title"),
+    body: `<p class="modal-body-text">${t("warn_body", {
+      money: tGoldWord(game.money),
+      wagesPart: wages ? t("warn_wages_part", { wages: tGoldWord(wages) }) : "",
+      maint: tGoldWord(maint),
+      shortage: tGoldWord(shortage),
       phasePart: t(atOrders ? "warn_phase_orders" : "warn_phase_dock"),
-      modePart: t(mp ? "warn_mode_mp" : "warn_mode_sp"),
-    })}</p>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-flat" data-autofocus onclick="closeModal()">${t(atOrders ? "warn_btn_orders" : "warn_btn_back")}</button>
-      <button type="button" class="btn btn-danger" id="accept-shortfall">${t(atOrders ? "warn_btn_dock" : "warn_btn_end")}</button>
+      modePart: t(isMpActive() ? "warn_mode_mp" : "warn_mode_sp"),
+    })}</p>`,
+    foot: `<button type="button" class="btn btn-flat" onclick="closeModal()">${t(atOrders ? "warn_btn_orders" : "warn_btn_back")}</button>
+      <button type="button" class="btn btn-danger" onclick="closeModal();nextPhase(true)">${t(atOrders ? "warn_btn_dock" : "warn_btn_end")}</button>`,
+  });
+}
+
+function reviewLoans() {
+  showModal({
+    kind: "review_loans",
+    eyebrow: t("loans_title"),
+    title: t("warn_bankrupt_title"),
+    body: `<p class="modal-body-text">${t("loan_warn_body", { debt: tGoldWord(getMyDebt()), short: tGoldWord(finalLoanShortage()) })}</p>`,
+    foot: `<button type="button" class="btn btn-flat" onclick="closeModal()">${t("warn_btn_back")}</button>
+      <button type="button" class="btn btn-danger" onclick="closeModal();nextPhase(true)">${t("loan_warn_close")}</button>`,
+  });
+}
+
+function confirmRestart() {
+  const mode = isMpActive() ? "mp" : "sp";
+  showModal({
+    kind: "restart",
+    eyebrow: t(`restart_${mode}_eyebrow`),
+    title: t(`restart_${mode}_title`),
+    body: `<p class="modal-body-text">${t(`restart_${mode}_body`)}</p>`,
+    foot: `<div class="modal-footer-end">
+      <button type="button" class="btn btn-flat" onclick="closeModal()">${t(`restart_${mode}_stay`)}</button>
+      <button type="button" class="btn btn-danger" onclick="closeModal();${isMpActive() ? "pmLeaveMatch" : "restartGameNow"}()">${t(isMpActive() ? "menu_leave_match" : "menu_restart")}</button>
     </div>`,
-    { kind: "review_dock" },
-  );
-  const acceptBtn = document.getElementById("accept-shortfall");
-  if (acceptBtn) {
-    acceptBtn.onclick = () => {
-      closeModal();
-      if (game.phase === phase && game.currentRound === round) nextPhase(true);
-    };
-  }
-}
-
-let lastModalFocus = null;
-function getFocusable(container) {
-  if (!container) return [];
-  return [
-    ...container.querySelectorAll(
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  ].filter((el) => el.offsetParent !== null);
-}
-
-function showModal(html, opts = {}) {
-  const root = document.getElementById("modal-root");
-  if (!root) return;
-  if (!root.innerHTML.trim()) lastModalFocus = document.activeElement;
-  _activeModalRef = opts.kind ? { kind: opts.kind, arg: opts.arg } : null;
-  root.innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal-card${opts.size === "lg" ? " modal-lg" : ""}${opts.size === "tour" ? " modal-tour" : ""}" role="dialog" aria-modal="true">${html}</div></div>`;
-  const modalCard = root.querySelector(".modal-card");
-  if (modalCard) {
-    const head = modalCard.querySelector(":scope > .modal-head");
-    const body = document.createElement("div");
-    body.className = "modal-body";
-    const foot = modalCard.querySelector(":scope > .modal-footer");
-    const form = modalCard.querySelector(":scope > form");
-    if (foot) {
-      const between = [];
-      let node = head ? head.nextElementSibling : modalCard.firstElementChild;
-      while (node && node !== foot) {
-        between.push(node);
-        node = node.nextElementSibling;
-      }
-      between.forEach((n) => body.appendChild(n));
-      modalCard.insertBefore(body, foot);
-    } else if (form) {
-      const formFoot = form.querySelector(":scope > .modal-footer");
-      if (formFoot) {
-        const between = [];
-        let node = form.firstElementChild;
-        while (node && node !== formFoot) {
-          between.push(node);
-          node = node.nextElementSibling;
-        }
-        between.forEach((n) => body.appendChild(n));
-        form.insertBefore(body, formFoot);
-      } else {
-        while (form.firstChild) body.appendChild(form.firstChild);
-        form.appendChild(body);
-      }
-    } else {
-      const between = [];
-      let node = head ? head.nextElementSibling : modalCard.firstElementChild;
-      while (node) {
-        between.push(node);
-        node = node.nextElementSibling;
-      }
-      between.forEach((n) => body.appendChild(n));
-      modalCard.appendChild(body);
-    }
-    body.scrollTop = 0;
-    const title = modalCard.querySelector(".modal-title");
-    if (title) {
-      if (!title.id) title.id = "pm-modal-title";
-      modalCard.setAttribute("aria-labelledby", title.id);
-    }
-  }
-  const focusTarget =
-    (opts.size === "tour" ? root.querySelector("[data-autofocus]") : null) ||
-    root.querySelector(".modal-card .icon-btn") ||
-    root.querySelector("[data-autofocus]") ||
-    root.querySelector(".modal-card button");
-  if (focusTarget) focusTarget.focus({ preventScroll: true });
-  if (typeof saveUiState === "function") saveUiState();
-}
-
-function closeModal() {
-  const root = document.getElementById("modal-root");
-  _activeModalRef = null;
-  if (typeof saveUiState === "function") saveUiState();
-  if (!root || !root.innerHTML.trim()) return;
-  root.innerHTML = "";
-  if (
-    lastModalFocus &&
-    document.contains(lastModalFocus) &&
-    typeof lastModalFocus.focus === "function"
-  )
-    lastModalFocus.focus();
-  lastModalFocus = null;
-}
-
-function refreshOpenOverlayOnLangChange() {
-  if (typeof isDrawerOpen === "function" && isDrawerOpen()) {
-    const titleEl = document.getElementById("ship-drawer-title");
-    if (titleEl) titleEl.textContent = t("rail_ship_drawer_title");
-    renderStatus();
-  }
-  if (!_activeModalRef) return;
-  const { kind, arg } = _activeModalRef;
-  if (kind === "codex") showCodex(arg);
-  else if (kind === "glossary") showGlossaryModal(arg);
-  else if (kind === "tip") showTipModal();
-  else if (kind === "upgrades") showUpgradesModal();
-  else if (kind === "log") showLogModal();
-  else if (kind === "order_detail") showOrderDetailModal(arg);
-  else if (kind === "review_dock") reviewDock();
-  else if (kind === "review_loans") reviewLoans();
-  else if (kind === "rumor") showRumorBoard();
-  else if (kind === "achievements") showAchievementsModal();
-  else if (kind === "tips") showTips();
-  else if (kind === "tutorial") showTutorial(arg);
-  else if (
-    kind === "mp_standings" &&
-    typeof showMpStandingsModal === "function"
-  )
-    showMpStandingsModal();
-  else if (kind === "host_room" && typeof openHostRoomModal === "function")
-    openHostRoomModal();
-  else if (kind === "invite_room" && typeof openInviteRoomModal === "function")
-    openInviteRoomModal();
-  else if (
-    kind === "clear_history" &&
-    typeof confirmClearHistory === "function"
-  )
-    confirmClearHistory();
-  else if (kind === "restart" && typeof confirmRestart === "function")
-    confirmRestart();
+  });
 }
 
 function showRumorBoard() {
   const cost = getEffectiveIntelCost();
-  const noMore = game.phase2DemandTags.length === 0;
+  const count = whispersPerPurchase();
   const canAfford = game.money >= cost;
-  const perPurchase = hasModule("brokers_network") ? 2 : 1;
-  const willReveal = Math.min(perPurchase, game.phase2DemandTags.length);
-  const purchaseText = noMore
-    ? t("rumor_none_left")
-    : t(willReveal === 1 ? "rumor_desc_one" : "rumor_desc_many", {
-        n: willReveal,
-        cost: tGold(cost),
-      });
-  const buyBtnText = noMore
+  const plural = count === 1 ? "one" : "many";
+  const label = !count
     ? t("rumor_none_btn")
     : canAfford
-      ? t(willReveal === 1 ? "rumor_buy_one" : "rumor_buy_many", {
-          cost: tGold(cost),
-        })
+      ? t(`rumor_buy_${plural}`, { cost: tGold(cost) })
       : t("need_gold", { gold: tGold(cost) });
-  showModal(
-    `
-    <div class="modal-head">
-      <div><p class="stage-eyebrow">${t("task_market")}</p><h2 class="modal-title">${t("rumor_title")}</h2></div>
-      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
-    </div>
-    <p class="modal-body-text">${purchaseText}</p>
-    <button type="button" class="btn btn-primary btn-block" onclick="purchaseIntel(); ${canAfford ? "showRumorBoard()" : "closeModal()"}" ${noMore || (!canAfford && !isMpActive()) ? "disabled" : ""}>
-      ${buyBtnText}
-    </button>
+  const known = game.revealedIntel
+    .map(
+      (i) =>
+        `<div class="line-row"><span class="line-left">${gameIcon(i.item, "art-xs")}<span>${tPort(i.port)}</span></span><span class="line-right">${t("rumor_wants", { good: tGood(i.item) })}</span></div>`,
+    )
+    .join("");
+  showModal({
+    kind: "rumor",
+    eyebrow: t("task_cargo"),
+    title: t("rumor_title"),
+    body: `<p class="modal-body-text">${count ? t(`rumor_desc_${plural}`, { n: count, cost: tGold(cost) }) : t("rumor_none_left")}</p>
+    <button type="button" class="btn btn-primary btn-block" onclick="purchaseIntel();${canAfford ? "showRumorBoard()" : "closeModal()"}" ${count && (canAfford || isMpActive()) ? "" : "disabled"}>${label}</button>
     <div class="modal-section">
       <h3>${uiIcon("sparkle")} ${t("rumor_known_head", { n: game.revealedIntel.length })}</h3>
-      ${game.revealedIntel.length ? game.revealedIntel.map((i) => `<div class="line-row"><span class="line-left">${gameIcon(i.item, "art-xs")}<span>${tPort(i.port)}</span></span><span class="line-right">${t("rumor_wants", { good: tGood(i.item) })}</span></div>`).join("") : `<p>${t("rumor_none_yet")}</p>`}
-    </div>
-    <div class="modal-footer"><div class="modal-footer-end"><button type="button" class="btn btn-flat" onclick="closeModal()">${t("btn_close")}</button></div></div>
-  `,
-    { kind: "rumor" },
-  );
+      ${known || `<p>${t("rumor_none_yet")}</p>`}
+    </div>`,
+    foot: modalCloseHTML("btn_close", "btn-flat"),
+  });
 }
 
 function showAchievementsModal() {
-  const meta = getMetaStats();
-  const unlocked = meta.unlocked || [];
   const info = getRankInfo();
-  const next = getNextUnlock(info.rank);
-  const fleet = [
-    ...CAPTAINS.map((c) => ({
-      id: c.id,
-      name: tCaptain(c).name,
-      rank: c.unlockRank,
-    })),
-    ...SHIP_TYPES.map((s) => ({
-      id: s.id,
-      name: tShip(s).name,
-      rank: s.unlockRank,
-    })),
-  ].sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
-  showModal(
-    `
-    <div class="modal-head">
-      <div><p class="stage-eyebrow">${t("ach_eyebrow")}</p><h2 class="modal-title">${t("ach_title")}</h2></div>
-      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
-    </div>
-    <div class="modal-section">
+  const { best_score, runs_cleared, unlocked } = PM.user;
+  const fleet = [...CAPTAINS.map(tCaptain), ...SHIP_TYPES.map(tShip)].sort(
+    (a, b) => a.unlockRank - b.unlockRank || a.name.localeCompare(b.name),
+  );
+  const next = fleet.find((f) => !isUnlocked(f));
+  showModal({
+    kind: "achievements",
+    size: "lg",
+    eyebrow: t("ach_eyebrow"),
+    title: t("ach_title"),
+    body: `<div class="modal-section">
       <div class="rank-row"><span>${t("ach_cap_rank", { rank: info.rank })}</span><span>${t("xp_of", { cur: info.totalXp, next: info.nextFloor })}</span></div>
       <div class="progress-track"><div class="progress-fill" style="width:${info.pct}%"></div></div>
-      <p class="rank-sub">${t("ach_sub", { best: meta.bestScore || 0, runs: meta.runs || 0, next: next ? t("ach_next", { rank: next.rank }) : "" })}</p>
+      <p class="rank-sub">${t("ach_sub", { best: best_score, runs: runs_cleared, next: next ? t("ach_next", { rank: next.unlockRank }) : "" })}</p>
     </div>
     <span class="section-label">${t("ach_unlocks_lbl")}</span>
     <div class="fleet-grid">
       ${fleet
         .map((f) => {
-          const open = info.rank >= f.rank;
-          return `<div class="fleet-row${open ? "" : " is-locked"}"><span class="fleet-row-left">${gameIcon(f.id, "art-sm")}<span>${f.name}</span></span><span class="chip${open ? " chip-ok" : ""}">${open ? t("ach_unlocked") : tRank(f.rank)}</span></div>`;
+          const open = isUnlocked(f);
+          return `<div class="fleet-row${open ? "" : " is-locked"}"><span class="fleet-row-left">${gameIcon(f.id, "art-sm")}<span>${f.name}</span></span><span class="chip${open ? " chip-ok" : ""}">${open ? t("ach_unlocked") : tRank(f.unlockRank)}</span></div>`;
         })
         .join("")}
     </div>
     <span class="section-label">${t("hub_trophies")}</span>
     <div class="trophy-grid">
-      ${ACHIEVEMENTS.map((a) => {
-        const ok = unlocked.includes(a.id);
-        const la = tAchievement(a);
-        return `<div class="trophy-card${ok ? " is-unlocked" : ""}">${gameIcon(a.id, "art-lg")}<div><div class="trophy-name">${la.name}</div><div class="trophy-desc">${la.desc}</div></div></div>`;
-      }).join("")}
-    </div>
-    <div class="modal-footer"><div class="modal-footer-end"><button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_close")}</button></div></div>
-  `,
-    { size: "lg", kind: "achievements" },
-  );
+      ${ACHIEVEMENTS.map(tAchievement)
+        .map(
+          (a) =>
+            `<div class="trophy-card${unlocked.includes(a.id) ? " is-unlocked" : ""}">${gameIcon(a.id, "art-lg")}<div><div class="trophy-name">${a.name}</div><div class="trophy-desc">${a.desc}</div></div></div>`,
+        )
+        .join("")}
+    </div>`,
+    foot: modalCloseHTML(),
+  });
 }
 
 function buildCodexFlowHTML() {
@@ -1283,10 +1066,10 @@ function buildCodexFlowHTML() {
         <ul>
           <li><strong>运费：</strong>每件货物基础2金，先减去保底前减免：每级旗舰5金、疾风快船3金，顺风顺水生效时再加4金，最低4金；随后散货索具按件数每件再减1金、超载引擎再减5金（最低0金），再乘航道与丝路顺风倍率（向下取整）。之后藤壶覆底加3金；若订单含丝绸类货物，丝绸专营将运费降为0金。</li>
           <li><strong>增值税（5%）：</strong>仅对普通成品订单的预估利润征收（售价减平均原料成本与标准工匠基础工资），原料订单与精英订单免征。</li>
-          <li><strong>维护开支：</strong>工匠工资加上船只维护费（基础15金），进港不足即告破产。</li>
+          <li><strong>维护开支：</strong>工匠工资加上船只维护费（基础${SHIP_UPKEEP}金），进港不足即告破产。</li>
           <li><strong>所得税（10%）：</strong>离港时按本回合正净盈利征收，绝不会导致破产。</li>
           <li><strong>第4回合里程碑：</strong>通过第4回合免费获赠1件遗物（遗物集齐则改赠35声望）。</li>
-          <li><strong>多人联机：</strong>支持双人对决与2至5人公开房间，所有船长的实时金币与声望会同步展示于船队排行与每个阶段顶部。拒绝邀请触发20秒冷却，断线泊位保留60秒。</li>
+          <li><strong>多人联机：</strong>支持双人对决与2至5人公开房间，所有船长的实时金币与声望会同步展示于船队排行与每个阶段顶部。已破产或离场的船长排在仍在航行的船长之后，仅剩一位船长时对局提前结束。拒绝邀请触发20秒冷却，断线泊位保留60秒。</li>
           <li><strong>船长互助：</strong>多人联机中金币不足时，可在底栏向其他船长求助，由对方代付（无需偿还）或借出（不计利息，可随时在船队排行中还款，未还余款会在对局结束时于所得税之后自动扣还）。快捷消息可分享库存、工匠或卡片。</li>
         </ul>
       </div>
@@ -1295,7 +1078,7 @@ function buildCodexFlowHTML() {
   }
   return `
     <div class="codex-goal-bar">
-      <div><strong>Gold (g)</strong> pays for Cargo, Upkeep, and Upgrades so you do not go bankrupt.</div>
+      <div><strong>Gold (g)</strong> pays for cargo, Upkeep, and upgrades so you do not go bankrupt.</div>
       <div><strong>Renown</strong> is your score across all ${MAX_ROUNDS} rounds (Gold breaks co-op ties).</div>
     </div>
     <div class="codex-flow-grid">
@@ -1304,22 +1087,22 @@ function buildCodexFlowHTML() {
         <h4>Sea Lane &amp; Fortune</h4>
         <ul>
           <li><strong>Sea Lane:</strong> sets Shipping, order Gold or Renown bonuses, Imperial Tariffs, and Maritime Encounter odds for 1 round.</li>
-          <li><strong>Fortune:</strong> free bonus lasting 1 round only with no downside (Reroll costs 5g; first reroll each round is free with Ivory Dice).</li>
+          <li><strong>Fortune:</strong> free bonus lasting 1 round only with no downside (rerolls cost 5g; the first each round is free with Ivory Dice).</li>
         </ul>
       </article>
       <article class="codex-step-card">
         <span class="codex-step-num"><b>2</b>Cargo</span>
         <h4>Cargo Market &amp; Artisans</h4>
         <ul>
-          <li><strong>Cargo Market:</strong> buy up to 5 lots, <strong>Keep</strong> 1 unbought lot for next round, Reroll for 6g (first each round free with Ivory Dice), or buy <strong>Broker's Whispers</strong> (5g; 2g with Harbor Oracle or Broker's Network) for guaranteed Port Orders.</li>
-          <li><strong>Artisan Workshop:</strong> optional crafting. Raw goods leave now; Crafted goods arrive at <strong>Dock for the next round</strong>. Hired artisans always charge wages.</li>
+          <li><strong>Cargo Market:</strong> buy up to 5 lots, <strong>keep</strong> 1 unbought lot for the next round, reroll for 6g (the first each round is free with Ivory Dice), or buy <strong>Broker's Whispers</strong> (5g; 2g with Harbor Oracle or Broker's Network) for guaranteed Port Orders.</li>
+          <li><strong>Artisan Workshop:</strong> optional crafting. Raw goods leave now; crafted goods arrive at <strong>Dock for the next round</strong>. Hired artisans always charge wages.</li>
         </ul>
       </article>
       <article class="codex-step-card">
         <span class="codex-step-num"><b>3</b>Orders</span>
         <h4>Encounter &amp; Port Orders</h4>
         <ul>
-          <li><strong>Maritime Encounter:</strong> may trigger before port based on Sea Lane risk. Every choice shows colored Cost, Gain, Risk, and Safe badges plus an Outcome summary.</li>
+          <li><strong>Maritime Encounter:</strong> may trigger before port based on Sea Lane risk. Every choice shows colored Cost, Gain, Risk, and Safe badges plus an outcome summary.</li>
           <li><strong>Port Orders:</strong> ship cargo for Net Gold and Renown. <strong>Surge</strong> pays +25% Gold; <strong>Elite Orders</strong> (Rounds 3, 5, 7, 8) need 2 to 3 units of one raw good and 1 crafted good, grant +25 Renown and a Relic (or +35 Renown if all 8 Relics are owned), and pay zero VAT.</li>
         </ul>
       </article>
@@ -1327,7 +1110,7 @@ function buildCodexFlowHTML() {
         <span class="codex-step-num"><b>4</b>Dock</span>
         <h4>Settlement &amp; Shipyard</h4>
         <ul>
-          <li><strong>Dock Settlement:</strong> workshop goods enter your hold, Artisan wages pay automatically, then confirm Ship upkeep.</li>
+          <li><strong>Dock Settlement:</strong> crafted goods enter your hold, Artisan wages are paid automatically, then you confirm Ship upkeep.</li>
           <li><strong>Shipyard:</strong> upgrade Flagship Level (cuts Shipping 5g down to a 4g floor and opens 1 module slot), draft or swap Ship Modules for <strong>free (0g)</strong>, or cleanse Banes (20g). Leaving settles Income tax.</li>
         </ul>
       </article>
@@ -1337,72 +1120,74 @@ function buildCodexFlowHTML() {
       <ul>
         <li><strong>Shipping:</strong> 2g per item, minus a discount before the floor: 5g per Flagship Level, 3g for Swift Clipper, and 4g while Favorable Tides is active, with a 4g floor. Bulk Rigging then subtracts 1g per item and Overdrive Engine subtracts 5g (both floor at 0g), followed by Sea Lane and Silk Road Tailwind multipliers (rounded down). Barnacle Hull then adds 3g unless Silk Monopoly waives a silk order's Shipping to 0g.</li>
         <li><strong>VAT (5%):</strong> charged on estimated profit (selling price minus average material cost and standard artisan base wage) of standard crafted orders only. Raw orders and Elite Orders never pay VAT.</li>
-        <li><strong>Upkeep:</strong> Artisan wages plus Ship upkeep (15g base). Falling short at Dock ends your fleet in bankruptcy.</li>
+        <li><strong>Upkeep:</strong> Artisan wages plus Ship upkeep (${SHIP_UPKEEP}g base). Falling short at Dock ends your fleet in bankruptcy.</li>
         <li><strong>Income tax (10%):</strong> collected on positive net round profit when leaving the Shipyard. Cannot cause bankruptcy.</li>
         <li><strong>Round 4 Milestone:</strong> clearing Round 4 grants 1 free permanent Relic (or +35 Renown if all 8 Relics are owned).</li>
-        <li><strong>Co-op:</strong> 2P Duels or 2 to 5 player Public Rooms. Live Gold and Renown appear in Fleet Standings and at the top of every stage. Declining an invite sets a 20s cooldown; disconnected seats hold for 60s.</li>
-        <li><strong>Captain's Aid:</strong> short of Gold in a co-op match? Ask from the bottom bar, and another captain can Pay (a gift) or Lend (no interest; repay any time from Fleet Standings, or the balance is collected after Income tax when the match ends). Quick messages share your goods, Artisans, or a card.</li>
+        <li><strong>Co-op:</strong> 2P Duels or 2 to 5 player Public Rooms. Live Gold and Renown appear in Fleet Standings and at the top of every stage. Captains who go bankrupt or leave rank below those still sailing, and the match ends early once one captain remains. Declining an invite sets a 20s cooldown; disconnected seats are held for 60s.</li>
+        <li><strong>Captain's Aid:</strong> short of Gold in a co-op match? Ask from the bottom bar, and another captain can Pay (a gift) or Lend (no interest; repay any time from Fleet Standings, or the balance is collected after Income tax when the match ends). Quick messages share your goods, artisans, or a card.</li>
       </ul>
     </div>
-    <p class="modal-footnote">Shortcuts: Ctrl+S saves solo progress · Ctrl+N advances the stage · Ctrl+R restarts solo run or leaves match · F1 opens this Manual · Esc closes windows · Arrow keys move between options.</p>
+    <p class="modal-footnote">Shortcuts: Ctrl+S saves solo progress · Ctrl+N advances the stage · Ctrl+R restarts a solo voyage or leaves a match · F1 opens this Manual · Esc closes windows · Arrow keys move between options.</p>
   `;
+}
+
+function codexItemHTML(icon, title, lines, cls = "") {
+  return `<div class="codex-item-row${cls}">
+    ${gameIcon(icon, "art-sm")}
+    <div class="codex-item-copy"><strong${cls ? ' class="is-neg"' : ""}>${title}</strong>${lines}</div>
+  </div>`;
+}
+
+function codexSectionHTML(icon, title, items) {
+  return `<div class="modal-section">
+    <h3>${uiIcon(icon)} ${title}</h3>
+    <div class="codex-item-grid">${items.join("")}</div>
+  </div>`;
 }
 
 function buildCodexRecipesHTML() {
   const zh = isZh();
-  const guildMap = zh
-    ? {
-        weaver: { name: "纺织女工或纺织大师", wage: "8金或12金" },
-        master: { name: "纺织大师", wage: "12金" },
-        sachet_maker: { name: "香囊匠人", wage: "20金" },
-      }
-    : {
-        weaver: { name: "Weaver or Master Weaver", wage: "8g or 12g" },
-        master: { name: "Master Weaver", wage: "12g" },
-        sachet_maker: { name: "Sachet Maker", wage: "20g" },
-      };
-  const rawCards = RESOURCES.map((r) => {
-    const c = COMMODITIES[r];
-    const portsStr = c.ports.map((p) => tPortShort(p)).join(zh ? "、" : " & ");
-    return `<div class="codex-item-row">
-      ${gameIcon(r, "art-sm")}
-      <div class="codex-item-copy">
-        <strong>${tGood(r)}${zh ? "（原料）" : " (Raw Good)"}</strong>
-        <span>${zh ? `基础单价：${c.basePrice[0]}至${c.basePrice[1]}金 · 产港低价：${portsStr}` : `Base price: ${c.basePrice[0]}g to ${c.basePrice[1]}g · Cheaper at ${portsStr}`}</span>
-      </div>
-    </div>`;
-  }).join("");
-  const cards = PRODUCTS.map((prod) => {
-    const rec = RECIPES[prod];
-    const [minP, maxP] = PRODUCT_PRICES[prod];
-    const guild = guildMap[rec.worker_type];
-    const mats = Object.entries(rec.materials)
+  const rawCards = RESOURCES.map((good) => {
+    const { ports, basePrice } = COMMODITIES[good];
+    const [min, max] = basePrice;
+    const cheapAt = ports.map(tPortShort).join(zh ? "、" : " &amp; ");
+    return codexItemHTML(
+      good,
+      zh ? `${tGood(good)}（原料）` : `${tGood(good)} (raw good)`,
+      `<span>${zh ? `基础单价：${min}至${max}金 · 产港低价：${cheapAt}` : `Base price: ${min}g to ${max}g · Cheaper at ${cheapAt}`}</span>`,
+    );
+  });
+  const cards = PRODUCTS.map((product) => {
+    const [min, max] = PRODUCT_PRICES[product];
+    const guilds = Object.keys(WORKER_TASKS).filter((type) =>
+      WORKER_TASKS[type].includes(product),
+    );
+    const either = (rows) => rows.join(zh ? "或" : " or ");
+    const wage = either(guilds.map((type) => tGold(WAGES[type])));
+    const mats = Object.entries(RECIPES[product].materials)
       .map(
-        ([m, n]) =>
-          `<span class="codex-mat">${gameIcon(m, "art-xs")}<span>${tGoodShort(m)} ×${n}</span></span>`,
+        ([good, n]) =>
+          `<span class="codex-mat">${gameIcon(good, "art-xs")}<span>${tGood(good)} ×${n}</span></span>`,
       )
       .join(`<span class="codex-plus">+</span>`);
     return `<article class="codex-recipe-card">
       <div class="codex-recipe-top">
-        ${gameIcon(prod, "art-md")}
+        ${gameIcon(product, "art-md")}
         <div>
-          <strong>${tGood(prod)}</strong>
-          <span>${zh ? `订单收购价：${minP}至${maxP}金` : `Order value: ${minP}g to ${maxP}g`}</span>
+          <strong>${tGood(product)}</strong>
+          <span>${zh ? `订单收购价：${min}至${max}金` : `Order value: ${min}g to ${max}g`}</span>
         </div>
       </div>
       <div class="codex-recipe-mats">${mats}</div>
-      <div class="codex-recipe-foot"><span>${guild.name}</span><span>${zh ? `工资${guild.wage}` : `Wage ${guild.wage}`}</span></div>
+      <div class="codex-recipe-foot"><span>${either(guilds.map(tArtisanType))}</span><span>${zh ? `工资${wage}` : `Wage ${wage}`}</span></div>
     </article>`;
   }).join("");
   return `
-    <div class="modal-section">
-      <h3>${uiIcon("package")} ${zh ? "基础原料（原料订单免增值税）" : "Raw Goods (No VAT on Orders)"}</h3>
-      <div class="codex-item-grid">${rawCards}</div>
-    </div>
+    ${codexSectionHTML("package", zh ? "基础原料（原料订单免增值税）" : "Raw goods (no VAT on orders)", rawCards)}
     <p class="modal-body-text">${
       zh
         ? "<strong>工坊交付时机：</strong>指派任务时原料立即扣除，成品于港口订单之后的<strong>进港结算</strong>时入舱，供下一回合交付。工匠制作2件成品后晋升为<strong>熟练</strong>（基础产出翻倍），持有苏州织机仅需1件。"
-        : "<strong>Artisan Timing:</strong> raw materials leave your hold immediately when assigned. Crafted goods arrive at <strong>Dock Settlement</strong> after Port Orders, ready for the next round. Artisans promote to <strong>Skilled</strong> (double base output) after crafting 2 goods, or 1 with Loom of Suzhou."
+        : "<strong>Artisan timing:</strong> raw goods leave your hold as soon as a craft is assigned. Crafted goods arrive at <strong>Dock Settlement</strong> after Port Orders, ready for the next round. Artisans become <strong>Skilled</strong> (double base output) after crafting 2 goods, or 1 with Loom of Suzhou."
     }</p>
     <div class="codex-recipe-grid">${cards}</div>
   `;
@@ -1410,125 +1195,125 @@ function buildCodexRecipesHTML() {
 
 function buildCodexModifiersHTML() {
   const zh = isZh();
+  const relics = Object.keys(RELICS).map(tRelic);
+  const banes = Object.keys(BANES).map(tBane);
+  const legend = (tone, title, scope, text) =>
+    `<div class="codex-legend-card is-${tone}"><strong>${title}</strong><span>${scope}</span><p>${text}</p></div>`;
   return `
     <div class="codex-legend-grid">
-      <div class="codex-legend-card is-jade">
-        <strong>${zh ? `福缘（${BOONS.length}种）` : `Fortunes (${BOONS.length})`}</strong>
-        <span>${zh ? "仅1回合 · 免费 · 纯增益" : "1 Round · Free · Pure Bonus"}</span>
-        <p>${zh ? "每回合第1步抽取，无任何副作用，下一回合开始时自动失效。" : "Drafted each round in Step 1. Zero downside; expires when the next round starts."}</p>
-      </div>
-      <div class="codex-legend-card is-azure">
-        <strong>${zh ? `船舶模块（${MODULES.length}种）` : `Ship Modules (${MODULES.length})`}</strong>
-        <span>${zh ? "永久 · 免费（0金）· 占1模块槽位" : "Permanent · Free (0g) · Uses 1 Module Slot"}</span>
-        <p>${zh ? "在船坞抽取或替换，通常将强力永久增益与代价或专精路线相结合。" : "Drafted or swapped at the Shipyard. Combines a permanent bonus with a tradeoff or specialty."}</p>
-      </div>
-      <div class="codex-legend-card is-gilt">
-        <strong>${zh ? `遗物（${Object.keys(RELICS).length}件）` : `Relics (${Object.keys(RELICS).length})`}</strong>
-        <span>${zh ? "永久 · 不占模块槽位 · 无副作用" : "Permanent · No Module Slot · No Downside"}</span>
-        <p>${zh ? "来自船长初始携带、精英订单、第4回合里程碑及古玩行商奇遇。" : "Earned from Captains, Elite Orders, Round 4 Milestone, and Wandering Antiquarian encounters."}</p>
-      </div>
-      <div class="codex-legend-card is-danger">
-        <strong>${zh ? `海上厄运（${Object.keys(BANES).length}项）` : `Maritime Banes (${Object.keys(BANES).length})`}</strong>
-        <span>${zh ? "持久生效 · 船坞20金清除" : "Until Cleansed · 20g at Shipyard"}</span>
-        <p>${zh ? "高风险奇遇引发的负面状态，可在船坞随时花费20金清除。" : "Penalties from risky encounter choices. Cleanse anytime at the Shipyard for 20g each."}</p>
-      </div>
+      ${legend(
+        "jade",
+        zh ? `福缘（${BOONS.length}种）` : `Fortunes (${BOONS.length})`,
+        zh ? "仅1回合 · 免费 · 纯增益" : "1 round · Free · Pure bonus",
+        zh
+          ? "每回合第1步抽取，无任何副作用，下一回合开始时自动失效。"
+          : "Drafted each round in Step 1. No downside; expires when the next round starts.",
+      )}
+      ${legend(
+        "azure",
+        zh
+          ? `船舶模块（${MODULES.length}种）`
+          : `Ship Modules (${MODULES.length})`,
+        zh
+          ? "永久 · 免费（0金）· 占1模块槽位"
+          : "Permanent · Free (0g) · Uses 1 module slot",
+        zh
+          ? "在船坞抽取或替换，通常将强力永久增益与代价或专精路线相结合。"
+          : "Drafted or swapped at the Shipyard. Combines a permanent bonus with a tradeoff or specialty.",
+      )}
+      ${legend(
+        "gilt",
+        zh ? `遗物（${relics.length}件）` : `Relics (${relics.length})`,
+        zh
+          ? "永久 · 不占模块槽位 · 无副作用"
+          : "Permanent · No module slot · No downside",
+        zh
+          ? "来自船长初始携带、精英订单、第4回合里程碑及古玩行商奇遇。"
+          : "Earned from captains, Elite Orders, the Round 4 Milestone, and Wandering Antiquarian encounters.",
+      )}
+      ${legend(
+        "danger",
+        zh
+          ? `海上厄运（${banes.length}项）`
+          : `Maritime Banes (${banes.length})`,
+        zh ? "持久生效 · 船坞20金清除" : "Until cleansed · 20g at the Shipyard",
+        zh
+          ? "高风险奇遇引发的负面状态，可在船坞随时花费20金清除。"
+          : "Penalties from risky encounter choices. Cleanse any time at the Shipyard for 20g each.",
+      )}
     </div>
-    <div class="modal-section">
-      <h3>${uiIcon("map")} ${zh ? `航道（${SEA_LANES.length}条 · 仅本回合）` : `Sea Lanes (${SEA_LANES.length} · 1 Round Each)`}</h3>
-      <div class="codex-item-grid">
-        ${SEA_LANES.map((raw) => {
-          const l = tLane(raw);
-          return `<div class="codex-item-row">
-            ${gameIcon(l.id, "art-sm")}
-            <div class="codex-item-copy">
-              <strong>${l.name} · ${l.riskLabel}</strong>
-              <span>${l.desc}</span>
-            </div>
-          </div>`;
-        }).join("")}
-      </div>
-    </div>
-    <div class="modal-section">
-      <h3>${uiIcon("anchor")} ${zh ? `船舶模块（${MODULES.length}种 · 永久）` : `Ship Modules (${MODULES.length} · Permanent)`}</h3>
-      <div class="codex-item-grid">
-        ${MODULES.map((raw) => {
-          const m = tModule(raw);
-          return `<div class="codex-item-row">
-            ${gameIcon(m.id, "art-sm")}
-            <div class="codex-item-copy">
-              <strong>${m.name}</strong>
-              <span class="is-pos">+ ${m.gain}</span>
-              ${m.tradeoff ? `<span class="is-neg">${zh ? "！" : "! "}${m.tradeoff}</span>` : `<span class="codex-item-safe">${t("mod_no_downside")}</span>`}
-            </div>
-          </div>`;
-        }).join("")}
-      </div>
-    </div>
-    <div class="modal-section">
-      <h3>${uiIcon("sparkle")} ${zh ? `福缘（${BOONS.length}种 · 仅本回合）` : `Fortunes (${BOONS.length} · 1 Round)`}</h3>
-      <div class="codex-item-grid">
-        ${BOONS.map((raw) => {
-          const b = tBoon(raw);
-          return `<div class="codex-item-row">
-            ${gameIcon(b.id, "art-sm")}
-            <div class="codex-item-copy">
-              <strong>${b.name}</strong>
-              <span>${b.gain}</span>
-            </div>
-          </div>`;
-        }).join("")}
-      </div>
-    </div>
-    <div class="modal-section">
-      <h3>${uiIcon("trophy")} ${zh ? "遗物与海上厄运" : "Relics & Maritime Banes"}</h3>
-      <div class="codex-item-grid">
-        ${Object.keys(RELICS)
-          .map((id) => {
-            const r = tRelic(id);
-            return `<div class="codex-item-row">
-              ${gameIcon(r.id, "art-sm")}
-              <div class="codex-item-copy">
-                <strong>${r.name}</strong>
-                <span>${r.desc}</span>
-              </div>
-            </div>`;
-          })
-          .join("")}
-        ${Object.keys(BANES)
-          .map((id) => {
-            const b = tBane(id);
-            return `<div class="codex-item-row is-bane">
-              ${gameIcon(b.id, "art-sm")}
-              <div class="codex-item-copy">
-                <strong class="is-neg">${b.name}${zh ? "（厄运）" : " (Bane)"}</strong>
-                <span>${b.desc}</span>
-              </div>
-            </div>`;
-          })
-          .join("")}
-      </div>
-    </div>
+    ${codexSectionHTML(
+      "map",
+      zh
+        ? `航道（${SEA_LANES.length}条 · 仅本回合）`
+        : `Sea Lanes (${SEA_LANES.length} · 1 round each)`,
+      SEA_LANES.map(tLane).map((l) =>
+        codexItemHTML(
+          l.id,
+          `${l.name} · ${l.riskLabel}`,
+          `<span>${l.desc}</span>`,
+        ),
+      ),
+    )}
+    ${codexSectionHTML(
+      "anchor",
+      zh
+        ? `船舶模块（${MODULES.length}种 · 永久）`
+        : `Ship Modules (${MODULES.length} · Permanent)`,
+      MODULES.map(tModule).map((m) =>
+        codexItemHTML(
+          m.id,
+          m.name,
+          `<span class="is-pos">+ ${m.gain}</span>${m.tradeoff ? `<span class="is-neg">${t("lbl_tradeoff")} ${m.tradeoff}</span>` : `<span class="codex-item-safe">${t("mod_no_downside")}</span>`}`,
+        ),
+      ),
+    )}
+    ${codexSectionHTML(
+      "sparkle",
+      zh
+        ? `福缘（${BOONS.length}种 · 仅本回合）`
+        : `Fortunes (${BOONS.length} · 1 round)`,
+      BOONS.map(tBoon).map((b) =>
+        codexItemHTML(b.id, b.name, `<span>${b.gain}</span>`),
+      ),
+    )}
+    ${codexSectionHTML(
+      "trophy",
+      zh ? "遗物与海上厄运" : "Relics &amp; Maritime Banes",
+      [
+        ...relics.map((r) =>
+          codexItemHTML(r.id, r.name, `<span>${r.desc}</span>`),
+        ),
+        ...banes.map((b) =>
+          codexItemHTML(
+            b.id,
+            `${b.name}${zh ? "（厄运）" : " (Bane)"}`,
+            `<span>${b.desc}</span>`,
+            " is-bane",
+          ),
+        ),
+      ],
+    )}
   `;
 }
 
 function buildCodexGlossaryHTML() {
   const zh = isZh();
-  const keys = Object.keys(GLOSSARY);
-  const entries = keys
-    .map((k) => tGlossaryEntry(k))
+  const entries = Object.keys(GLOSSARY)
+    .map(tGlossaryEntry)
     .sort((a, b) => a.term.localeCompare(b.term, zh ? "zh-Hans-CN" : "en"));
   return `
     <p class="modal-body-text">${
       zh
         ? "完整收录单人与多人航程中涉及的全部术语、税费、机制与状态释义。"
-        : "Complete A to Z reference for every game term, tax, fee, and status across solo and co-op voyages."
+        : "Every game term, tax, fee, and status across solo and co-op voyages."
     }</p>
     <div class="codex-glossary-grid">
       ${entries
         .map(
           (g) => `<article class="codex-gloss-card">
-        <div class="codex-gloss-head"><strong>${escapeHtml(g.term)}</strong><span>${escapeHtml(g.short)}</span></div>
-        <p>${escapeHtml(g.body)}</p>
+        <div class="codex-gloss-head"><strong>${g.term}</strong><span>${g.short}</span></div>
+        <p>${g.body}</p>
       </article>`,
         )
         .join("")}
@@ -1539,125 +1324,88 @@ function buildCodexGlossaryHTML() {
 function buildCodexFleetHTML() {
   const zh = isZh();
   return `
-    <div class="modal-section">
-      <h3>${uiIcon("crown")} ${zh ? `船长名录（${CAPTAINS.length}位）` : `Captains (${CAPTAINS.length})`}</h3>
-      <div class="codex-item-grid">
-        ${CAPTAINS.map((raw) => {
-          const c = tCaptain(raw);
-          return `<div class="codex-item-row">
-            ${gameIcon(c.id, "art-sm")}
-            <div class="codex-item-copy">
-              <strong>${c.name} · ${tRank(c.unlockRank)}</strong>
-              <span class="codex-item-safe">${tGold(c.startGold)} · ${tHullLevel(c.startShip)} · ${c.title}</span>
-              <span>${c.desc}</span>
-            </div>
-          </div>`;
-        }).join("")}
-      </div>
-    </div>
-    <div class="modal-section">
-      <h3>${uiIcon("ship")} ${zh ? `旗舰图鉴（${SHIP_TYPES.length}艘）` : `Flagships (${SHIP_TYPES.length})`}</h3>
-      <div class="codex-item-grid">
-        ${SHIP_TYPES.map((raw) => {
-          const s = tShip(raw);
-          return `<div class="codex-item-row">
-            ${gameIcon(s.id, "art-sm")}
-            <div class="codex-item-copy">
-              <strong>${s.name} · ${tRank(s.unlockRank)}</strong>
-              <span class="codex-item-safe">${s.effectLabel}</span>
-              <span>${s.desc}</span>
-            </div>
-          </div>`;
-        }).join("")}
-      </div>
-    </div>
+    ${codexSectionHTML(
+      "crown",
+      zh ? `船长名录（${CAPTAINS.length}位）` : `Captains (${CAPTAINS.length})`,
+      CAPTAINS.map(tCaptain).map((c) =>
+        codexItemHTML(
+          c.id,
+          `${c.name} · ${tRank(c.unlockRank)}`,
+          `<span class="codex-item-safe">${tGold(c.startGold)} · ${tHullLevel(c.startShip)} · ${c.title}</span><span>${c.desc}</span>`,
+        ),
+      ),
+    )}
+    ${codexSectionHTML(
+      "ship",
+      zh
+        ? `旗舰图鉴（${SHIP_TYPES.length}艘）`
+        : `Flagships (${SHIP_TYPES.length})`,
+      SHIP_TYPES.map(tShip).map((s) =>
+        codexItemHTML(
+          s.id,
+          `${s.name} · ${tRank(s.unlockRank)}`,
+          `<span class="codex-item-safe">${s.effectLabel}</span><span>${s.desc}</span>`,
+        ),
+      ),
+    )}
   `;
 }
 
-function showCodex(tab = "flow") {
-  const safeTab = [
-    "flow",
-    "glossary",
-    "recipes",
-    "modifiers",
-    "fleet",
-  ].includes(tab)
-    ? tab
-    : "flow";
-  const bodyHtml =
-    safeTab === "glossary"
-      ? buildCodexGlossaryHTML()
-      : safeTab === "recipes"
-        ? buildCodexRecipesHTML()
-        : safeTab === "modifiers"
-          ? buildCodexModifiersHTML()
-          : safeTab === "fleet"
-            ? buildCodexFleetHTML()
-            : buildCodexFlowHTML();
-  showModal(
-    `
-    <div class="modal-head">
-      <div><p class="stage-eyebrow">${t("manual_eyebrow")}</p><h2 class="modal-title">${t("manual_title")}</h2></div>
-      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
-    </div>
-    <div class="codex-tabs" role="tablist" aria-label="${t("manual_title")}">
-      <button type="button" class="codex-tab${safeTab === "flow" ? " is-active" : ""}" role="tab" aria-selected="${safeTab === "flow"}" onclick="showCodex('flow')">${uiIcon("map")}<span>${t("manual_tab_flow")}</span></button>
-      <button type="button" class="codex-tab${safeTab === "glossary" ? " is-active" : ""}" role="tab" aria-selected="${safeTab === "glossary"}" onclick="showCodex('glossary')">${uiIcon("book")}<span>${t("manual_tab_glossary")}</span></button>
-      <button type="button" class="codex-tab${safeTab === "recipes" ? " is-active" : ""}" role="tab" aria-selected="${safeTab === "recipes"}" onclick="showCodex('recipes')">${uiIcon("package")}<span>${t("manual_tab_recipes")}</span></button>
-      <button type="button" class="codex-tab${safeTab === "modifiers" ? " is-active" : ""}" role="tab" aria-selected="${safeTab === "modifiers"}" onclick="showCodex('modifiers')">${uiIcon("sparkle")}<span>${t("manual_tab_modifiers")}</span></button>
-      <button type="button" class="codex-tab${safeTab === "fleet" ? " is-active" : ""}" role="tab" aria-selected="${safeTab === "fleet"}" onclick="showCodex('fleet')">${uiIcon("ship")}<span>${t("manual_tab_fleet")}</span></button>
-    </div>
-    ${bodyHtml}
-    <div class="modal-footer">
-      <button type="button" class="btn btn-flat" onclick="showTips()">${t("btn_strategy_tips")}</button>
-      <div class="modal-footer-end"><button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_got_it")}</button></div>
-    </div>
-  `,
-    { size: "lg", kind: "codex", arg: safeTab },
-  );
-  const tabs = document.querySelector(".codex-tabs");
-  const now = tabs && tabs.querySelector(".is-active");
-  if (now)
-    tabs.scrollLeft = now.offsetLeft - (tabs.clientWidth - now.offsetWidth) / 2;
-}
+const CODEX_TABS = {
+  flow: { icon: "map", build: buildCodexFlowHTML },
+  glossary: { icon: "book", build: buildCodexGlossaryHTML },
+  recipes: { icon: "package", build: buildCodexRecipesHTML },
+  modifiers: { icon: "sparkle", build: buildCodexModifiersHTML },
+  fleet: { icon: "ship", build: buildCodexFleetHTML },
+};
 
-function showInstructions() {
-  showCodex("flow");
+function showCodex(tab) {
+  const tabs = Object.entries(CODEX_TABS)
+    .map(
+      ([id, { icon }]) =>
+        `<button type="button" class="codex-tab${id === tab ? " is-active" : ""}" role="tab" aria-selected="${id === tab}" onclick="showCodex('${id}')">${uiIcon(icon)}<span>${t(`manual_tab_${id}`)}</span></button>`,
+    )
+    .join("");
+  showModal({
+    kind: "codex",
+    arg: tab,
+    size: "lg",
+    eyebrow: t("manual_eyebrow"),
+    title: t("manual_title"),
+    body: `<div class="codex-tabs" role="tablist" aria-label="${t("manual_title")}">${tabs}</div>${CODEX_TABS[tab].build()}`,
+    foot: `<button type="button" class="btn btn-flat" onclick="showTips()">${t("menu_tips")}</button>${modalCloseHTML("btn_got_it")}`,
+  });
+  const strip = document.querySelector(".codex-tabs");
+  const active = strip.querySelector(".is-active");
+  strip.scrollLeft =
+    active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
 }
 
 function showTips() {
-  const zh = isZh();
-  const list = zh
+  const list = isZh()
     ? [
-        "第1与第2回合优先完成原料订单，先攒足稳健的金币储备再雇佣工坊工匠。",
+        "第1与第2回合优先完成原料订单，先攒足稳健的金币储备再雇佣工匠。",
         "在货物市场大额采买前，先看底栏的可放心使用金额，避免进港维护开支告急。",
         "购货前先买一条牙行密语，精准锁定本回合必然出现的港口订单。",
         "尽早升级至旗舰1级，永久减免5金运费并开启首个免费模块槽位。",
         "第3、5、7、8回合刷新精英订单，需2至3份同一种原料与1份成品，完成可获25点额外声望与永久遗物（遗物集齐则改获35声望）。",
-        "对任何术语有疑问时，随时点击顶栏“手册”翻阅完整术语辞典。",
+        "对任何术语有疑问时，随时点击顶栏的手册按钮翻阅完整术语辞典。",
       ]
     : [
         "Fill raw goods orders in Rounds 1 and 2 to build a safe Gold buffer before hiring artisans.",
-        "Watch your Safe Gold balance before buying big Cargo Market lots so Dock Upkeep never catches you short.",
+        "Check Safe to spend in the bottom bar before buying big market lots so Dock Upkeep never catches you short.",
         "Buy a Broker's Whisper before shopping to target guaranteed Port Orders.",
         "Upgrade to Flagship Level 1 early to cut Shipping by 5g and open a free module slot.",
-        "Elite Orders appear on Rounds 3, 5, 7, and 8, need 2 to 3 units of one raw good plus 1 crafted good, and award +25 Renown plus a permanent Relic (or +35 Renown if all Relics are owned).",
-        "Unsure about any term? Open Manual in the header or press F1 to view the complete A to Z term dictionary.",
+        "Elite Orders appear in Rounds 3, 5, 7, and 8, need 2 to 3 units of one raw good plus 1 crafted good, and award +25 Renown plus a permanent Relic (or +35 Renown if all Relics are owned).",
+        "Unsure about any term? Open the Manual in the header or press F1 to browse every term.",
       ];
-  showModal(
-    `
-    <div class="modal-head">
-      <div><p class="stage-eyebrow">${zh ? "进阶心得" : "Strategy"}</p><h2 class="modal-title">${zh ? "远航经营建议" : "Tips for your next run"}</h2></div>
-      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
-    </div>
-    <div class="modal-section"><ul>${list.map((x) => `<li>${x}</li>`).join("")}</ul></div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-flat" onclick="showCodex('glossary')">${t("gloss_all_terms")}</button>
-      <div class="modal-footer-end"><button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_got_it")}</button></div>
-    </div>
-  `,
-    { kind: "tips" },
-  );
+  showModal({
+    kind: "tips",
+    eyebrow: t("menu_tips"),
+    title: t("tips_title"),
+    body: `<div class="modal-section"><ul>${list.map((x) => `<li>${x}</li>`).join("")}</ul></div>`,
+    foot: `<button type="button" class="btn btn-flat" onclick="showCodex('glossary')">${t("gloss_all_terms")}</button>${modalCloseHTML("btn_got_it")}`,
+  });
 }
 
 function getTutorialSteps() {
@@ -1699,61 +1447,53 @@ function getTutorialSteps() {
     {
       icon: "map",
       title: "Four stages each round",
-      content: `<ul><li><strong>Route:</strong> choose a Sea Lane and a free Fortune (1 round only).</li><li><strong>Cargo:</strong> buy goods, and optionally assign Artisans (Crafted goods arrive at Dock for the next round).</li><li><strong>Orders:</strong> handle any Maritime Encounter, then ship Port Orders for Net Gold and Renown.</li><li><strong>Dock:</strong> settle Upkeep, upgrade Flagship Level, and draft permanent Ship Modules for free.</li></ul>`,
+      content: `<ul><li><strong>Route:</strong> choose a Sea Lane and a free Fortune (1 round only).</li><li><strong>Cargo:</strong> buy goods, and optionally assign artisans (crafted goods arrive at Dock for the next round).</li><li><strong>Orders:</strong> handle any Maritime Encounter, then ship Port Orders for Net Gold and Renown.</li><li><strong>Dock:</strong> settle Upkeep, upgrade Flagship Level, and draft permanent Ship Modules for free.</li></ul>`,
     },
     {
       icon: "coin",
       title: "Know what you can spend",
-      content: `<p>Upkeep (Artisan wages plus Ship upkeep) is paid at Dock Settlement. The bar at the bottom always shows how much Gold is <strong>safe to spend</strong>.</p>`,
+      content: `<p>Upkeep (Artisan wages plus Ship upkeep) is paid at Dock Settlement. The bottom bar always shows how much Gold is <strong>safe to spend</strong>, or how far you are <strong>short of Upkeep</strong>.</p>`,
     },
     {
       icon: "sparkle",
       title: "Four kinds of modifiers",
-      content: `<ul><li><strong>Fortunes:</strong> free bonuses lasting 1 round only.</li><li><strong>Ship Modules:</strong> permanent Shipyard upgrades (free to draft, use 1 module slot, often pair a Gain with a Tradeoff).</li><li><strong>Relics:</strong> permanent passives with no downside.</li><li><strong>Maritime Banes:</strong> encounter penalties cleansed at the Shipyard for 20g.</li></ul>`,
+      content: `<ul><li><strong>Fortunes:</strong> free bonuses lasting 1 round only.</li><li><strong>Ship Modules:</strong> permanent Shipyard upgrades (free to draft, use 1 module slot, often pair a bonus with a tradeoff).</li><li><strong>Relics:</strong> permanent passives with no downside.</li><li><strong>Maritime Banes:</strong> encounter penalties cleansed at the Shipyard for 20g.</li></ul>`,
     },
     {
       icon: "compass",
       title: "First Mate Guide and Manual",
-      content: `<p>Keep <strong>First Mate Guide</strong> on before you set sail, and your First Mate will walk you through the first round. Open <strong>Manual</strong> (or press <strong>F1</strong>) anytime for the full rules and A to Z term dictionary.</p>`,
+      content: `<p>Keep <strong>First Mate Guide</strong> on before you set sail, and your First Mate will walk you through the first round. Open <strong>Manual</strong> (or press <strong>F1</strong>) any time for the full rules and every term.</p>`,
     },
   ];
 }
 
 function showTutorial(step = 0) {
   const steps = getTutorialSteps();
-  const total = steps.length;
-  const safeStep = Math.max(0, Math.min(step, total - 1));
-  const s = steps[safeStep];
-  const isLast = safeStep === total - 1;
-  showModal(
-    `
-    <div class="modal-head">
-      <div><p class="stage-eyebrow">${t("tour_eyebrow", { cur: safeStep + 1, total })}</p><h2 class="modal-title">${s.title}</h2></div>
-      <button type="button" class="icon-btn" onclick="closeTutorial()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
-    </div>
-    <div class="tour-layout">
-      <div class="tour-emblem" aria-hidden="true">${uiIcon(s.icon)}</div>
-      <div class="tour-copy">${s.content}</div>
-    </div>
-    <div class="modal-footer tour-footer">
-      <div class="tour-stepper" role="group" aria-label="${t("tour_steps_aria")}">
-        ${steps.map((st, i) => `<button type="button" class="tour-step${i < safeStep ? " is-done" : ""}${i === safeStep ? " is-active" : ""}" ${i === safeStep ? 'aria-current="step"' : ""} aria-label="${escapeHtml(st.title)}" title="${escapeHtml(st.title)}" onclick="showTutorial(${i})">${i + 1}</button>`).join("")}
-      </div>
-      <div class="modal-footer-end tour-nav">
-        ${safeStep > 0 ? `<button type="button" class="btn btn-flat" onclick="showTutorial(${safeStep - 1})">${uiIcon("arrowLeft")}<span>${t("btn_back")}</span></button>` : ""}
-        ${isLast ? `<button type="button" class="btn btn-primary" onclick="closeTutorial()" data-autofocus>${t("btn_done")}</button>` : `<button type="button" class="btn btn-primary" onclick="showTutorial(${safeStep + 1})" data-autofocus><span>${t("btn_next")}</span>${uiIcon("arrowRight")}</button>`}
-      </div>
-    </div>
-  `,
-    { kind: "tutorial", arg: safeStep, size: "tour" },
-  );
-  const card = document.querySelector("#modal-root .modal-card.modal-tour");
-  if (card) {
-    card.dataset.tourStep = String(safeStep);
-    card.dataset.tourTotal = String(total);
-  }
-}
-
-function closeTutorial() {
-  closeModal();
+  const current = steps[step];
+  const dots = steps
+    .map(
+      (s, i) =>
+        `<button type="button" class="tour-step${i < step ? " is-done" : ""}${i === step ? " is-active" : ""}" ${i === step ? 'aria-current="step"' : ""} aria-label="${s.title}" title="${s.title}" onclick="showTutorial(${i})">${i + 1}</button>`,
+    )
+    .join("");
+  const back = step
+    ? `<button type="button" class="btn btn-flat" data-tour-back onclick="showTutorial(${step - 1})">${uiIcon("arrowLeft")}<span>${t("btn_back")}</span></button>`
+    : "";
+  const next =
+    step === steps.length - 1
+      ? `<button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_done")}</button>`
+      : `<button type="button" class="btn btn-primary" data-tour-next onclick="showTutorial(${step + 1})" data-autofocus><span>${t("btn_next")}</span>${uiIcon("arrowRight")}</button>`;
+  showModal({
+    kind: "tutorial",
+    arg: step,
+    size: "tour",
+    eyebrow: t("tour_eyebrow", { cur: step + 1, total: steps.length }),
+    title: current.title,
+    body: `<div class="tour-layout">
+      <div class="tour-emblem" aria-hidden="true">${uiIcon(current.icon)}</div>
+      <div class="tour-copy">${current.content}</div>
+    </div>`,
+    foot: `<div class="tour-stepper" role="group" aria-label="${t("tour_steps_aria")}">${dots}</div>
+      <div class="modal-footer-end tour-nav">${back}${next}</div>`,
+  });
 }

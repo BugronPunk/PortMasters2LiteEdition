@@ -1,198 +1,132 @@
 "use strict";
 
-const PM = {
-  peekCaptain: null,
-  ws: null,
-  connected: false,
-  authed: false,
-  token: null,
-  user: null,
-  authMode: "register",
-  authError: "",
-  authErrorMsg: null,
-  authDraftUser: "",
-  hubTab: "solo",
-  guidedPref: null,
-  historyFilter: "all",
-  history: [],
-  online: [],
-  rooms: [],
-  myRoom: null,
-  incomingInvites: [],
-  outgoingInvites: [],
-  cooldowns: {},
-  match: null,
-  mpWaiting: false,
-  mpResult: null,
-  chatMessages: [],
-  chatChannelKey: null,
-  chatOpen: false,
-  chatUnread: 0,
-  chatPicking: false,
-  aidModes: {},
-  watching: false,
-  _pendingUiRestore: null,
-  _syncTimer: null,
-  _syncPendingAt: 0,
-  _matchSignature: "",
-  _lobbySignature: "",
-  _reconnectTimer: null,
-};
-window.PM = PM;
-
 const BACKGROUND_SYNC_MS = 5000;
 const SYNC_TIMEOUT_MS = 15000;
+const RECONNECT_MS = 2000;
+const SESSION_TOKEN_KEY = "pm_session_token";
 
-function getSaveKey() {
-  const u =
-    PM.user && PM.user.username ? PM.user.username.toLowerCase() : "guest";
-  return `portmasters_save_${u}`;
+function freshSession() {
+  return {
+    authed: false,
+    user: null,
+    pendingUi: null,
+    hubTab: "solo",
+    peekCaptain: null,
+    guidedPref: null,
+    historyFilter: "all",
+    history: [],
+    online: [],
+    rooms: [],
+    myRoom: null,
+    incomingInvites: [],
+    outgoingInvites: [],
+    cooldowns: {},
+    lobbySignature: "",
+    match: null,
+    matchSignature: "",
+    mpWaiting: false,
+    mpResult: null,
+    watching: false,
+    aidModes: {},
+    chatMessages: [],
+    chatChannelKey: null,
+    chatUnread: 0,
+    chatPicking: false,
+  };
 }
+
+const PM = {
+  ws: null,
+  connected: false,
+  sessionLive: false,
+  autoResume: true,
+  syncPendingAt: 0,
+  syncTimer: null,
+  reconnectTimer: null,
+  authMode: "register",
+  authError: null,
+  authDraftUser: "",
+  ...freshSession(),
+};
 
 function isMpActive() {
-  return !!(PM.match && !PM.match.finished);
+  return !!PM.match;
 }
 
-function netGoldTone(n) {
-  return n > 0 ? "is-pos" : n < 0 ? "is-neg" : "";
-}
-
-function matchModeLabel(mode) {
-  return mode === "duel" ? t("mp_mode_duel") : t("mp_mode_room");
-}
-
-function findMpMe(match) {
-  return match && Array.isArray(match.players)
-    ? match.players.find((p) => p.user_id === PM.user?.id)
-    : null;
-}
-
-function getLocalMpPhaseKey() {
-  if (game.phase === "sea_lane") return "sea_lane";
-  if (game.phase === 5) return "boon";
-  if (game.phase === 1) return "cargo";
-  if (game.phase === "worker_mgmt") return "artisans";
-  if (game.phase === "event" || game.phase === 2) return "orders";
-  if (game.phase === 3) return "maintenance";
-  if (
-    game.phase === 4 ||
-    game.phase === "module_draft" ||
-    game.phase === "module_swap"
-  )
-    return "shipyard";
-  if (game.phase === "bankruptcy") return "bankrupt";
-  return null;
-}
-
-function clearAuthSessionState() {
-  PM.authed = false;
-  PM.user = null;
-  PM.token = null;
-  PM.match = null;
-  PM.mpWaiting = false;
-  PM.mpResult = null;
-  PM.history = [];
-  PM.online = [];
-  PM.rooms = [];
-  PM.myRoom = null;
-  PM.incomingInvites = [];
-  PM.outgoingInvites = [];
-  PM.cooldowns = {};
-  PM.chatMessages = [];
-  PM.chatChannelKey = null;
-  PM.chatOpen = false;
-  PM.chatUnread = 0;
-  PM._pendingUiRestore = null;
-  PM._syncPendingAt = 0;
-  PM._matchSignature = "";
-  PM._lobbySignature = "";
-  if (typeof closeChatDrawer === "function") closeChatDrawer(false);
-  if (typeof updateChatChrome === "function") updateChatChrome();
-  try {
-    localStorage.removeItem("pm_session_token");
-  } catch {}
-  resetGameState();
-}
-
-function getWsUrl() {
-  const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  const host = location.host || "localhost:8765";
-  return `${proto}//${host}/ws`;
+function findMpMe() {
+  return PM.match.players.find((p) => p.user_id === PM.user.id);
 }
 
 function wsSend(payload) {
-  if (PM.ws && PM.ws.readyState === WebSocket.OPEN) {
-    try {
-      PM.ws.send(JSON.stringify(payload));
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-  return false;
+  const isAuth = payload.type.startsWith("auth_");
+  if (!PM.connected || (!isAuth && !PM.sessionLive)) return false;
+  PM.ws.send(JSON.stringify(payload));
+  return true;
+}
+
+function sendOrWarn(payload) {
+  const ok = wsSend(payload);
+  if (!ok) showToast(t("toast_mp_reconnecting"), "rose");
+  return ok;
 }
 
 function connectWS() {
-  if (
-    PM.ws &&
-    (PM.ws.readyState === WebSocket.OPEN ||
-      PM.ws.readyState === WebSocket.CONNECTING)
-  )
-    return;
-  clearTimeout(PM._reconnectTimer);
+  clearTimeout(PM.reconnectTimer);
+  const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+  const ws = new WebSocket(`${scheme}//${location.host}/ws`);
+  PM.ws = ws;
+  PM.syncPendingAt = 0;
+  ws.addEventListener("open", () => {
+    if (PM.ws !== ws) return;
+    PM.connected = true;
+    const token = readSessionToken();
+    if (token && PM.autoResume) wsSend({ type: "auth_resume", token });
+    updateConnectionUI();
+  });
+  ws.addEventListener("message", (ev) => {
+    if (PM.ws !== ws) return;
+    PM.syncPendingAt = 0;
+    const msg = JSON.parse(ev.data);
+    SERVER_HANDLERS[msg.type](msg);
+  });
+  ws.addEventListener("close", () => {
+    if (PM.ws !== ws) return;
+    dropConnection();
+    PM.reconnectTimer = setTimeout(connectWS, RECONNECT_MS);
+  });
+}
+
+function dropConnection() {
+  PM.connected = false;
+  PM.sessionLive = false;
+  updateConnectionUI();
+}
+
+function readSessionToken() {
   try {
-    const ws = new WebSocket(getWsUrl());
-    PM.ws = ws;
-    PM._syncPendingAt = 0;
-    ws.addEventListener("open", () => {
-      if (PM.ws !== ws) return;
-      PM.connected = true;
-      try {
-        PM.token = localStorage.getItem("pm_session_token") || null;
-      } catch {
-        PM.token = null;
-      }
-      if (PM.token) {
-        wsSend({ type: "auth_resume", token: PM.token });
-      } else {
-        updateAuthConnUI();
-      }
-    });
-    ws.addEventListener("message", (ev) => {
-      if (PM.ws !== ws) return;
-      PM._syncPendingAt = 0;
-      try {
-        const msg = JSON.parse(ev.data);
-        handleServerMsg(msg);
-      } catch {}
-    });
-    ws.addEventListener("close", () => {
-      if (PM.ws !== ws) return;
-      PM.connected = false;
-      updateAuthConnUI();
-      PM._reconnectTimer = setTimeout(connectWS, 2000);
-    });
-    ws.addEventListener("error", () => {
-      if (PM.ws !== ws) return;
-      PM.connected = false;
-      updateAuthConnUI();
-    });
+    return localStorage.getItem(SESSION_TOKEN_KEY);
   } catch {
-    PM._reconnectTimer = setTimeout(connectWS, 2500);
+    return null;
   }
+}
+
+function storeSessionToken(token) {
+  try {
+    if (token) localStorage.setItem(SESSION_TOKEN_KEY, token);
+    else localStorage.removeItem(SESSION_TOKEN_KEY);
+  } catch {}
 }
 
 function backgroundSync() {
   if (!PM.authed) return;
-  if (PM._syncPendingAt && Date.now() - PM._syncPendingAt > SYNC_TIMEOUT_MS) {
+  if (PM.syncPendingAt && Date.now() - PM.syncPendingAt > SYNC_TIMEOUT_MS) {
     const stale = PM.ws;
     PM.ws = null;
-    if (stale) stale.close();
+    stale.close();
+    dropConnection();
     connectWS();
-    return;
-  }
-  if (wsSend({ type: "sync" }) && !PM._syncPendingAt) {
-    PM._syncPendingAt = Date.now();
+  } else if (wsSend({ type: "sync" }) && !PM.syncPendingAt) {
+    PM.syncPendingAt = Date.now();
   }
 }
 
@@ -203,379 +137,275 @@ function syncSignature(state) {
   );
 }
 
-function isMatchViewCurrent(match) {
-  const me = findMpMe(match);
-  if (!me) return true;
-  if (me.status !== "active") return game.phase === "bankruptcy";
-  return (
-    game.currentRound === match.round &&
-    getLocalMpPhaseKey() === match.phase &&
-    (!me.ready || PM.mpWaiting)
-  );
-}
-
-function updateAuthConnUI() {
-  const dot = document.getElementById("auth-conn-dot");
-  const txt = document.getElementById("auth-conn-text");
-  if (dot) dot.classList.toggle("is-on", PM.connected);
-  if (txt)
-    txt.textContent = PM.connected ? t("auth_conn_on") : t("auth_conn_wait");
-}
-
-function setAuthErrorMsg(errObj) {
-  PM.authErrorMsg = errObj;
-  PM.authError = errObj
-    ? errObj.localKey
-      ? t(errObj.localKey)
-      : tServerError(errObj)
-    : "";
-  const errEl = document.getElementById("auth-error");
-  if (errEl) {
-    errEl.textContent = PM.authError;
-    errEl.hidden = !PM.authError;
+function updateConnectionUI() {
+  const text = document.getElementById("auth-conn-text");
+  if (text) {
+    text.textContent = t(PM.connected ? "auth_conn_on" : "auth_conn_wait");
+    document
+      .getElementById("auth-conn-dot")
+      .classList.toggle("is-on", PM.connected);
   }
+  if (PM.authed) refreshHubRight();
+}
+
+function setAuthError(error) {
+  PM.authError = error;
+  const el = document.getElementById("auth-error");
+  if (!el) return;
+  el.textContent = error ? tServerError(error) : "";
+  el.hidden = !error;
 }
 
 function applyServerUser(user) {
-  if (!user) return;
-  const earned = PM.user?.unlocked || [];
+  const local = PM.user;
   PM.user = user;
-  const merged = Array.from(new Set([...(user.unlocked || []), ...earned]));
-  if (merged.length !== (user.unlocked || []).length) {
-    PM.user.unlocked = merged;
-    saveMetaStats(getMetaStats());
-  }
+  if (local?.id !== user.id) return;
+  user.xp = Math.max(user.xp, local.xp);
+  user.unlocked = [...new Set([...user.unlocked, ...local.unlocked])];
 }
 
-function handleServerMsg(msg) {
-  switch (msg.type) {
-    case "auth_required":
-      clearAuthSessionState();
-      render();
-      renderInviteBanners();
-      break;
-    case "auth_ok": {
-      const wasAuthed = PM.authed;
-      const hadMatch = isMpActive();
-      PM.authed = true;
-      PM.authError = "";
-      PM.authErrorMsg = null;
-      PM.authMode = "login";
-      if (typeof saveAuthUiState === "function") saveAuthUiState();
-      PM.user = msg.user;
-      PM.token = msg.token;
-      PM.history = Array.isArray(msg.history) ? msg.history : [];
-      try {
-        localStorage.setItem("pm_session_token", msg.token);
-      } catch {}
-      const savedUi =
-        !wasAuthed && typeof loadUiState === "function" ? loadUiState() : null;
-      if (savedUi && typeof applyUiPrefsFromSaved === "function") {
-        applyUiPrefsFromSaved(savedUi);
-      }
-      if (!wasAuthed && savedUi) {
-        PM._pendingUiRestore = { ...savedUi };
-      }
-      if (msg.has_active_match) {
-        break;
-      }
-      PM.match = null;
-      PM.mpWaiting = false;
-      PM.mpResult = null;
-      let resumedSolo = false;
-      if (!wasAuthed || hadMatch) {
-        if (
-          !hadMatch &&
-          typeof tryAutoResumeSolo === "function" &&
-          tryAutoResumeSolo()
-        ) {
-          resumedSolo = true;
-        } else {
-          resetGameState();
-          game.phase = 0;
-          if (savedUi && typeof applyUiPrefsFromSaved === "function") {
-            applyUiPrefsFromSaved(savedUi);
-          }
-        }
-      }
-      if (game.phase === 0) {
-        if (PM.hubTab === "history") wsSend({ type: "history_list" });
-        else if (PM.hubTab === "multi") wsSend({ type: "lobby_refresh" });
-      }
-      render();
-      if (typeof restoreUiOverlays === "function") restoreUiOverlays("auth");
-      if (resumedSolo) {
-        showToast(t("toast_resumed"), "teal");
-      }
-      break;
-    }
-    case "session_replaced":
-      clearAuthSessionState();
-      showToast(t("toast_session_replaced"), "amber");
-      render();
-      renderInviteBanners();
-      break;
-    case "error":
-      if (!PM.authed) {
-        setAuthErrorMsg(msg);
-      } else {
-        if (msg.code === "COOLDOWN" && msg.target_id) {
-          PM.cooldowns[String(msg.target_id)] =
-            Date.now() + (msg.retry_after || 20) * 1000;
-          refreshHubRight();
-        }
-        showToast(tServerError(msg), "rose");
-      }
-      break;
-    case "lobby_state":
-      PM.online = msg.online || [];
-      PM.rooms = msg.rooms || [];
-      PM.myRoom = msg.my_room || null;
-      PM.incomingInvites = msg.incoming_invites || [];
-      PM.outgoingInvites = msg.outgoing_invites || [];
-      const lobbySignature = syncSignature({
-        ...msg,
-        cooldowns: Object.keys(msg.cooldowns || {}),
-        inMatch: isMpActive(),
-      });
-      const lobbyChanged = lobbySignature !== PM._lobbySignature;
-      PM._lobbySignature = lobbySignature;
-      if (lobbyChanged && !isMpActive()) {
-        if (PM.myRoom && typeof syncChatHistoryFromChannel === "function") {
-          syncChatHistoryFromChannel(`room:${PM.myRoom.id}`, PM.myRoom.chat);
-        } else if (typeof resetChatState === "function") {
-          resetChatState();
-        }
-      }
+function signOutLocally() {
+  closeModal();
+  closeShipDrawer();
+  Object.assign(PM, freshSession(), { sessionLive: false });
+  Object.assign(game, DEFAULT_LOADOUT);
+  resetGameState();
+  resetChatState();
+  render();
+  renderInviteBanners();
+}
 
-      const now = Date.now();
-      PM.cooldowns = {};
-      if (msg.cooldowns) {
-        for (const [tid, secs] of Object.entries(msg.cooldowns)) {
-          if (secs > 0) PM.cooldowns[tid] = now + secs * 1000;
-        }
-      }
-      if (lobbyChanged) renderInviteBanners();
-      if (
-        lobbyChanged &&
-        PM.authed &&
-        PM.myRoom &&
-        !isMpActive() &&
-        game.phase === 0 &&
-        !PM.mpResult &&
-        PM.hubTab !== "multi"
-      ) {
-        PM.hubTab = "multi";
-        render();
-      } else if (
-        lobbyChanged &&
-        PM.authed &&
-        game.phase === 0 &&
-        !PM.mpResult
-      ) {
-        refreshHubRight();
-      }
-      if (PM.authed && typeof restoreUiOverlays === "function") {
-        restoreUiOverlays("lobby");
-      }
-      break;
-    case "invite_received":
+const SERVER_HANDLERS = {
+  auth_required() {
+    storeSessionToken(null);
+    signOutLocally();
+  },
+  auth_ok: onSignedIn,
+  session_replaced() {
+    PM.autoResume = false;
+    signOutLocally();
+    showToast(t("toast_session_replaced"), "amber");
+  },
+  error(msg) {
+    if (PM.authed) showToast(tServerError(msg), "rose");
+    else setAuthError(msg);
+  },
+  lobby_state: onLobbyState,
+  invite_received(msg) {
+    showToast(
+      t("toast_inv_received", { name: msg.invite.sender_name }),
+      "teal",
+    );
+  },
+  invite_sent(msg) {
+    showToast(t("toast_inv_sent", { name: msg.invite.target_name }), "emerald");
+  },
+  invite_rejected(msg) {
+    showToast(
+      t("toast_inv_declined", {
+        name: msg.target_name,
+        sec: tSeconds(msg.cooldown),
+      }),
+      "amber",
+    );
+  },
+  invite_accepted(msg) {
+    showToast(t("toast_inv_accepted", { name: msg.target_name }), "emerald");
+  },
+  invite_expired(msg) {
+    showToast(
+      msg.target_name
+        ? t("toast_inv_exp_to", { name: msg.target_name })
+        : t("toast_inv_exp_from", { name: msg.sender_name }),
+      "amber",
+    );
+  },
+  room_kicked(msg) {
+    showToast(t("toast_kicked", { room: tFleetName(msg.room) }), "rose");
+  },
+  duel_cancelled() {
+    showToast(t("toast_duel_cancelled"), "amber");
+  },
+  meta_updated(msg) {
+    applyServerUser(msg.user);
+    if (msg.history) PM.history = msg.history;
+    if (game.phase === "hub") render();
+  },
+  history_data(msg) {
+    PM.history = msg.history;
+    if (msg.removed)
       showToast(
-        t("toast_inv_received", { name: msg.invite.sender_name }),
-        "teal",
-      );
-      break;
-    case "invite_sent":
-      showToast(
-        t("toast_inv_sent", { name: msg.invite.target_name }),
+        t(msg.removed === "all" ? "toast_hist_cleared" : "toast_hist_deleted"),
         "emerald",
       );
-      break;
-    case "invite_rejected":
-      if (msg.target_id) {
-        PM.cooldowns[String(msg.target_id)] =
-          Date.now() + (msg.cooldown || 20) * 1000;
-      }
-      showToast(
-        t("toast_inv_declined", {
-          name: msg.target_name,
-          sec: tSeconds(msg.cooldown || 20),
-        }),
-        "amber",
-      );
-      if (game.phase === 0 && PM.hubTab === "multi") refreshHubRight();
-      break;
-    case "invite_accepted":
-      showToast(t("toast_inv_accepted", { name: msg.target_name }), "emerald");
-      PM.hubTab = "multi";
-      if (game.phase === 0) render();
-      break;
-    case "invite_expired":
-      if (msg.target_name)
-        showToast(t("toast_inv_exp_to", { name: msg.target_name }), "amber");
-      else if (msg.sender_name)
-        showToast(t("toast_inv_exp_from", { name: msg.sender_name }), "amber");
-      break;
-    case "room_kicked":
-      showToast(t("toast_kicked", { room: msg.room_name }), "rose");
-      break;
-    case "duel_cancelled":
-      showToast(t("toast_duel_cancelled"), "amber");
-      break;
-    case "meta_updated":
-      applyServerUser(msg.user);
-      if (Array.isArray(msg.history)) PM.history = msg.history;
-      if (game.phase === 0) render();
-      break;
-    case "history_data":
-      PM.history = Array.isArray(msg.history) ? msg.history : [];
-      if (msg.cleared_count !== undefined)
-        showToast(t("toast_hist_cleared"), "emerald");
-      else if (msg.deleted_id) showToast(t("toast_hist_deleted"), "emerald");
-      if (game.phase === 0 && PM.hubTab === "history") refreshHubRight();
-      break;
-    case "chat_message":
-      if (typeof handleIncomingChatMessage === "function") {
-        handleIncomingChatMessage(msg);
-      }
-      break;
-    case "match_started":
-      startMpMatchLocal(msg.match);
-      break;
-    case "match_resume": {
-      const keepLocalRun =
-        PM.match?.id === msg.match.id && !!game._mpPhaseKey && !game.gameOver;
-      PM.myRoom = null;
-      PM.match = msg.match;
-      PM.mpResult = null;
-      PM.mpWaiting = false;
-      if (typeof syncChatHistoryFromChannel === "function") {
-        syncChatHistoryFromChannel(`match:${msg.match.id}`, msg.match.chat);
-      }
-      const meR = findMpMe(msg.match);
-      if (!keepLocalRun && !(msg.snapshot && applyState(msg.snapshot))) {
-        initializeMpPlayerState(msg.match);
-      }
-      applyMatchTransfers(msg.match);
-      showToast(t("toast_reconnected"), "emerald");
-      if (meR && meR.status !== "active") {
-        enterMpBankruptView();
-      } else if (
-        game.currentRound === msg.match.round &&
-        getLocalMpPhaseKey() === msg.match.phase
-      ) {
-        PM.mpWaiting = !!(meR && meR.ready);
-        game._mpPhaseKey = `${msg.match.round}:${msg.match.phase}`;
+    refreshHubRight();
+  },
+  chat_message: (msg) => onChatMessage(msg),
+  match_started: (msg) => startMpMatchLocal(msg.match),
+  match_resume: onMatchResume,
+  match_state(msg) {
+    if (PM.match?.id !== msg.match.id) return;
+    const signature = syncSignature(msg.match);
+    const changed = signature !== PM.matchSignature;
+    PM.matchSignature = signature;
+    PM.match = msg.match;
+    if (changed || !isMatchViewCurrent()) syncMpFromMatch();
+  },
+  match_advance(msg) {
+    if (PM.match?.id !== msg.match.id) return;
+    PM.match = msg.match;
+    if (findMpMe().status !== "active") {
+      enterMpBankruptView();
+      return;
+    }
+    applyMatchTransfers();
+    enterMpPhase();
+  },
+  match_ended: onMatchEnded,
+};
+
+function onSignedIn(msg) {
+  const wasAuthed = PM.authed;
+  const lostMatch = isMpActive() && !msg.has_active_match;
+  PM.authed = true;
+  PM.sessionLive = true;
+  PM.autoResume = true;
+  PM.authError = null;
+  PM.authMode = "login";
+  saveAuthUiState();
+  storeSessionToken(msg.token);
+  applyServerUser(msg.user);
+  PM.history = msg.history;
+  if (wasAuthed) syncProgress();
+  else {
+    PM.pendingUi = readStored(accountKey("ui"));
+    if (PM.pendingUi) applyUiPrefs(PM.pendingUi);
+  }
+  sendPendingRecords();
+  if (msg.has_active_match) return;
+  if (lostMatch) {
+    PM.match = null;
+    PM.mpWaiting = false;
+    resetGameState();
+  } else if (!wasAuthed && readSavedVoyage()?._autoResume !== false) {
+    resumeSavedVoyage();
+  }
+  render();
+  restoreUiOverlays();
+}
+
+function onLobbyState(msg) {
+  PM.online = msg.online;
+  PM.rooms = msg.rooms;
+  PM.myRoom = msg.my_room;
+  PM.incomingInvites = msg.incoming_invites;
+  PM.outgoingInvites = msg.outgoing_invites;
+  PM.cooldowns = Object.fromEntries(
+    Object.entries(msg.cooldowns).map(([id, secs]) => [
+      id,
+      Date.now() + secs * 1000,
+    ]),
+  );
+  const signature = syncSignature({
+    ...msg,
+    cooldowns: Object.keys(msg.cooldowns),
+    inMatch: isMpActive(),
+  });
+  if (signature !== PM.lobbySignature) {
+    PM.lobbySignature = signature;
+    renderInviteBanners();
+    if (!isMpActive()) {
+      if (PM.myRoom) syncChat(`room:${PM.myRoom.id}`, PM.myRoom.chat);
+      else resetChatState();
+      if (PM.myRoom && PM.hubTab !== "multi" && isHubShown()) {
+        PM.hubTab = "multi";
         render();
-      } else {
-        enterMpPhase(msg.match.round, msg.match.phase);
-      }
-      if (typeof restoreUiOverlays === "function") restoreUiOverlays("match");
-      break;
-    }
-    case "match_state": {
-      if (PM.match?.id !== msg.match.id) break;
-      const matchSignature = syncSignature(msg.match);
-      const matchChanged = matchSignature !== PM._matchSignature;
-      PM._matchSignature = matchSignature;
-      PM.match = msg.match;
-      if (matchChanged || !isMatchViewCurrent(msg.match)) {
-        syncMpFromMatch(msg.match);
-      }
-      break;
-    }
-    case "match_advance": {
-      if (PM.match?.id !== msg.match.id) break;
-      PM.match = msg.match;
-      const meA = findMpMe(msg.match);
-      if (meA && meA.status !== "active") {
-        enterMpBankruptView();
-        break;
-      }
-      PM.mpWaiting = false;
-      applyMatchTransfers(msg.match);
-      enterMpPhase(msg.match.round, msg.match.phase);
-      break;
-    }
-    case "match_ended": {
-      PM.match = null;
-      PM.mpWaiting = false;
-      PM.mpResult = msg;
-      if (typeof resetChatState === "function") resetChatState();
-      applyServerUser(msg.user);
-      if (Array.isArray(msg.history)) PM.history = msg.history;
-      game.gameOver = true;
-      game.phase = 0;
-      game._mpPhaseKey = null;
-      const maxRounds = msg.match?.max_rounds || MAX_ROUNDS;
-      const meSt = Array.isArray(msg.standings)
-        ? msg.standings.find(
-            (st) =>
-              st.user_id === PM.user?.id || st.username === PM.user?.username,
-          )
-        : null;
-      if (
-        meSt &&
-        meSt.status === "active" &&
-        (meSt.rounds_cleared || 0) >= maxRounds
-      ) {
-        unlockAchievement("first_win");
-        if ((meSt.score || 0) >= 300) unlockAchievement("tycoon_300");
-      }
-      triggerJuice();
-      render();
-      break;
+      } else refreshHubRight();
     }
   }
+  restoreUiOverlays();
+  PM.pendingUi = null;
+}
+
+function onMatchResume({ match, snapshot }) {
+  const keepLocalRun =
+    PM.match?.id === match.id && !!game._mpPhaseKey && !game.gameOver;
+  PM.myRoom = null;
+  PM.match = match;
+  PM.mpResult = null;
+  syncChat(`match:${match.id}`, match.chat);
+  if (!keepLocalRun && !applyState(snapshot)) initializeMpPlayerState();
+  showToast(t("toast_reconnected"), "emerald");
+  const me = findMpMe();
+  if (me.status !== "active") enterMpBankruptView();
+  else {
+    applyMatchTransfers();
+    if (game.currentRound === match.round && getStep() === match.phase) {
+      PM.mpWaiting = me.ready;
+      game._mpPhaseKey = matchPhaseKey();
+      render();
+    } else enterMpPhase();
+  }
+  restoreUiOverlays();
+  PM.pendingUi = null;
+}
+
+function onMatchEnded(msg) {
+  PM.match = null;
+  PM.mpWaiting = false;
+  PM.mpResult = msg;
+  resetChatState();
+  applyServerUser(msg.user);
+  PM.history = msg.history;
+  resetGameState();
+  const me = msg.standings.find((st) => st.user_id === PM.user.id);
+  if (me.outcome !== "bankrupt" && me.rounds_cleared === MAX_ROUNDS) {
+    unlockAchievement("first_win");
+    if (me.score >= 300) unlockAchievement("tycoon_300");
+  }
+  playSound();
+  render();
 }
 
 function setAuthMode(mode) {
-  const input = document.getElementById("auth-username");
-  if (input) PM.authDraftUser = input.value;
+  PM.authDraftUser = document.getElementById("auth-username").value;
   PM.authMode = mode;
-  PM.authError = "";
-  PM.authErrorMsg = null;
-  if (typeof saveAuthUiState === "function") saveAuthUiState();
+  PM.authError = null;
+  saveAuthUiState();
   render();
 }
 
 function submitAuthForm(ev) {
   ev.preventDefault();
-  const u = (document.getElementById("auth-username")?.value || "").trim();
-  const pw = document.getElementById("auth-password")?.value || "";
-  PM.authDraftUser = u;
-  if (!/^[A-Za-z0-9_-]{3,20}$/.test(u)) {
-    setAuthErrorMsg({ localKey: "auth_err_bad_user" });
-    return;
-  }
-  if (pw.length < 6 || pw.length > 128) {
-    setAuthErrorMsg({ localKey: "auth_err_bad_pw" });
-    return;
-  }
-  if (!PM.connected) {
-    setAuthErrorMsg({ localKey: "auth_err_connecting" });
-    return;
-  }
-  setAuthErrorMsg(null);
+  const username = document.getElementById("auth-username").value.trim();
+  const password = document.getElementById("auth-password").value;
+  PM.authDraftUser = username;
+  let code = "";
+  if (!/^[A-Za-z0-9_-]{3,20}$/.test(username)) code = "BAD_USERNAME";
+  else if (password.length < 6 || password.length > 128) code = "BAD_PASSWORD";
+  else if (!PM.connected) code = "CONNECTING";
+  setAuthError(code ? { code } : null);
+  if (code) return;
   wsSend({
     type: PM.authMode === "register" ? "auth_register" : "auth_login",
-    username: u,
-    password: pw,
+    username,
+    password,
   });
 }
 
 function pmLogout() {
-  if (typeof autoSaveSolo === "function") autoSaveSolo(true);
-  if (typeof saveUiState === "function") saveUiState({ clearOverlays: true });
+  autoSaveSolo();
+  saveUiState({ clearOverlays: true });
   wsSend({ type: "logout" });
-  clearAuthSessionState();
-  render();
-  renderInviteBanners();
+  storeSessionToken(null);
+  signOutLocally();
 }
 
 function setHubTab(tab) {
   PM.hubTab = tab;
-  if (typeof saveUiState === "function") saveUiState();
+  PM.mpResult = null;
+  PM.peekCaptain = null;
+  saveUiState();
   if (tab === "history") wsSend({ type: "history_list" });
   if (tab === "multi") wsSend({ type: "lobby_refresh" });
   render();
@@ -586,18 +416,18 @@ function openHistoryFromMenu() {
     showToast(t("toast_finish_match_hist"), "amber");
     return;
   }
-  if (typeof autoSaveSolo === "function") autoSaveSolo(false);
-  PM.mpResult = null;
-  PM.hubTab = "history";
-  game.phase = 0;
-  if (typeof saveUiState === "function") saveUiState();
-  wsSend({ type: "history_list" });
-  render();
+  autoSaveSolo(false);
+  game.phase = "hub";
+  setHubTab("history");
+}
+
+function isHubShown() {
+  return game.phase === "hub" && !PM.mpResult;
 }
 
 function refreshHubRight() {
   const pane = document.getElementById("hub-right-pane");
-  if (!pane || game.phase !== 0 || PM.mpResult) return;
+  if (!pane || !isHubShown()) return;
   if (PM.hubTab === "multi") {
     const focus = pane.contains(document.activeElement)
       ? document.activeElement.dataset.focusKey
@@ -619,103 +449,109 @@ function refreshHubRight() {
 }
 
 function getCdLeft(targetId) {
-  const end = PM.cooldowns[String(targetId)];
-  if (!end) return 0;
-  const left = Math.ceil((end - Date.now()) / 1000);
-  if (left <= 0) {
-    delete PM.cooldowns[String(targetId)];
-    return 0;
-  }
-  return left;
+  const left = Math.ceil(((PM.cooldowns[targetId] || 0) - Date.now()) / 1000);
+  if (left > 0) return left;
+  delete PM.cooldowns[targetId];
+  return 0;
+}
+
+function loadoutPayload() {
+  return {
+    captain_id: game.selectedCaptainId,
+    ship_id: game.selectedShipTypeId,
+  };
 }
 
 function submitHostRoom(ev) {
   ev.preventDefault();
-  const typedName = (
-    document.getElementById("host-room-name")?.value || ""
-  ).trim();
-  const name =
-    typedName ||
-    t("mp_room_name_ph", {
-      name: PM.user?.username || t("captain_fallback"),
-    });
-  const max_players = parseInt(
-    document.getElementById("host-room-max")?.value || "5",
-    10,
-  );
-  wsSend({
+  sendOrWarn({
     type: "room_create",
-    name,
-    max_players,
-    captain_id: game.selectedCaptainId || "fleet_commander",
-    ship_id: game.selectedShipTypeId || "merchant_junk",
+    name: document.getElementById("host-room-name").value,
+    max_players: Number(document.getElementById("host-room-max").value),
+    ...loadoutPayload(),
   });
   closeModal();
 }
 
 function pmJoinRoom(roomId) {
-  wsSend({
-    type: "room_join",
-    room_id: roomId,
-    captain_id: game.selectedCaptainId || "fleet_commander",
-    ship_id: game.selectedShipTypeId || "merchant_junk",
-  });
+  sendOrWarn({ type: "room_join", room_id: roomId, ...loadoutPayload() });
 }
 
 function pmInviteDirect(targetId) {
-  wsSend({
+  sendOrWarn({
     type: "invite_direct",
     target_id: targetId,
-    captain_id: game.selectedCaptainId || "fleet_commander",
-    ship_id: game.selectedShipTypeId || "merchant_junk",
+    ...loadoutPayload(),
   });
 }
 
 function pmInviteRoom(targetId) {
-  wsSend({ type: "room_invite", target_id: targetId });
+  sendOrWarn({ type: "room_invite", target_id: targetId });
+  closeModal();
 }
 
 function pmKick(targetId) {
-  wsSend({ type: "room_kick", target_id: targetId });
+  sendOrWarn({ type: "room_kick", target_id: targetId });
+}
+
+function pmLeaveRoom() {
+  sendOrWarn({ type: "room_leave" });
+}
+
+function pmStartRoom() {
+  sendOrWarn({ type: "room_start" });
+}
+
+function pmSetReady(ready) {
+  sendOrWarn({ type: "room_loadout", ready, ...loadoutPayload() });
 }
 
 function pmRespondInvite(inviteId, accept) {
-  wsSend({
+  sendOrWarn({
     type: "invite_respond",
     invite_id: inviteId,
     accept,
-    captain_id: game.selectedCaptainId || "fleet_commander",
-    ship_id: game.selectedShipTypeId || "merchant_junk",
+    ...loadoutPayload(),
   });
 }
 
-function setHistoryFilter(f) {
-  PM.historyFilter = f;
-  if (typeof saveUiState === "function") saveUiState();
+function setHistoryFilter(filter) {
+  PM.historyFilter = filter;
+  saveUiState();
   refreshHubRight();
 }
 
 function pmDeleteRecord(id) {
-  wsSend({ type: "history_delete", id });
+  sendOrWarn({ type: "history_delete", id });
 }
 
-function pmRecordSolo(outcome) {
-  if (!PM.authed) return;
-  wsSend({
+function pmClearHistory() {
+  closeModal();
+  sendOrWarn({ type: "history_clear" });
+}
+
+function recordSoloVoyage(outcome) {
+  const records = readStored(accountKey("records")) || [];
+  records.push({
     type: "solo_record",
     outcome,
     score: game.score,
     gold: game.money,
-    rounds_cleared:
-      outcome === "victory"
-        ? game.maxRounds
-        : Math.max(0, game.currentRound - 1),
-    captain_id: game.captainId || "fleet_commander",
-    ship_id: game.shipTypeId || "merchant_junk",
+    rounds_cleared: outcome === "victory" ? MAX_ROUNDS : game.currentRound - 1,
+    captain_id: game.captainId,
+    ship_id: game.shipTypeId,
     relics_count: game.relics.length,
-    xp: PM.user?.xp || 0,
-    unlocked: PM.user?.unlocked || [],
   });
+  writeStored(accountKey("records"), records);
+  sendPendingRecords();
+}
+
+function sendPendingRecords() {
+  const records = readStored(accountKey("records")) || [];
+  const progress = { xp: PM.user.xp, unlocked: PM.user.unlocked };
+  const unsent = records.filter((r) => !wsSend({ ...r, ...progress }));
+  if (unsent.length < records.length)
+    writeStored(accountKey("records"), unsent);
 }
 
 setInterval(backgroundSync, BACKGROUND_SYNC_MS);

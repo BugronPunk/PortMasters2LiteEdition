@@ -1,211 +1,163 @@
 "use strict";
 
-function showWelcome() {
-  hydrateStaticIcons();
-  hydrateStaticLang();
-  if (typeof loadAuthUiState === "function") loadAuthUiState();
-  game.phase = 0;
-  log("welcome", {});
-  render();
-  connectWS();
+const MODAL_OPENERS = {
+  codex: showCodex,
+  glossary: showGlossaryModal,
+  tips: showTips,
+  tutorial: showTutorial,
+  achievements: showAchievementsModal,
+  clear_history: confirmClearHistory,
+  host_room: openHostRoomModal,
+  invite_room: openInviteRoomModal,
+  mp_standings: showMpStandingsModal,
+  restart: confirmRestart,
+  tip: showTipModal,
+  upgrades: showUpgradesModal,
+  log: showLogModal,
+  rumor: showRumorBoard,
+  order_detail: showOrderDetailModal,
+  review_dock: reviewDock,
+  review_loans: reviewLoans,
+};
+const MODAL_PHASES = {
+  rumor: ["cargo"],
+  order_detail: ["orders"],
+  review_dock: ["orders", "maintenance"],
+  review_loans: ["shipyard"],
+};
+
+function canReopenModal(kind) {
+  if (kind in MODAL_PHASES)
+    return MODAL_PHASES[kind].includes(game.phase) && !PM.mpWaiting;
+  if (kind === "tip") return getStageIndex() >= 0;
+  if (["restart", "upgrades", "log"].includes(kind)) return !isSoloMode();
+  if (kind === "mp_standings") return isMpActive();
+  if (kind === "invite_room") return !!PM.myRoom;
+  if (kind === "host_room") return isHubShown() && !PM.myRoom;
+  return kind in MODAL_OPENERS;
+}
+
+function stepIndex(key, current, count) {
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  if (["ArrowRight", "ArrowDown"].includes(key)) return (current + 1) % count;
+  if (["ArrowLeft", "ArrowUp"].includes(key))
+    return (current - 1 + count) % count;
+  return -1;
+}
+
+function moveRadio(key, radio) {
+  const radios = [
+    ...radio.closest('[role="radiogroup"]').querySelectorAll('[role="radio"]'),
+  ];
+  const next = radios[stepIndex(key, radios.indexOf(radio), radios.length)];
+  if (!next) return false;
+  const { focusKey } = next.dataset;
+  next.click();
+  document
+    .querySelector(`[data-focus-key="${focusKey}"]`)
+    .focus({ preventScroll: true });
+  return true;
+}
+
+function handleMenuKey(key) {
+  if (key === "Tab") closeOverflowMenu();
+  if (key === "Escape") {
+    closeOverflowMenu(true);
+    return true;
+  }
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(key)) return false;
+  const items = getVisibleMenuItems();
+  const current = items.indexOf(document.activeElement);
+  items[stepIndex(key, current, items.length)].focus({ preventScroll: true });
+  return true;
+}
+
+function keepFocusInside(overlay, backwards) {
+  const items = getFocusable(overlay);
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (backwards && active === first) last.focus();
+  else if (!overlay.contains(active) || (!backwards && active === last))
+    first.focus();
+  else return false;
+  return true;
+}
+
+function closeTopOverlay() {
+  if (isModalOpen()) closeModal();
+  else if (isChatOpen()) closeChatDrawer();
+  else if (isDrawerOpen()) closeShipDrawer();
+  else return false;
+  return true;
+}
+
+function runShortcut(key) {
+  if (!PM.authed) return false;
+  if (key === "s") {
+    saveGame();
+    return true;
+  }
+  if (isModalOpen() || isChatOpen() || isDrawerOpen() || isSoloMode())
+    return false;
+  if (key === "n") nextPhase();
+  else confirmRestart();
+  return true;
+}
+
+function handleKey(e) {
+  const overlay = document.querySelector(
+    ".modal-card, .chat-drawer, .ship-drawer",
+  );
+  const inField = e.target.matches("input, textarea, select");
+  const radio = e.target.closest('[role="radio"]');
+  const shortcut = e.key.toLowerCase();
+  if (e.ctrlKey && ["s", "n", "r"].includes(shortcut)) {
+    return (!inField || shortcut === "s") && runShortcut(shortcut);
+  }
+  if (e.key === "F1") {
+    if (PM.authed) showCodex("flow");
+    return PM.authed;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  if (isMenuOpen()) return handleMenuKey(e.key);
+  if (e.key === "Escape") return closeTopOverlay();
+  if (e.key === "Tab") return !!overlay && keepFocusInside(overlay, e.shiftKey);
+  if (radio && !overlay) return moveRadio(e.key, radio);
+  const tourButton = {
+    ArrowLeft: "[data-tour-back]",
+    ArrowRight: "[data-tour-next]",
+  }[e.key];
+  const button = tourButton && document.querySelector(tourButton);
+  if (!button) return false;
+  button.click();
+  return true;
+}
+
+function highlightHold(card) {
+  for (const slot of document.querySelectorAll(".hold-slot"))
+    slot.classList.remove("is-hl", "is-hl-warn");
+  if (!card) return;
+  const cls = card.classList.contains("order-card") ? "is-hl" : "is-hl-warn";
+  for (const good of card.dataset.goods.split(","))
+    document
+      .querySelector(`.hold-slot[data-good="${good}"]`)
+      ?.classList.add(cls);
 }
 
 document.addEventListener("keydown", (e) => {
-  const radioEl =
-    e.target && e.target.closest ? e.target.closest('[role="radio"]') : null;
-  if (
-    radioEl &&
-    ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(
-      e.key,
-    )
-  ) {
-    const group = radioEl.closest('[role="radiogroup"]');
-    const radios = group
-      ? [...group.querySelectorAll('[role="radio"]')].filter(
-          (el) => !el.disabled,
-        )
-      : [];
-    if (radios.length) {
-      e.preventDefault();
-      const cur = radios.indexOf(radioEl);
-      let next = cur;
-      if (e.key === "ArrowRight" || e.key === "ArrowDown")
-        next = (cur + 1) % radios.length;
-      else if (e.key === "ArrowLeft" || e.key === "ArrowUp")
-        next = (cur - 1 + radios.length) % radios.length;
-      else if (e.key === "Home") next = 0;
-      else if (e.key === "End") next = radios.length - 1;
-      const key = radios[next].dataset.focusKey;
-      radios[next].click();
-      if (key) {
-        requestAnimationFrame(() => {
-          const el = document.querySelector(`[data-focus-key="${key}"]`);
-          if (el) el.focus({ preventScroll: true });
-        });
-      }
-      return;
-    }
-  }
-  const menuEl = document.getElementById("overflow-menu");
-  const menuOpen = !!(menuEl && menuEl.classList.contains("is-open"));
-  if (menuOpen) {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      closeOverflowMenu(true);
-      return;
-    }
-    if (e.key === "Tab") {
-      closeOverflowMenu();
-    }
-    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
-      const items = getVisibleMenuItems();
-      if (items.length) {
-        e.preventDefault();
-        const cur = items.indexOf(document.activeElement);
-        let next = cur;
-        if (e.key === "ArrowDown") next = (cur + 1) % items.length;
-        else if (e.key === "ArrowUp")
-          next = (cur - 1 + items.length) % items.length;
-        else if (e.key === "Home") next = 0;
-        else if (e.key === "End") next = items.length - 1;
-        items[next].focus({ preventScroll: true });
-        return;
-      }
-    }
-  }
-  if (e.key === "Tab") {
-    const openModal = document.querySelector(".modal-card");
-    const openChat = document.querySelector(".chat-drawer");
-    const openDrawer = document.querySelector(".ship-drawer");
-    const trapRoot = openModal || openChat || openDrawer;
-    if (trapRoot) {
-      const focusables = getFocusable(trapRoot);
-      if (focusables.length) {
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-          return;
-        }
-        if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-          return;
-        }
-        if (!trapRoot.contains(document.activeElement)) {
-          e.preventDefault();
-          first.focus();
-          return;
-        }
-      }
-    }
-  }
-  if (e.key === "Escape") {
-    if (typeof isChatOpen === "function" && isChatOpen()) {
-      closeChatDrawer();
-      return;
-    }
-    if (isDrawerOpen()) {
-      closeShipDrawer();
-      return;
-    }
-    const modalRoot = document.getElementById("modal-root");
-    if (modalRoot && modalRoot.innerHTML.trim()) {
-      closeModal();
-      return;
-    }
-  }
-  const modalRootEl = document.getElementById("modal-root");
-  const modalOpen = !!(modalRootEl && modalRootEl.innerHTML.trim());
-  const inField = !!(
-    e.target &&
-    e.target.closest &&
-    e.target.closest("input, textarea, select")
-  );
-  const tourCard = modalOpen
-    ? document.querySelector("#modal-root .modal-card.modal-tour")
-    : null;
-  if (tourCard && !inField && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    const cur = Number(tourCard.dataset.tourStep);
-    const total = Number(tourCard.dataset.tourTotal);
-    if (e.key === "ArrowRight" && cur < total - 1) {
-      e.preventDefault();
-      showTutorial(cur + 1);
-      return;
-    }
-    if (e.key === "ArrowLeft" && cur > 0) {
-      e.preventDefault();
-      showTutorial(cur - 1);
-      return;
-    }
-  }
-  if (e.ctrlKey && e.key.toLowerCase() === "s") {
-    e.preventDefault();
-    if (PM.authed) handleSaveClick();
-  } else if (e.ctrlKey && e.key.toLowerCase() === "n") {
-    if (inField) return;
-    e.preventDefault();
-    if (
-      PM.authed &&
-      !modalOpen &&
-      !isDrawerOpen() &&
-      !(typeof isChatOpen === "function" && isChatOpen()) &&
-      ([1, "worker_mgmt", 2, 3, 4].includes(game.phase) ||
-        (game.phase === "event" && !!game.eventOutcome))
-    )
-      nextPhase();
-  } else if (e.ctrlKey && e.key.toLowerCase() === "r") {
-    if (inField) return;
-    e.preventDefault();
-    if (
-      PM.authed &&
-      !modalOpen &&
-      !isDrawerOpen() &&
-      !(typeof isChatOpen === "function" && isChatOpen())
-    )
-      confirmRestart();
-  } else if (e.key === "F1") {
-    e.preventDefault();
-    showInstructions();
-  }
+  if (handleKey(e)) e.preventDefault();
+});
+document.addEventListener("mouseover", (e) =>
+  highlightHold(e.target.closest(".slot-card[data-goods]")),
+);
+document.addEventListener("click", (e) => {
+  if (isMenuOpen() && !e.target.closest(".menu-wrap")) closeOverflowMenu();
 });
 
-document.addEventListener("mouseover", (ev) => {
-  const card =
-    ev.target && ev.target.closest
-      ? ev.target.closest(".slot-card[data-goods]")
-      : null;
-  document
-    .querySelectorAll(".hold-slot")
-    .forEach((s) => s.classList.remove("is-hl", "is-hl-warn"));
-  if (!card) return;
-  const goods = (card.dataset.goods || "").split(",").filter(Boolean);
-  const isOrder = card.classList.contains("order-card");
-  goods.forEach((g) => {
-    const slot = document.querySelector(
-      `.hold-slot[data-good="${CSS.escape(g)}"]`,
-    );
-    if (slot) slot.classList.add(isOrder ? "is-hl" : "is-hl-warn");
-  });
-});
-document.addEventListener("mouseout", (ev) => {
-  const fromCard =
-    ev.target && ev.target.closest
-      ? ev.target.closest(".slot-card[data-goods]")
-      : null;
-  if (!fromCard) return;
-  const toCard =
-    ev.relatedTarget && ev.relatedTarget.closest
-      ? ev.relatedTarget.closest(".slot-card[data-goods]")
-      : null;
-  if (fromCard !== toCard) {
-    document
-      .querySelectorAll(".hold-slot")
-      .forEach((s) => s.classList.remove("is-hl", "is-hl-warn"));
-  }
-});
-
-window.addEventListener("load", () => {
-  showWelcome();
-});
+hydrateStaticIcons();
+hydrateStaticLang();
+loadAuthUiState();
+render();
+connectWS();

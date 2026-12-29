@@ -129,10 +129,6 @@
   background: var(--gold);
 }
 
-.cap-dot.is-off {
-  background: #aebfc2;
-}
-
 .cap-seal {
   position: absolute;
   right: -0.35rem;
@@ -770,23 +766,17 @@ button.slot:hover:not(:disabled) {
 }
 
 .tag.is-gain,
-.tag.is-safe,
-.tag.is-pos,
-.tag.is-jade {
+.tag.is-safe {
   background: #d3efe2;
   color: #0f5a45;
 }
 
-.tag.is-cost,
-.tag.is-gilt,
-.tag.is-gold {
+.tag.is-cost {
   background: #fff0c6;
   color: #6b4600;
 }
 
-.tag.is-risk,
-.tag.is-neg,
-.tag.is-danger {
+.tag.is-risk {
   background: #ffe1db;
   color: #8a2113;
 }
@@ -1488,7 +1478,7 @@ button.slot:hover:not(:disabled) {
   gap: 0.6rem;
 }
 
-.tour-footer {
+.modal-tour .modal-footer {
   flex-wrap: nowrap;
   justify-content: space-between;
 }
