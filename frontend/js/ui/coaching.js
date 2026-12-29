@@ -565,7 +565,7 @@ function getCoaching() {
             body: "工坊成品入舱并自动结清工匠工资，确认缴纳船只维护费即可进入船坞。",
             steps: [
               "查看“工坊进港成品”，确认新入舱的成品货物。",
-              game.money >= getEffectiveMaintCost()
+              !dockProjection().shortage
                 ? "点击底栏确认缴纳船只维护费，进入船坞。"
                 : "点击底栏“核查缺口”查看最终账目。",
             ],
@@ -573,12 +573,11 @@ function getCoaching() {
               "维护开支：工匠工资加上船只维护费。",
               `所得税：按回合净盈利征收${taxRate}%，仅在离开船坞时结算。`,
             ],
-            tip:
-              game.money >= getEffectiveMaintCost()
-                ? "缴费后剩余的金币可用于船坞升级，或结转至下一回合。"
-                : isMpActive()
-                  ? "维护开支不足将宣告破产并退出本局角逐。"
-                  : "维护开支不足将结束本局，但船长阶位与经验会完整保留。",
+            tip: !dockProjection().shortage
+              ? "缴费后剩余的金币可用于船坞升级，或结转至下一回合。"
+              : isMpActive()
+                ? "维护开支不足将宣告破产并退出本局角逐。"
+                : "维护开支不足将结束本局，但船长阶位与经验会完整保留。",
           }
         : {
             title: "Dock Settlement",
@@ -586,7 +585,7 @@ function getCoaching() {
             body: "Crafted goods arrive in your hold and Artisan wages are paid. Confirm Ship upkeep to enter the Shipyard.",
             steps: [
               "Check Workshop deliveries to see the crafted goods added for the next round.",
-              game.money >= getEffectiveMaintCost()
+              !dockProjection().shortage
                 ? "Confirm Ship upkeep in the bottom bar to enter the Shipyard."
                 : "Select Review shortfall in the bottom bar to inspect your final Gold balance.",
             ],
@@ -594,12 +593,11 @@ function getCoaching() {
               "Upkeep: Artisan wages plus Ship upkeep.",
               `Income tax: ${taxRate}% on net round profit, paid only when leaving the Shipyard.`,
             ],
-            tip:
-              game.money >= getEffectiveMaintCost()
-                ? "Remaining Gold carries into the Shipyard for upgrades or into the next round."
-                : isMpActive()
-                  ? "Falling short of Upkeep marks your fleet bankrupt for this match."
-                  : "Falling short of Upkeep ends the voyage, but you keep your Captain Rank and XP.",
+            tip: !dockProjection().shortage
+              ? "Remaining Gold carries into the Shipyard for upgrades or into the next round."
+              : isMpActive()
+                ? "Falling short of Upkeep marks your fleet bankrupt for this match."
+                : "Falling short of Upkeep ends the voyage, but you keep your Captain Rank and XP.",
           };
     case "shipyard":
       return zh
@@ -608,7 +606,7 @@ function getCoaching() {
             codexTab: "modifiers",
             body: "旗舰等级与船舶模块整局永久生效。抽取或替换船舶模块始终免费（0金）。",
             steps: [
-              "升级旗舰可永久减免5金运费（最低4金）并解锁1个新模块槽位。",
+              "升级旗舰后，每笔订单运费最多减5金（最低4金），并解锁1个新模块槽位。",
               "只要有空闲模块槽位，点击“免费抽取模块”即可免费安装永久模块。",
               "若身负海上厄运，可每项花费20金在此清除。",
               isFinalRound()
@@ -629,7 +627,7 @@ function getCoaching() {
             codexTab: "modifiers",
             body: "Flagship Levels and Ship Modules last for the entire voyage. Drafting or swapping a Ship Module is always free (0g).",
             steps: [
-              "Upgrade your Flagship to raise Flagship Level, cutting Shipping by 5g (minimum 4g) and opening a module slot.",
+              "Upgrade your Flagship to raise Flagship Level, cutting Shipping by up to 5g per order (4g minimum) and opening a module slot.",
               "Click Draft for free whenever a module slot is open.",
               "Cleanse any active Maritime Banes for 20g each.",
               isFinalRound()
@@ -903,7 +901,7 @@ function dockProjection() {
   const { wages, maint } = getPendingObligations();
   const afterWages = game.money - wages;
   const after = afterWages - maint;
-  const shortage = Math.max(0, 1 - afterWages, -after);
+  const shortage = maint ? Math.max(0, 1 - afterWages, -after) : 0;
   return { wages, maint, after, shortage };
 }
 
@@ -1072,7 +1070,7 @@ function buildCodexFlowHTML() {
           <h4>进港结算与船坞</h4>
           <ul>
             <li><strong>进港结算：</strong>工坊成品入舱并自动扣除工资，确认缴纳船只维护费后进入船坞。</li>
-            <li><strong>船坞：</strong>升级旗舰等级（运费减5金，最低4金，并开1模块槽位）、<strong>免费（0金）</strong>抽取或替换船舶模块，或20金清除厄运，离港时结算所得税。</li>
+            <li><strong>船坞：</strong>升级旗舰等级（每笔订单运费最多减5金，最低4金，并开启1个模块槽位）、<strong>免费（0金）</strong>抽取或替换船舶模块，或20金清除厄运，离港时结算所得税。</li>
           </ul>
         </article>
       </div>
@@ -1127,7 +1125,7 @@ function buildCodexFlowHTML() {
         <h4>Settlement &amp; Shipyard</h4>
         <ul>
           <li><strong>Dock Settlement:</strong> crafted goods enter your hold, Artisan wages are paid automatically, then you confirm Ship upkeep.</li>
-          <li><strong>Shipyard:</strong> upgrade Flagship Level (cuts Shipping 5g down to a 4g floor and opens 1 module slot), draft or swap Ship Modules for <strong>free (0g)</strong>, or cleanse Banes (20g). Leaving settles Income tax.</li>
+          <li><strong>Shipyard:</strong> upgrade Flagship Level (cuts Shipping by up to 5g per order, 4g minimum, and opens 1 module slot), draft or swap Ship Modules for <strong>free (0g)</strong>, or cleanse Banes (20g). Leaving settles Income tax.</li>
         </ul>
       </article>
     </div>
@@ -1223,8 +1221,8 @@ function buildCodexModifiersHTML() {
         zh ? `福缘（${BOONS.length}种）` : `Fortunes (${BOONS.length})`,
         zh ? "仅1回合 · 免费 · 纯增益" : "1 round · Free · Pure bonus",
         zh
-          ? "每回合第1步抽取，无任何副作用，下一回合开始时自动失效。"
-          : "Drafted each round in Step 1. No downside; expires when the next round starts.",
+          ? "每回合在航线阶段抽取，无任何副作用，下一回合开始时自动失效。"
+          : "Drafted each round in the Route stage. No downside; expires when the next round starts.",
       )}
       ${legend(
         "azure",

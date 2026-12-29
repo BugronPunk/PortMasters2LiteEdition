@@ -33,7 +33,7 @@ function getEffectiveMaintCost() {
   let cost = SHIP_UPKEEP;
   if (hasModule("overdrive_engine")) cost += 10;
   if (game.shipTypeId === "dragon_warship") cost += 3;
-  if (hasRelic("golden_anchor")) cost = Math.max(5, cost - 4);
+  if (hasRelic("golden_anchor")) cost -= 4;
   return cost;
 }
 

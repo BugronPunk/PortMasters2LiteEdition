@@ -565,7 +565,9 @@ function renderOrders(p) {
 function renderMaintenance(p) {
   const { wages, maint, after, shortage } = dockProjection();
   const upkeepShown = game.maintenancePaid ? getEffectiveMaintCost() : maint;
-  const tax = calcIncomeTax(game.roundRevenue - game.roundCosts - maint);
+  const tax = calcIncomeTax(
+    game.roundRevenue - game.roundCosts - wages - maint,
+  );
   const delivered = Object.entries(game.dockDelivery);
   p.innerHTML = `
     ${stageHeader(t("h_maint"), {

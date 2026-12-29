@@ -378,7 +378,7 @@ const RELICS = {
   golden_anchor: {
     id: "golden_anchor",
     name: "Golden Anchor",
-    desc: "Ship upkeep is reduced by 4 Gold, down to a minimum of 5 Gold.",
+    desc: "Ship upkeep is reduced by 4 Gold.",
   },
   porcelain_teapot: {
     id: "porcelain_teapot",
@@ -728,7 +728,7 @@ const GLOSSARY = {
   hull: {
     term: "Flagship Level",
     short: "Permanent Flagship upgrade tier from Level 0 to Level 3.",
-    body: "Upgraded at the Shipyard for 15g, 25g, and 40g (+15g with Bulk Rigging). Each Flagship Level cuts Shipping by 5g (down to a 4g floor) and opens 1 permanent module slot.",
+    body: "Upgraded at the Shipyard for 15g, 25g, and 40g (+15g with Bulk Rigging). Each Flagship Level cuts Shipping by up to 5g per order (4g minimum) and opens 1 permanent module slot.",
   },
   tax: {
     term: "Income tax",
@@ -793,7 +793,7 @@ const GLOSSARY = {
   maintenance: {
     term: "Ship upkeep",
     short: "Fixed Flagship bill paid every Dock Settlement.",
-    body: "Base Ship upkeep is 15g per round (+3g on Dragon Warship, +10g with Overdrive Engine, minus 4g with Golden Anchor down to a 5g minimum).",
+    body: "Base Ship upkeep is 15g per round (+3g on Dragon Warship, +10g with Overdrive Engine, minus 4g with Golden Anchor).",
   },
   module: {
     term: "Ship Module & Tax Audit",
@@ -831,7 +831,7 @@ const ACHIEVEMENTS = [
   {
     id: "first_win",
     name: "Sea Master",
-    desc: `Complete all ${MAX_ROUNDS} rounds without bankruptcy.`,
+    desc: `Complete all ${MAX_ROUNDS} rounds.`,
   },
   {
     id: "tycoon_300",
