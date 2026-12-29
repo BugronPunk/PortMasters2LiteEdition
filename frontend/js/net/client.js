@@ -294,7 +294,18 @@ function onSignedIn(msg) {
   restoreUiOverlays();
 }
 
+function showRoomLobby() {
+  const parked = isSavableVoyage();
+  autoSaveSolo(false);
+  closeModal();
+  closeShipDrawer();
+  game.phase = "hub";
+  setHubTab("multi");
+  if (parked) showToast(t("toast_voyage_parked"), "teal");
+}
+
 function onLobbyState(msg) {
+  const seated = !PM.myRoom && !!msg.my_room;
   PM.online = msg.online;
   PM.rooms = msg.rooms;
   PM.myRoom = msg.my_room;
@@ -317,10 +328,8 @@ function onLobbyState(msg) {
     if (!isMpActive()) {
       if (PM.myRoom) syncChat(`room:${PM.myRoom.id}`, PM.myRoom.chat);
       else resetChatState();
-      if (PM.myRoom && PM.hubTab !== "multi" && isHubShown()) {
-        PM.hubTab = "multi";
-        render();
-      } else refreshHubRight();
+      if (seated && !(isHubShown() && PM.hubTab === "multi")) showRoomLobby();
+      else refreshHubRight();
     }
   }
   restoreUiOverlays();
@@ -409,6 +418,16 @@ function setHubTab(tab) {
   if (tab === "history") wsSend({ type: "history_list" });
   if (tab === "multi") wsSend({ type: "lobby_refresh" });
   render();
+}
+
+function quitVoyage() {
+  if (!writeSavedVoyage(false)) {
+    showToast(t("toast_save_fail"), "rose");
+    return;
+  }
+  game.phase = "hub";
+  setHubTab("solo");
+  showToast(t("toast_saved"), "emerald");
 }
 
 function openHistoryFromMenu() {

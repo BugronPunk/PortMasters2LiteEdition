@@ -951,6 +951,20 @@ function confirmRestart() {
   });
 }
 
+function confirmNewVoyage() {
+  const { round, money } = getSaveSummary();
+  showModal({
+    kind: "new_voyage",
+    eyebrow: t("menu_voyage"),
+    title: t("new_voyage_title"),
+    body: `<p class="modal-body-text">${t("new_voyage_body", { round, gold: tGoldWord(money) })}</p>`,
+    foot: `<div class="modal-footer-end">
+      <button type="button" class="btn btn-flat" onclick="closeModal()">${t("new_voyage_stay")}</button>
+      <button type="button" class="btn btn-danger" onclick="closeModal();launchSelectedRun()">${t("solo_set_sail")}</button>
+    </div>`,
+  });
+}
+
 function showRumorBoard() {
   const cost = getEffectiveIntelCost();
   const count = whispersPerPurchase();

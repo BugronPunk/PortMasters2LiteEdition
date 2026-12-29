@@ -167,8 +167,9 @@ function upgradeShip() {
   render();
 }
 
-function rollModuleBatch() {
-  return drawThree(MODULES.filter((m) => !hasModule(m.id)).map((m) => [m, 1]));
+function rollModuleBatch(shown) {
+  const pool = MODULES.filter((m) => !hasModule(m.id)).map((m) => [m, 1]);
+  return drawThree(pool, shown);
 }
 
 function goToPhase(phase) {
@@ -187,7 +188,7 @@ function startModuleDrafting() {
 function changeModuleBatch() {
   if (game.moduleRerollUsed) return;
   game.moduleRerollUsed = true;
-  game._draftChoices = rollModuleBatch();
+  game._draftChoices = rollModuleBatch(game._draftChoices);
   _draftSelection.module = null;
   render();
 }

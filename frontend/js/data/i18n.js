@@ -594,6 +594,7 @@ const I18N_STRINGS = {
     menu_guided_hide: "Hide First Mate Guide",
     menu_lang_switch: "Switch to Chinese",
     menu_session: "Session",
+    menu_quit: "Save and quit",
     menu_restart: "Restart voyage",
     menu_leave_match: "Leave match",
     menu_sign_out: "Sign out",
@@ -997,6 +998,10 @@ const I18N_STRINGS = {
     restart_mp_body:
       "Leaving forfeits this match and records it as <strong>Left</strong> in your match record.",
     restart_mp_stay: "Stay in match",
+    new_voyage_title: "Start a new voyage?",
+    new_voyage_body:
+      "This replaces your saved voyage in round {round} with {gold}. Captain Rank, XP, and trophies are kept.",
+    new_voyage_stay: "Keep saved voyage",
     restart_sp_eyebrow: "Reset voyage",
     restart_sp_title: "Restart this voyage?",
     restart_sp_body:
@@ -1063,6 +1068,8 @@ const I18N_STRINGS = {
     toast_save_ended: "This voyage has ended. Start a new one to save again.",
     toast_saved: "Voyage progress saved.",
     toast_save_fail: "Could not save progress.",
+    toast_voyage_parked:
+      "Your solo voyage is saved. Resume it from the Solo tab.",
     toast_resumed: "Resumed saved voyage!",
     toast_sound_on: "Sound enabled",
     toast_sound_off: "Sound muted",
@@ -1415,6 +1422,7 @@ const I18N_STRINGS = {
     menu_guided_hide: "隐藏大副引导",
     menu_lang_switch: "切换为英文",
     menu_session: "会话",
+    menu_quit: "保存并退出",
     menu_restart: "重新启航",
     menu_leave_match: "退出对局",
     menu_sign_out: "退出登录",
@@ -1799,6 +1807,10 @@ const I18N_STRINGS = {
     restart_mp_body:
       "退出即视作弃权，并在战绩档案中记为<strong>离场</strong>。",
     restart_mp_stay: "继续对局",
+    new_voyage_title: "确认开启新航程？",
+    new_voyage_body:
+      "已保存的航程（第{round}回合，持有{gold}）将被取代，船长阶位、经验与奖杯会完整保留。",
+    new_voyage_stay: "保留存档",
     restart_sp_eyebrow: "重置航程",
     restart_sp_title: "确认重新启航？",
     restart_sp_body:
@@ -1864,6 +1876,7 @@ const I18N_STRINGS = {
     toast_save_ended: "本次航程已结束，请开启新航程后再存档。",
     toast_saved: "航程进度已保存至本地。",
     toast_save_fail: "无法保存进度。",
+    toast_voyage_parked: "单人航程已保存，可在“单人航行”页继续。",
     toast_resumed: "已读取本地存档！",
     toast_sound_on: "音效已开启",
     toast_sound_off: "已切换静音",

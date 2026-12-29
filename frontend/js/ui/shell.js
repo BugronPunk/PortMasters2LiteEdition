@@ -552,7 +552,7 @@ function buildHubTrayHTML() {
       ${saved ? `<button type="button" class="btn btn-soft btn-lg" data-focus-key="hub-resume" onclick="loadGame()"><span>${t("solo_resume", { round: saved.round, gold: tGold(saved.money) })}</span></button>` : ""}
       ${
         open
-          ? `<button type="button" class="btn btn-primary btn-lg" data-focus-key="hub-sail" onclick="launchSelectedRun()"><span>${t("solo_set_sail")}</span>${uiIcon("arrowRight")}</button>`
+          ? `<button type="button" class="btn btn-primary btn-lg" data-focus-key="hub-sail" onclick="${saved ? "confirmNewVoyage" : "launchSelectedRun"}()"><span>${t("solo_set_sail")}</span>${uiIcon("arrowRight")}</button>`
           : `<button type="button" class="btn btn-primary btn-lg" disabled>${uiIcon("lock")}<span>${t("solo_reach_rank", { rank: cap.unlockRank })}</span></button>`
       }
     </div>

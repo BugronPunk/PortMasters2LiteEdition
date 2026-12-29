@@ -35,7 +35,7 @@ Switch seamlessly between English and Chinese at any time from the sign in scree
 
 ### Solo Voyages and First Mate Guide
 
-Choose any unlocked Captain and Flagship, then sail through eight rounds at your own pace. New accounts start with the **First Mate Guide** turned on, which highlights each of the eight steps through one guided round (switch it on or off beside the Set sail button or in the game menu). Solo progress saves in your browser automatically, or on demand with Save voyage in the game menu or `Ctrl+S`, and resumes from the Solo tab.
+Choose any unlocked Captain and Flagship, then sail through eight rounds at your own pace. New accounts start with the **First Mate Guide** turned on, which highlights each of the eight steps through one guided round (switch it on or off beside the Set sail button or in the game menu). Solo progress saves in your browser automatically, or on demand with Save voyage in the game menu or `Ctrl+S`, and resumes from the Solo tab. To leave a voyage, choose Save and quit in the game menu. Setting sail again while a voyage is saved asks before replacing it.
 
 ### Co-op
 

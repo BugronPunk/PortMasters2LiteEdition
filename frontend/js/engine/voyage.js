@@ -79,11 +79,11 @@ function fortuneWeight(id) {
   }
 }
 
-function rollBoonChoices() {
+function rollBoonChoices(shown) {
   const pool = BOONS.map((b) => [b, fortuneWeight(b.id)]).filter(
     ([, weight]) => weight > 0,
   );
-  return drawThree(pool);
+  return drawThree(pool, shown);
 }
 
 function startBoonDrafting() {
@@ -113,7 +113,7 @@ function rerollBoons() {
     "fortune",
   );
   if (!paid) return;
-  game.currentBoonChoices = rollBoonChoices();
+  game.currentBoonChoices = rollBoonChoices(game.currentBoonChoices);
   _draftSelection.boon = null;
   log(`boon_reroll_${paid}`, { gold: FORTUNE_REROLL_COST });
   render();

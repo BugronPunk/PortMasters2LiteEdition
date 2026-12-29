@@ -345,6 +345,7 @@ body:not(.is-run) .menu-guided-item,
 body:not(.is-run) .menu-label-voyage,
 body:not(.is-run) .menu-run-sep,
 body.is-mp .menu-save-item,
+body.is-mp .menu-quit-item,
 body.is-mp .menu-guided-item {
   display: none;
 }

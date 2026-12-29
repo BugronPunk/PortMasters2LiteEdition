@@ -514,6 +514,18 @@
               </div>
               <button
                 type="button"
+                class="menu-item menu-run-only menu-quit-item"
+                role="menuitem"
+                onclick="
+                  closeOverflowMenu(true);
+                  quitVoyage();
+                "
+              >
+                <span class="mi-ico" data-ico="anchor"></span>
+                <span data-i18n="menu_quit">Save and quit</span>
+              </button>
+              <button
+                type="button"
                 class="menu-item menu-run-only is-danger"
                 role="menuitem"
                 onclick="

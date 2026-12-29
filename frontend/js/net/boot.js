@@ -11,6 +11,7 @@ const MODAL_OPENERS = {
   invite_room: openInviteRoomModal,
   mp_standings: showMpStandingsModal,
   restart: confirmRestart,
+  new_voyage: confirmNewVoyage,
   tip: showTipModal,
   upgrades: showUpgradesModal,
   log: showLogModal,
@@ -34,6 +35,7 @@ function canReopenModal(kind) {
   if (kind === "mp_standings") return isMpActive();
   if (kind === "invite_room") return !!PM.myRoom;
   if (kind === "host_room") return isHubShown() && !PM.myRoom;
+  if (kind === "new_voyage") return isHubShown() && !!getSaveSummary();
   return kind in MODAL_OPENERS;
 }
 

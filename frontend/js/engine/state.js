@@ -160,8 +160,12 @@ function drawWeighted(pool) {
   return picked;
 }
 
-function drawThree(pool) {
-  return Array.from({ length: 3 }, () => drawWeighted(pool));
+function drawThree(pool, shown = []) {
+  const fresh = pool.filter(([item]) => !shown.includes(item));
+  const repeats = pool.filter(([item]) => shown.includes(item));
+  return Array.from({ length: 3 }, () =>
+    drawWeighted(fresh.length ? fresh : repeats),
+  );
 }
 
 function shuffle(items) {
