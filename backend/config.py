@@ -84,6 +84,8 @@ ACHIEVEMENTS = (
     "full_rig",
     "artisan_guild",
 )
+LEGEND_RENOWN = 300
+GOLDEN_FLEET_GOLD = 250
 RANK_THRESHOLDS = (0, 100, 240, 420, 650, 920, 1250, 1650)
 XP_PER_EXTRA_RANK = 450
 OUTCOME_XP = {"won": 95, "draw": 65, "lost": 45, "bankrupt": 20, "left": 0}

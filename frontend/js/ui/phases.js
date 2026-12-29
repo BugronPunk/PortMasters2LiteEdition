@@ -617,6 +617,7 @@ function renderShipyard(p) {
   const postUpgTax = affordable
     ? calcIncomeTax(game.roundRevenue - game.roundCosts - upgCost)
     : 0;
+  const tax = { rate: getShownTaxRate() };
   const extraSlots = maxSlots - game.shipLevel;
   const totalBays = MAX_SHIP_LEVEL + extraSlots;
   const bays = Array.from({ length: totalBays }, (_, i) => {
@@ -641,7 +642,7 @@ function renderShipyard(p) {
 
   p.innerHTML = `
     ${stageHeader(t("h_shipyard"), {
-      say: `<button type="button" class="say-link" onclick="showGlossaryModal('tax')" title="${t("tax_tip")}"><span>${t("say_tax")}</span></button>`,
+      say: `<button type="button" class="say-link" onclick="showGlossaryModal('tax')" title="${t("tax_tip", tax)}"><span>${t("say_tax", tax)}</span></button>`,
     })}
     <div class="stage-body">
       ${banes}

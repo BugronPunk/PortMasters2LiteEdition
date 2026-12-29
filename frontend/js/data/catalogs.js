@@ -773,7 +773,7 @@ const GLOSSARY = {
   reputation: {
     term: "Renown",
     short: "Your winning score across all 8 rounds.",
-    body: "Earned by completing Port Orders and select Encounters. The highest Renown wins a co-op match, and Renown sets your title at the end of a solo voyage. Captains who go bankrupt or leave always rank below captains still sailing.",
+    body: "Earned by completing Port Orders and select Encounters. An order's base Renown equals its Reward minus Shipping and VAT, and is never below 5. Percentage bonuses raise that base first, then Elite Order and Golden Manifest Renown are added. The highest Renown wins a co-op match, and Renown sets your title at the end of a solo voyage. Captains who go bankrupt or leave always rank below captains still sailing.",
   },
   reroll: {
     term: "Reroll",

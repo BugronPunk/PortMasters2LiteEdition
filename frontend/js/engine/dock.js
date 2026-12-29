@@ -139,7 +139,7 @@ function triggerBankruptcy(cause) {
       Math.max(15, (game.currentRound - 1) * 15 + Math.floor(game.score / 10)),
       "bankrupt",
     );
-    clearSavedVoyage();
+    clearStored("save");
     recordSoloVoyage("bankrupt");
   }
   render();
@@ -277,7 +277,7 @@ function endGame() {
   PM.user.best_score = Math.max(PM.user.best_score, game.score);
   awardXP(100 + Math.floor(game.score / 5), "victory");
   log("endgame_win", { max: MAX_ROUNDS, score: game.score });
-  clearSavedVoyage();
+  clearStored("save");
   recordSoloVoyage("victory");
   playSound();
   render();
@@ -285,6 +285,6 @@ function endGame() {
 
 function restartGameNow() {
   resetGameState();
-  clearSavedVoyage();
+  clearStored("save");
   render();
 }

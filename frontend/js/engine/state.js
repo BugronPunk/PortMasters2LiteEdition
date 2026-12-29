@@ -105,11 +105,9 @@ function getRankInfo(totalXp = PM.user?.xp || 0) {
 }
 
 function syncProgress() {
-  wsSend({
-    type: "sync_meta",
-    xp: PM.user.xp,
-    unlocked: PM.user.unlocked,
-  });
+  const { xp, unlocked } = PM.user;
+  writeStored(accountKey("progress"), { xp, unlocked });
+  wsSend({ type: "sync_meta", xp, unlocked });
 }
 
 function awardXP(amount, reason, round = null) {

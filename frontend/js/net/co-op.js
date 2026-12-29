@@ -62,7 +62,6 @@ function syncMpFromMatch() {
     }
     PM.mpWaiting = PM.mpWaiting || me.ready;
     if (goldMoved) {
-      checkAchievements();
       render();
       return;
     }

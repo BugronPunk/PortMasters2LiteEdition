@@ -284,8 +284,8 @@ function getGuidedBrief() {
       if (canUpgrade) {
         return brief(
           8,
-          "Upgrading cuts Shipping by 5 and opens another slot. Do it if you can spare the Gold.",
-          "升级可让运费减5金并开启新槽位，资金充裕时值得一试。",
+          "Upgrading cuts Shipping by up to 5 Gold and opens another slot. Do it if you can spare the Gold.",
+          "升级可让运费最多减5金并开启新槽位，资金充裕时值得一试。",
           "ship-upgrade",
           "modifiers",
         );
@@ -333,6 +333,7 @@ function getCoaching() {
   const reserve = getPendingObligations();
   const safe = game.money >= reserve.total;
   const spendable = game.money - reserve.total;
+  const taxRate = getShownTaxRate();
   switch (game.phase) {
     case "sea_lane":
       return zh
@@ -570,7 +571,7 @@ function getCoaching() {
             ],
             terms: [
               "维护开支：工匠工资加上船只维护费。",
-              "所得税：按回合净盈利征收10%，仅在离开船坞时结算。",
+              `所得税：按回合净盈利征收${taxRate}%，仅在离开船坞时结算。`,
             ],
             tip:
               game.money >= getEffectiveMaintCost()
@@ -591,7 +592,7 @@ function getCoaching() {
             ],
             terms: [
               "Upkeep: Artisan wages plus Ship upkeep.",
-              "Income tax: 10% on net round profit, paid only when leaving the Shipyard.",
+              `Income tax: ${taxRate}% on net round profit, paid only when leaving the Shipyard.`,
             ],
             tip:
               game.money >= getEffectiveMaintCost()
@@ -616,7 +617,7 @@ function getCoaching() {
             ],
             terms: [
               "船舶模块：占用1个模块槽位的永久强化，抽取与替换均为0金。",
-              "所得税：按本回合净盈利征收10%，离港时自动扣缴，不会导致破产。",
+              `所得税：按本回合净盈利征收${taxRate}%，离港时自动扣缴，不会导致破产。`,
             ],
             tip:
               getMaxModuleSlots() > game.equippedModules.length
@@ -637,7 +638,7 @@ function getCoaching() {
             ],
             terms: [
               "Ship Module: permanent upgrade filling 1 module slot, free to draft or swap.",
-              "Income tax: 10% on net round profit, settled automatically as you leave. It never causes bankruptcy.",
+              `Income tax: ${taxRate}% on net round profit, settled automatically as you leave. It never causes bankruptcy.`,
             ],
             tip:
               getMaxModuleSlots() > game.equippedModules.length
@@ -876,7 +877,7 @@ function showOrderDetailModal(id) {
     body: `<div class="summary-card card">
       ${row(t("order_modal_reward"), tGold(reward))}
       ${row(t("order_modal_freight"), tSignedGold(-transport), transport ? "is-neg" : "")}
-      ${totalVat ? row(t("order_modal_vat"), tSignedGold(-totalVat), "is-neg") : ""}
+      ${totalVat ? row(t("order_modal_vat", { rate: shownPercent(getVatRate()) }), tSignedGold(-totalVat), "is-neg") : ""}
       ${bonus ? row(tRelic("jade_abacus").name, tSignedGold(bonus), "is-pos") : ""}
       ${row(t("order_modal_net"), tSignedGold(netProfit), netProfit < 0 ? "is-neg" : "is-pos", " is-total")}
       ${row(t("order_modal_rep"), `+${tRep(repGain)}${grantsRelic ? t("order_relic_suffix") : ""}`, "is-gilt")}
@@ -1080,6 +1081,7 @@ function buildCodexFlowHTML() {
         <ul>
           <li><strong>运费：</strong>每件货物基础2金，先减去保底前减免：每级旗舰5金、疾风快船3金，顺风顺水生效时再加4金，最低4金；随后散货索具按件数每件再减1金、超载引擎再减5金（最低0金），再乘航道与丝路顺风倍率（向下取整）。之后藤壶覆底加3金；若订单含丝绸类货物，丝绸专营将运费降为0金。</li>
           <li><strong>增值税（5%）：</strong>仅对普通成品订单的预估利润征收（售价减平均原料成本与标准工匠基础工资），原料订单与精英订单免征。</li>
+          <li><strong>声望：</strong>每笔订单的基础声望等于报酬减去运费与增值税，最低为5。先计算各项百分比加成，再加上精英订单的${ELITE_RENOWN}声望与金印货单的10声望。所有百分比效果均向下取整。</li>
           <li><strong>维护开支：</strong>工匠工资加上船只维护费（基础${SHIP_UPKEEP}金），进港不足即告破产。</li>
           <li><strong>所得税（10%）：</strong>离港时按本回合正净盈利征收，绝不会导致破产。</li>
           <li><strong>第4回合里程碑：</strong>通过第4回合免费获赠1件遗物（遗物集齐则改赠35声望）。</li>
@@ -1134,6 +1136,7 @@ function buildCodexFlowHTML() {
       <ul>
         <li><strong>Shipping:</strong> 2g per item, minus a discount before the floor: 5g per Flagship Level, 3g for Swift Clipper, and 4g while Favorable Tides is active, with a 4g floor. Bulk Rigging then subtracts 1g per item and Overdrive Engine subtracts 5g (both floor at 0g), followed by Sea Lane and Silk Road Tailwind multipliers (rounded down). Barnacle Hull then adds 3g unless Silk Monopoly waives a silk order's Shipping to 0g.</li>
         <li><strong>VAT (5%):</strong> charged on estimated profit (selling price minus average material cost and standard artisan base wage) of standard crafted orders only. Raw orders and Elite Orders never pay VAT.</li>
+        <li><strong>Renown:</strong> each order's base Renown equals its Reward minus Shipping and VAT, and is never below 5. Percentage bonuses apply first, then Elite Orders add ${ELITE_RENOWN} and Golden Manifest adds 10. All percentage effects round down.</li>
         <li><strong>Upkeep:</strong> Artisan wages plus Ship upkeep (${SHIP_UPKEEP}g base). Falling short at Dock ends your fleet in bankruptcy.</li>
         <li><strong>Income tax (10%):</strong> collected on positive net round profit when leaving the Shipyard. Cannot cause bankruptcy.</li>
         <li><strong>Round 4 Milestone:</strong> clearing Round 4 grants 1 free permanent Relic (or +35 Renown if all 8 Relics are owned).</li>
@@ -1401,7 +1404,7 @@ function showTips() {
         "第1与第2回合优先完成原料订单，先攒足稳健的金币储备再雇佣工匠。",
         "在货物市场大额采买前，先看底栏的可放心使用金额，避免进港维护开支告急。",
         "购货前先买一条牙行密语，精准锁定本回合必然出现的港口订单。",
-        "尽早升级至旗舰1级，永久减免5金运费并开启首个免费模块槽位。",
+        "尽早升级至旗舰1级，永久减免最多5金运费并开启首个免费模块槽位。",
         "第3、5、7、8回合刷新精英订单，需2至3份同一种原料与1份成品，完成可获25点额外声望与永久遗物（遗物集齐则改获35声望）。",
         "对任何术语有疑问时，随时点击顶栏的手册按钮翻阅完整术语辞典。",
       ]
@@ -1409,7 +1412,7 @@ function showTips() {
         "Fill raw goods orders in Rounds 1 and 2 to build a safe Gold buffer before hiring artisans.",
         "Check Safe to spend in the bottom bar before buying big market lots so Dock Upkeep never catches you short.",
         "Buy a Broker's Whisper before shopping to target guaranteed Port Orders.",
-        "Upgrade to Flagship Level 1 early to cut Shipping by 5g and open a free module slot.",
+        "Upgrade to Flagship Level 1 early to cut Shipping by up to 5g and open a free module slot.",
         "Elite Orders appear in Rounds 3, 5, 7, and 8, need 2 to 3 units of one raw good plus 1 crafted good, and award +25 Renown plus a permanent Relic (or +35 Renown if all Relics are owned).",
         "Unsure about any term? Open the Manual in the header or press F1 to browse every term.",
       ];

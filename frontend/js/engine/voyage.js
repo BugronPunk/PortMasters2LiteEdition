@@ -399,7 +399,7 @@ function getOrderPreview(order) {
   const [{ type, required }] = order.resources;
   const totalVat =
     PRODUCTS.includes(type) && !order.isElite
-      ? calcVAT(type, reward / required) * required
+      ? calcVAT(type, required, reward)
       : 0;
   const bonus = hasRelic("jade_abacus") ? JADE_ABACUS_GOLD : 0;
   const allRelics = game.relics.length === Object.keys(RELICS).length;

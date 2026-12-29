@@ -635,7 +635,7 @@ function renderControls() {
     return;
   }
   const locked = PM.mpWaiting && !game.gameOver;
-  main.inert = locked;
+  main.inert = locked || isGoldSending();
   const act = getStageAction();
   let action;
   if (locked)

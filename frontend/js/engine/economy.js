@@ -68,18 +68,35 @@ function calcTransportCost(totalItems, hasSilk = false) {
   return cost;
 }
 
-function calcVAT(product, sellingPrice) {
-  const profit =
-    sellingPrice - materialCost(product) - WAGES[RECIPES[product].worker_type];
-  const vat = scaled(Math.max(0, profit), 0.05);
-  return hasModule("tax_evasion") ? scaled(vat, 0.5) : vat;
+function getVatRate() {
+  return hasModule("tax_evasion") ? 0.025 : 0.05;
+}
+
+function calcVAT(product, units, reward) {
+  const unitCost = materialCost(product) + WAGES[RECIPES[product].worker_type];
+  return scaled(Math.max(0, reward - unitCost * units), getVatRate());
+}
+
+function getIncomeTaxRate() {
+  const base = fortuneMods().income_tax_override || 0.1;
+  return base + (hasBane("customs_scrutiny") ? 0.05 : 0);
+}
+
+function shownPercent(rate) {
+  return Math.round(rate * 1000) / 10;
+}
+
+function getShownTaxRate() {
+  return shownPercent(
+    getIncomeTaxRate() *
+      (hasModule("smugglers_hold") ? 1.2 : 1) *
+      (hasModule("tax_evasion") ? 0.5 : 1),
+  );
 }
 
 function calcIncomeTax(preTax) {
   if (preTax <= 0) return 0;
-  let rate = fortuneMods().income_tax_override || 0.1;
-  if (hasBane("customs_scrutiny")) rate += 0.05;
-  let tax = scaled(preTax, rate);
+  let tax = scaled(preTax, getIncomeTaxRate());
   if (hasModule("smugglers_hold")) tax = scaled(tax, 1.2);
   if (hasModule("tax_evasion")) tax = scaled(tax, 0.5);
   return tax;

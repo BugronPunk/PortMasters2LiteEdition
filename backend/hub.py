@@ -21,6 +21,7 @@ from .config import (
     CHAT_MAX_LENGTH,
     DEFAULT_CAPTAIN,
     DEFAULT_SHIP,
+    LEGEND_RENOWN,
     MAX_GOLD,
     MAX_RELICS,
     MAX_ROUNDS,
@@ -264,8 +265,23 @@ class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
             "history": self.db.list_match_records(user_id),
         }
 
-    def _save_progress(self, user_id: int, **changes: Any) -> None:
-        xp = self.db.update_progress(user_id, **changes)
+    def _save_progress(
+        self,
+        user_id: int,
+        *,
+        score: int = 0,
+        cleared: bool = False,
+        unlocked: Iterable[str] = (),
+        **xp_changes: int,
+    ) -> None:
+        trophies = [*unlocked]
+        if cleared:
+            trophies.append("first_win")
+            if score >= LEGEND_RENOWN:
+                trophies.append("tycoon_300")
+        xp = self.db.update_progress(
+            user_id, score=score, cleared=cleared, unlocked=trophies, **xp_changes
+        )
         if user_id in self.clients:
             self.clients[user_id].rank = compute_rank(xp)
 
