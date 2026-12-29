@@ -6,11 +6,12 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
+    <meta name="theme-color" content="#93dadb" />
     <title>PortMasters 2 Lite Edition</title>
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%235B231C'/%3E%3Cstop offset='55%25' stop-color='%233E1612'/%3E%3Cstop offset='100%25' stop-color='%23240B08'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FBF2D4'/%3E%3Cstop offset='55%25' stop-color='%23DFBC6E'/%3E%3Cstop offset='100%25' stop-color='%239F7325'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='13' fill='url(%23bg)'/%3E%3Crect x='3.5' y='3.5' width='57' height='57' rx='9.5' fill='none' stroke='%23E8CC88' stroke-opacity='0.44' stroke-width='0.9'/%3E%3Cpath d='M32 12L33.4 16.2L37.6 17.6L33.4 19L32 23.2L30.6 19L26.4 17.6L30.6 16.2Z' fill='url(%23g)'/%3E%3Cpath d='M30.2 24.4C22.4 27 17.4 33 15.6 41.2H30.2Z' fill='url(%23g)'/%3E%3Cpath d='M33.8 26.8C40.4 29 44.8 34.2 46.8 41.2H33.8Z' fill='url(%23g)' fill-opacity='0.82'/%3E%3Cpath d='M13.5 44.2C20.5 48 43.5 48 50.5 44.2L47.8 48.2C41.8 51.2 22.2 51.2 16.2 48.2Z' fill='url(%23g)'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3CclipPath id='r'%3E%3Crect width='48' height='48' rx='13'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23r)'%3E%3Crect width='48' height='48' fill='%23d63824'/%3E%3Ccircle cx='24' cy='21' r='10' fill='%23ffd776'/%3E%3Cpath d='M0 29c4 0 8-5 12-5s8 5 12 5 8-5 12-5 8 5 12 5V48H0Z' fill='%23fff'/%3E%3Cpath d='M0 40c4 0 8-5 12-5s8 5 12 5 8-5 12-5 8 5 12 5V48H0Z' fill='%232a8c93'/%3E%3C/g%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="styles/fonts.css" />
     <link rel="stylesheet" href="styles/tokens.css" />
@@ -20,7 +21,6 @@
     <link rel="stylesheet" href="styles/responsive.css" />
   </head>
   <body>
-    <div class="desk-backdrop" aria-hidden="true"></div>
     <svg
       width="0"
       height="0"
@@ -28,67 +28,6 @@
       aria-hidden="true"
     >
       <defs id="pm-global-defs">
-        <linearGradient id="wp_washi" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#FAF6EC" />
-          <stop offset="52%" stop-color="#EFE7D6" />
-          <stop offset="100%" stop-color="#E0D3BB" />
-        </linearGradient>
-        <linearGradient id="wp_linen" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#F6EFE1" />
-          <stop offset="52%" stop-color="#E9DEC8" />
-          <stop offset="100%" stop-color="#D8C7AA" />
-        </linearGradient>
-        <linearGradient id="wp_celadon" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#EAF2ED" />
-          <stop offset="54%" stop-color="#D5E3DA" />
-          <stop offset="100%" stop-color="#BCCFC3" />
-        </linearGradient>
-        <linearGradient id="wp_mist" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#EEF2F4" />
-          <stop offset="54%" stop-color="#DAE3E7" />
-          <stop offset="100%" stop-color="#C1CED4" />
-        </linearGradient>
-        <linearGradient id="wp_ochre" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#F8EFDC" />
-          <stop offset="52%" stop-color="#E9D9B6" />
-          <stop offset="100%" stop-color="#D6BF8F" />
-        </linearGradient>
-        <linearGradient id="wp_dawn" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#EFF3EE" />
-          <stop offset="52%" stop-color="#F1E9D8" />
-          <stop offset="100%" stop-color="#D2DCD4" />
-        </linearGradient>
-        <linearGradient id="wp_indigo" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#253643" />
-          <stop offset="52%" stop-color="#17242E" />
-          <stop offset="100%" stop-color="#0D161D" />
-        </linearGradient>
-        <linearGradient id="wp_spruce" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#213C36" />
-          <stop offset="52%" stop-color="#152A26" />
-          <stop offset="100%" stop-color="#0C1C19" />
-        </linearGradient>
-        <linearGradient id="wp_cinnabar" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#5B241E" />
-          <stop offset="52%" stop-color="#3F1713" />
-          <stop offset="100%" stop-color="#260D0A" />
-        </linearGradient>
-        <linearGradient id="wp_plum" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#412C3B" />
-          <stop offset="52%" stop-color="#2C1E28" />
-          <stop offset="100%" stop-color="#1A1018" />
-        </linearGradient>
-        <linearGradient id="wp_dusk" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#2F3E4A" />
-          <stop offset="52%" stop-color="#202C35" />
-          <stop offset="100%" stop-color="#131C23" />
-        </linearGradient>
-        <linearGradient id="wp_storm" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#21313B" />
-          <stop offset="52%" stop-color="#15222A" />
-          <stop offset="100%" stop-color="#0B141A" />
-        </linearGradient>
-
         <linearGradient
           id="mt_gold"
           gradientUnits="userSpaceOnUse"
@@ -97,331 +36,230 @@
           x2="52"
           y2="54"
         >
-          <stop offset="0%" stop-color="#FCF4D8" />
-          <stop offset="32%" stop-color="#E6C77C" />
-          <stop offset="70%" stop-color="#BD923E" />
-          <stop offset="100%" stop-color="#8A6320" />
+          <stop offset="0" stop-color="#ffe39a" />
+          <stop offset="0.5" stop-color="#ffc83d" />
+          <stop offset="1" stop-color="#e5a122" />
         </linearGradient>
         <linearGradient
           id="mt_gold_v"
           gradientUnits="userSpaceOnUse"
           x1="32"
-          y1="12"
+          y1="10"
           x2="32"
-          y2="52"
+          y2="54"
         >
-          <stop offset="0%" stop-color="#FBF1D0" />
-          <stop offset="48%" stop-color="#D7AF58" />
-          <stop offset="100%" stop-color="#8E6621" />
+          <stop offset="0" stop-color="#ffe39a" />
+          <stop offset="0.5" stop-color="#ffc83d" />
+          <stop offset="1" stop-color="#e5a122" />
         </linearGradient>
         <linearGradient
           id="mt_gold_hi"
           gradientUnits="userSpaceOnUse"
           x1="12"
-          y1="12"
+          y1="10"
           x2="52"
-          y2="52"
+          y2="54"
         >
-          <stop offset="0%" stop-color="#FFF9E6" />
-          <stop offset="48%" stop-color="#EED592" />
-          <stop offset="100%" stop-color="#C69A44" />
+          <stop offset="0" stop-color="#fff3cf" />
+          <stop offset="0.5" stop-color="#ffe08a" />
+          <stop offset="1" stop-color="#ffcf5c" />
         </linearGradient>
         <linearGradient
           id="mt_bronze"
           gradientUnits="userSpaceOnUse"
           x1="12"
-          y1="12"
+          y1="10"
           x2="52"
-          y2="52"
+          y2="54"
         >
-          <stop offset="0%" stop-color="#DCB982" />
-          <stop offset="50%" stop-color="#A67D40" />
-          <stop offset="100%" stop-color="#6B4B1F" />
+          <stop offset="0" stop-color="#eeb673" />
+          <stop offset="0.5" stop-color="#cf8a3f" />
+          <stop offset="1" stop-color="#a5642c" />
         </linearGradient>
         <linearGradient
           id="mt_ink"
           gradientUnits="userSpaceOnUse"
           x1="12"
-          y1="12"
+          y1="10"
           x2="52"
-          y2="52"
+          y2="54"
         >
-          <stop offset="0%" stop-color="#334550" />
-          <stop offset="50%" stop-color="#1E2B33" />
-          <stop offset="100%" stop-color="#10191F" />
+          <stop offset="0" stop-color="#2d6476" />
+          <stop offset="0.5" stop-color="#1b4a5a" />
+          <stop offset="1" stop-color="#143642" />
         </linearGradient>
         <linearGradient
           id="mt_slate"
           gradientUnits="userSpaceOnUse"
           x1="12"
-          y1="12"
+          y1="10"
           x2="52"
-          y2="52"
+          y2="54"
         >
-          <stop offset="0%" stop-color="#637988" />
-          <stop offset="50%" stop-color="#3A4E5B" />
-          <stop offset="100%" stop-color="#1E2C35" />
+          <stop offset="0" stop-color="#9cc0ca" />
+          <stop offset="0.5" stop-color="#648f9c" />
+          <stop offset="1" stop-color="#3f6a77" />
         </linearGradient>
         <linearGradient
           id="mt_sapphire"
           gradientUnits="userSpaceOnUse"
           x1="12"
-          y1="12"
+          y1="10"
           x2="52"
-          y2="52"
+          y2="54"
         >
-          <stop offset="0%" stop-color="#5B8DA8" />
-          <stop offset="50%" stop-color="#33607B" />
-          <stop offset="100%" stop-color="#1B3C52" />
+          <stop offset="0" stop-color="#7cc4ee" />
+          <stop offset="0.5" stop-color="#3a93cf" />
+          <stop offset="1" stop-color="#2a78b0" />
         </linearGradient>
         <linearGradient
           id="mt_silver"
           gradientUnits="userSpaceOnUse"
           x1="12"
-          y1="12"
+          y1="10"
           x2="52"
-          y2="52"
+          y2="54"
         >
-          <stop offset="0%" stop-color="#F7F9F8" />
-          <stop offset="48%" stop-color="#D1D9DC" />
-          <stop offset="100%" stop-color="#909FA6" />
+          <stop offset="0" stop-color="#ffffff" />
+          <stop offset="0.5" stop-color="#e6f0f2" />
+          <stop offset="1" stop-color="#bfd3d8" />
         </linearGradient>
         <linearGradient
           id="mt_jade"
           gradientUnits="userSpaceOnUse"
           x1="12"
-          y1="12"
+          y1="10"
           x2="52"
-          y2="52"
+          y2="54"
         >
-          <stop offset="0%" stop-color="#A7D0BB" />
-          <stop offset="50%" stop-color="#5C9078" />
-          <stop offset="100%" stop-color="#2D5747" />
+          <stop offset="0" stop-color="#86d8b4" />
+          <stop offset="0.5" stop-color="#3fb58a" />
+          <stop offset="1" stop-color="#23876a" />
         </linearGradient>
         <linearGradient
           id="mt_jade_hi"
           gradientUnits="userSpaceOnUse"
           x1="12"
-          y1="12"
+          y1="10"
           x2="52"
-          y2="52"
+          y2="54"
         >
-          <stop offset="0%" stop-color="#EEF7F2" />
-          <stop offset="50%" stop-color="#C1D8CA" />
-          <stop offset="100%" stop-color="#81A693" />
+          <stop offset="0" stop-color="#d9f7e8" />
+          <stop offset="0.5" stop-color="#93e2c0" />
+          <stop offset="1" stop-color="#4fc397" />
         </linearGradient>
         <linearGradient
           id="mt_cinnabar"
           gradientUnits="userSpaceOnUse"
           x1="12"
-          y1="12"
+          y1="10"
           x2="52"
-          y2="52"
+          y2="54"
         >
-          <stop offset="0%" stop-color="#D45A45" />
-          <stop offset="50%" stop-color="#A33525" />
-          <stop offset="100%" stop-color="#6A1D13" />
+          <stop offset="0" stop-color="#f67b65" />
+          <stop offset="0.5" stop-color="#e04a35" />
+          <stop offset="1" stop-color="#b9321f" />
         </linearGradient>
         <linearGradient
           id="mt_ivory"
           gradientUnits="userSpaceOnUse"
           x1="12"
-          y1="12"
+          y1="10"
           x2="52"
-          y2="52"
+          y2="54"
         >
-          <stop offset="0%" stop-color="#FFFBF2" />
-          <stop offset="54%" stop-color="#EDE2CB" />
-          <stop offset="100%" stop-color="#CAB794" />
+          <stop offset="0" stop-color="#ffffff" />
+          <stop offset="0.5" stop-color="#fff6e2" />
+          <stop offset="1" stop-color="#f3dfb8" />
         </linearGradient>
         <linearGradient
           id="mt_hemp"
           gradientUnits="userSpaceOnUse"
           x1="12"
-          y1="12"
+          y1="10"
           x2="52"
-          y2="52"
+          y2="54"
         >
-          <stop offset="0%" stop-color="#E9D6AE" />
-          <stop offset="52%" stop-color="#C4A36B" />
-          <stop offset="100%" stop-color="#8E6E3C" />
+          <stop offset="0" stop-color="#f5e3b8" />
+          <stop offset="0.5" stop-color="#dcbb7c" />
+          <stop offset="1" stop-color="#bb9150" />
         </linearGradient>
         <linearGradient
-          id="mt_plum"
+          id="mt_sail_red"
           gradientUnits="userSpaceOnUse"
           x1="12"
-          y1="12"
+          y1="10"
           x2="52"
-          y2="52"
+          y2="54"
         >
-          <stop offset="0%" stop-color="#8C657A" />
-          <stop offset="52%" stop-color="#593A4C" />
-          <stop offset="100%" stop-color="#321E2A" />
+          <stop offset="0" stop-color="#f59a5e" />
+          <stop offset="0.5" stop-color="#e2703a" />
+          <stop offset="1" stop-color="#c2501f" />
+        </linearGradient>
+        <linearGradient
+          id="mt_sail_sand"
+          gradientUnits="userSpaceOnUse"
+          x1="12"
+          y1="10"
+          x2="52"
+          y2="54"
+        >
+          <stop offset="0" stop-color="#ffe2ad" />
+          <stop offset="0.5" stop-color="#f3bd6d" />
+          <stop offset="1" stop-color="#d99844" />
+        </linearGradient>
+        <linearGradient
+          id="mt_sail_blue"
+          gradientUnits="userSpaceOnUse"
+          x1="12"
+          y1="10"
+          x2="52"
+          y2="54"
+        >
+          <stop offset="0" stop-color="#7cc8ee" />
+          <stop offset="0.5" stop-color="#3f9ad6" />
+          <stop offset="1" stop-color="#2a78b0" />
+        </linearGradient>
+        <linearGradient
+          id="mt_sail_navy"
+          gradientUnits="userSpaceOnUse"
+          x1="12"
+          y1="10"
+          x2="52"
+          y2="54"
+        >
+          <stop offset="0" stop-color="#3f7fae" />
+          <stop offset="0.5" stop-color="#235f8d" />
+          <stop offset="1" stop-color="#174667" />
+        </linearGradient>
+        <linearGradient
+          id="mt_sail_mint"
+          gradientUnits="userSpaceOnUse"
+          x1="12"
+          y1="10"
+          x2="52"
+          y2="54"
+        >
+          <stop offset="0" stop-color="#d2f3e0" />
+          <stop offset="0.5" stop-color="#8fd8b2" />
+          <stop offset="1" stop-color="#58b88c" />
+        </linearGradient>
+        <linearGradient
+          id="mt_sail_pine"
+          gradientUnits="userSpaceOnUse"
+          x1="12"
+          y1="10"
+          x2="52"
+          y2="54"
+        >
+          <stop offset="0" stop-color="#4aa582" />
+          <stop offset="0.5" stop-color="#1f7759" />
+          <stop offset="1" stop-color="#14523f" />
         </linearGradient>
         <radialGradient id="mt_amber" cx="50%" cy="45%" r="58%">
-          <stop offset="0%" stop-color="#FFF9E0" />
-          <stop offset="48%" stop-color="#F1C560" />
-          <stop offset="100%" stop-color="#BE7922" />
-        </radialGradient>
-
-        <linearGradient id="tx_linen_light" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24" />
-          <stop offset="32%" stop-color="#FFFDF8" stop-opacity="0.04" />
-          <stop offset="56%" stop-color="#FFFFFF" stop-opacity="0.11" />
-          <stop offset="82%" stop-color="#6E552E" stop-opacity="0.03" />
-          <stop offset="100%" stop-color="#3D2D16" stop-opacity="0.08" />
-        </linearGradient>
-        <linearGradient id="tx_linen_dark" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#F8E7BF" stop-opacity="0.1" />
-          <stop offset="38%" stop-color="#F8E7BF" stop-opacity="0.01" />
-          <stop offset="62%" stop-color="#F8E7BF" stop-opacity="0.05" />
-          <stop offset="100%" stop-color="#04080C" stop-opacity="0.22" />
-        </linearGradient>
-        <linearGradient id="tx_twill_light" x1="0%" y1="12%" x2="100%" y2="88%">
-          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26" />
-          <stop offset="28%" stop-color="#FFFFFF" stop-opacity="0.02" />
-          <stop offset="52%" stop-color="#FFF9EB" stop-opacity="0.16" />
-          <stop offset="76%" stop-color="#2C2012" stop-opacity="0.02" />
-          <stop offset="100%" stop-color="#2C2012" stop-opacity="0.09" />
-        </linearGradient>
-        <linearGradient id="tx_twill_dark" x1="0%" y1="12%" x2="100%" y2="88%">
-          <stop offset="0%" stop-color="#F9E8BE" stop-opacity="0.12" />
-          <stop offset="30%" stop-color="#000000" stop-opacity="0.0" />
-          <stop offset="54%" stop-color="#F5DFA8" stop-opacity="0.075" />
-          <stop offset="80%" stop-color="#04080C" stop-opacity="0.08" />
-          <stop offset="100%" stop-color="#03060A" stop-opacity="0.24" />
-        </linearGradient>
-        <linearGradient id="tx_brushed_light" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26" />
-          <stop offset="26%" stop-color="#FFFFFF" stop-opacity="0.03" />
-          <stop offset="54%" stop-color="#FFFFFF" stop-opacity="0.1" />
-          <stop offset="100%" stop-color="#1E282C" stop-opacity="0.08" />
-        </linearGradient>
-        <linearGradient id="tx_brushed_dark" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#F7E5B8" stop-opacity="0.11" />
-          <stop offset="28%" stop-color="#F7E5B8" stop-opacity="0.015" />
-          <stop offset="58%" stop-color="#F7E5B8" stop-opacity="0.055" />
-          <stop offset="100%" stop-color="#03060A" stop-opacity="0.25" />
-        </linearGradient>
-        <radialGradient id="tx_meridian_light" cx="50%" cy="46%" r="58%">
-          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
-          <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0.03" />
-          <stop offset="100%" stop-color="#22353E" stop-opacity="0.1" />
-        </radialGradient>
-        <radialGradient id="tx_meridian_dark" cx="50%" cy="46%" r="58%">
-          <stop offset="0%" stop-color="#EED49B" stop-opacity="0.09" />
-          <stop offset="58%" stop-color="#EED49B" stop-opacity="0.01" />
-          <stop offset="100%" stop-color="#03070B" stop-opacity="0.28" />
-        </radialGradient>
-        <radialGradient id="wp_grain" cx="50%" cy="45%" r="60%">
-          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14" />
-          <stop offset="100%" stop-color="#1A150E" stop-opacity="0.05" />
-        </radialGradient>
-
-        <g id="orn_guilloche_dark" fill="none" stroke="#E8CC88">
-          <circle
-            cx="32"
-            cy="32"
-            r="24.4"
-            stroke-opacity="0.16"
-            stroke-width="0.5"
-          />
-          <circle
-            cx="32"
-            cy="32"
-            r="20.8"
-            stroke-opacity="0.085"
-            stroke-width="0.45"
-          />
-          <path
-            d="M32 5.8v2.2M32 56v2.2M5.8 32h2.2M56 32h2.2"
-            stroke-opacity="0.24"
-            stroke-width="0.55"
-            stroke-linecap="round"
-          />
-        </g>
-        <g id="orn_guilloche_light" fill="none" stroke="#8C6828">
-          <circle
-            cx="32"
-            cy="32"
-            r="24.4"
-            stroke-opacity="0.15"
-            stroke-width="0.5"
-          />
-          <circle
-            cx="32"
-            cy="32"
-            r="20.8"
-            stroke-opacity="0.08"
-            stroke-width="0.45"
-          />
-          <path
-            d="M32 5.8v2.2M32 56v2.2M5.8 32h2.2M56 32h2.2"
-            stroke-opacity="0.2"
-            stroke-width="0.55"
-            stroke-linecap="round"
-          />
-        </g>
-        <g id="orn_chart_dark" fill="none" stroke="#E2C78B">
-          <circle
-            cx="32"
-            cy="32"
-            r="23.6"
-            stroke-opacity="0.13"
-            stroke-width="0.45"
-          />
-          <path
-            d="M32 6.4v3M32 54.6v3M6.4 32h3M54.6 32h3"
-            stroke-opacity="0.18"
-            stroke-width="0.5"
-            stroke-linecap="round"
-          />
-        </g>
-        <g id="orn_chart_light" fill="none" stroke="#3A515A">
-          <circle
-            cx="32"
-            cy="32"
-            r="23.6"
-            stroke-opacity="0.11"
-            stroke-width="0.45"
-          />
-          <path
-            d="M32 6.4v3M32 54.6v3M6.4 32h3M54.6 32h3"
-            stroke-opacity="0.16"
-            stroke-width="0.5"
-            stroke-linecap="round"
-          />
-        </g>
-        <g
-          id="orn_corners_gold"
-          fill="none"
-          stroke="#E5C780"
-          stroke-opacity="0.38"
-          stroke-width="0.55"
-          stroke-linecap="round"
-        >
-          <path d="M5.6 9V5.6H9M58.4 9V5.6H55M5.6 55v3.4H9M58.4 55v3.4H55" />
-        </g>
-        <g
-          id="orn_corners_ink"
-          fill="none"
-          stroke="#8C6B32"
-          stroke-opacity="0.3"
-          stroke-width="0.55"
-          stroke-linecap="round"
-        >
-          <path d="M5.6 9V5.6H9M58.4 9V5.6H55M5.6 55v3.4H9M58.4 55v3.4H55" />
-        </g>
-
-        <radialGradient id="wp_sheen" cx="24%" cy="16%" r="78%">
-          <stop offset="0%" stop-color="#FFFDF8" stop-opacity="0.32" />
-          <stop offset="50%" stop-color="#FFFDF8" stop-opacity="0.02" />
-          <stop offset="100%" stop-color="#1C1710" stop-opacity="0.11" />
-        </radialGradient>
-        <radialGradient id="wp_sheen_dark" cx="24%" cy="16%" r="80%">
-          <stop offset="0%" stop-color="#FAEAC2" stop-opacity="0.14" />
-          <stop offset="48%" stop-color="#FAEAC2" stop-opacity="0.01" />
-          <stop offset="100%" stop-color="#04080C" stop-opacity="0.34" />
+          <stop offset="0" stop-color="#fff3cf" />
+          <stop offset="0.5" stop-color="#ffc83d" />
+          <stop offset="1" stop-color="#e08a2c" />
         </radialGradient>
       </defs>
     </svg>
@@ -429,74 +267,20 @@
       >Skip to main content</a
     >
 
-    <div id="app" class="game-frame" data-mode="solo">
+    <div id="app" class="game-frame" data-mode="solo" data-ground="aqua">
       <header class="topbar">
         <div class="brand">
-          <svg class="brand-seal" viewBox="0 0 64 64" aria-hidden="true">
-            <rect width="64" height="64" rx="13" fill="url(#wp_cinnabar)" />
-            <rect width="64" height="64" rx="13" fill="url(#tx_twill_dark)" />
-            <circle
-              cx="32"
-              cy="32"
-              r="22.8"
-              fill="none"
-              stroke="#E8CC88"
-              stroke-opacity="0.18"
-              stroke-width="0.6"
-            />
-            <rect
-              x="3.4"
-              y="3.4"
-              width="57.2"
-              height="57.2"
-              rx="9.8"
-              fill="none"
-              stroke="#E8CC88"
-              stroke-opacity="0.44"
-              stroke-width="0.8"
-            />
-            <rect
-              x="0.75"
-              y="0.75"
-              width="62.5"
-              height="62.5"
-              rx="12.25"
-              fill="none"
-              stroke="#240A07"
-              stroke-opacity="0.68"
-              stroke-width="1.15"
+          <svg class="brand-seal" viewBox="0 0 48 48" aria-hidden="true">
+            <rect width="48" height="48" fill="#d63824" />
+            <circle cx="24" cy="21" r="10" fill="#ffd776" />
+            <path
+              d="M0 29c4 0 8-5 12-5s8 5 12 5 8-5 12-5 8 5 12 5V48H0Z"
+              fill="#fff"
             />
             <path
-              d="M32 11.4L33.4 15.8L37.8 17.2L33.4 18.6L32 23L30.6 18.6L26.2 17.2L30.6 15.8Z"
-              fill="url(#mt_gold_hi)"
+              d="M0 40c4 0 8-5 12-5s8 5 12 5 8-5 12-5 8 5 12 5V48H0Z"
+              fill="#2a8c93"
             />
-            <path
-              d="M30.2 24.4C22.4 27 17.4 33 15.6 41.2H30.2Z"
-              fill="url(#mt_gold)"
-            />
-            <path
-              d="M30.2 24.4C25.2 26.8 21.4 30.8 19.2 36.2L30.2 31.2Z"
-              fill="#FFF9E6"
-              fill-opacity="0.24"
-            />
-            <path
-              d="M33.8 26.8C40.4 29 44.8 34.2 46.8 41.2H33.8Z"
-              fill="url(#mt_gold_v)"
-              fill-opacity="0.88"
-            />
-            <path
-              d="M13.5 44.2C20.5 47.8 43.5 47.8 50.5 44.2L47.8 48.2C41.8 51.2 22.2 51.2 16.2 48.2Z"
-              fill="url(#mt_gold)"
-            />
-            <path
-              d="M18.2 47.4C24.4 49.4 39.6 49.4 45.8 47.4"
-              fill="none"
-              stroke="#FFF9E6"
-              stroke-opacity="0.52"
-              stroke-width="0.65"
-              stroke-linecap="round"
-            />
-            <rect width="64" height="64" rx="13" fill="url(#wp_sheen_dark)" />
           </svg>
           <div class="brand-text">
             <span id="brand-name-text" class="brand-name">PortMasters 2</span>
@@ -504,44 +288,40 @@
           </div>
         </div>
 
+        <button
+          type="button"
+          id="btn-ship-drawer"
+          class="ship-id"
+          onclick="openShipDrawer()"
+          aria-label="Open flagship and cargo"
+          aria-haspopup="dialog"
+        ></button>
+
         <nav
           id="header-stepper"
-          class="stepper-wrap"
+          class="topbar-mid"
           aria-label="Round progress"
         ></nav>
 
         <div class="topbar-right">
           <div
             id="topbar-hud"
-            class="hud-pill"
+            class="topbar-hud"
+            role="group"
             aria-label="Gold and Renown summary"
             hidden
           ></div>
 
           <button
             type="button"
-            id="btn-ship-drawer"
-            class="ship-toggle-btn"
-            onclick="openShipDrawer()"
-            aria-label="Open flagship and cargo"
-            aria-haspopup="dialog"
-          >
-            <span id="ico-ship-btn"></span>
-            <span id="ship-btn-label">Flagship</span>
-            <span id="ship-cargo-badge" class="cargo-badge">0</span>
-          </button>
-
-          <button
-            type="button"
             id="btn-chat-drawer"
-            class="chat-toggle-btn"
+            class="round-btn chat-toggle-btn"
             onclick="toggleChatDrawer()"
             aria-label="Open fleet chat"
             aria-haspopup="dialog"
             title="Open fleet chat"
           >
             <span id="ico-chat-btn"></span>
-            <span id="chat-btn-label">Chat</span>
             <span id="chat-unread-badge" class="chat-unread-badge" hidden
               >0</span
             >
@@ -549,43 +329,20 @@
 
           <button
             type="button"
-            id="btn-lang"
-            class="lang-toggle-btn"
-            onclick="toggleLang()"
-            aria-label="Switch language to Chinese"
-            title="Switch language to Chinese"
+            id="btn-manual"
+            class="round-btn"
+            onclick="openStageManual()"
+            aria-label="Game Manual"
+            title="Game Manual"
           >
-            <span id="ico-lang-btn"></span>
-            <span id="lang-btn-label">Chinese</span>
-          </button>
-
-          <button
-            type="button"
-            id="btn-sound"
-            class="icon-action"
-            onclick="toggleSound()"
-            aria-label="Toggle sound"
-            title="Toggle sound"
-          >
-            <span id="sound-icon"></span>
-          </button>
-          <button
-            type="button"
-            id="btn-save"
-            class="save-ghost-btn"
-            onclick="handleSaveClick()"
-            title="Save game (Ctrl+S)"
-            aria-label="Save game"
-          >
-            <span id="ico-save-btn"></span>
-            <span id="save-btn-label">Save</span>
+            <span id="ico-manual-btn"></span>
           </button>
 
           <div class="menu-wrap">
             <button
               type="button"
               id="btn-more"
-              class="icon-action"
+              class="round-btn"
               onclick="toggleOverflowMenu(event)"
               aria-label="More options"
               aria-haspopup="menu"
@@ -769,32 +526,27 @@
         </div>
       </header>
 
-      <div class="workspace">
-        <aside
-          id="captain-rail"
-          class="captain-rail"
-          aria-label="Flagship ledger"
-        ></aside>
-        <main class="stage-col" id="main-content">
-          <section id="phase-panel" class="stage-folio" tabindex="-1"></section>
-          <div
-            id="phase-status"
-            class="sr-only"
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          ></div>
-          <footer
-            id="control-panel"
-            class="action-dock"
-            role="region"
-            aria-label="Stage action"
-          ></footer>
-        </main>
-      </div>
+      <div id="invite-banner-root" aria-live="assertive"></div>
+
+      <main class="stage-col" id="main-content">
+        <section id="phase-panel" class="stage-folio" tabindex="-1"></section>
+        <div
+          id="phase-status"
+          class="sr-only"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        ></div>
+      </main>
+
+      <footer
+        id="control-panel"
+        class="tray"
+        role="region"
+        aria-label="Stage action"
+      ></footer>
     </div>
 
-    <div id="invite-banner-root" aria-live="assertive"></div>
     <div id="toast-root" aria-live="polite" aria-atomic="false"></div>
     <div id="modal-root"></div>
     <div id="drawer-root"></div>

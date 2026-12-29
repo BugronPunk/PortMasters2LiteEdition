@@ -135,7 +135,7 @@ function buildDockAidHTML() {
   const need = mine ? null : getAidNeed();
   const others = getOthersAidRequests();
   if (need)
-    return `<button type="button" class="btn btn-brass aid-dock-btn" data-focus-key="aid-ask" onclick="requestAid()">${uiIcon("users")}<span>${t("aid_ask", { gold: tGold(need.amount) })}</span></button>`;
+    return `<button type="button" class="btn btn-gold aid-dock-btn" data-focus-key="aid-ask" onclick="requestAid()">${uiIcon("users")}<span>${t("aid_ask", { gold: tGold(need.amount) })}</span></button>`;
   if (!mine && !others.length) return "";
   const label = mine
     ? t("aid_asked", { gold: tGold(mine.amount) })
@@ -145,7 +145,7 @@ function buildDockAidHTML() {
           gold: tGold(others[0].amount),
         })
       : t("aid_need_many", { n: others.length });
-  return `<button type="button" class="btn btn-secondary aid-dock-btn${mine ? "" : " is-calling"}" data-focus-key="aid-open" onclick="openChatDrawer(true)">${uiIcon("chat")}<span>${label}</span></button>`;
+  return `<button type="button" class="btn btn-flat aid-dock-btn${mine ? "" : " is-calling"}" data-focus-key="aid-open" onclick="openChatDrawer(true)">${uiIcon("chat")}<span>${label}</span></button>`;
 }
 
 const aidCardMarkup = new Map();
@@ -173,7 +173,7 @@ function buildAidCardHTML(aid) {
   } else if (status !== "open") {
     foot = `<span class="aid-state">${t("aid_state_closed")}</span>`;
   } else if (isSelf) {
-    foot = `<div class="aid-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="cancelAid()">${t("aid_cancel")}</button></div>`;
+    foot = `<div class="aid-actions"><button type="button" class="btn btn-flat" onclick="cancelAid()">${t("aid_cancel")}</button></div>`;
   } else if (!game.gameOver) {
     const payOnly = aid.reason === "loan";
     const mode = payOnly ? "pay" : PM.aidModes[aid.id] || "pay";
@@ -183,7 +183,7 @@ function buildAidCardHTML(aid) {
           <option value="pay"${mode === "pay" ? " selected" : ""}>${t("aid_pay")}</option>
           ${payOnly ? "" : `<option value="lend"${mode === "lend" ? " selected" : ""}>${t("aid_lend")}</option>`}
         </select>
-        <button type="button" class="btn btn-primary btn-sm" data-aid-send onclick="fundAid('${aid.id}')" ${spare ? "" : "disabled"}>${t("aid_send", { gold: tGold(aid.amount) })}</button>
+        <button type="button" class="btn btn-primary" data-aid-send onclick="fundAid('${aid.id}')" ${spare ? "" : "disabled"}>${t("aid_send", { gold: tGold(aid.amount) })}</button>
       </div>
       <small class="aid-note" id="aid-note-${aid.id}">${t(!spare ? "aid_cannot_spare" : mode === "lend" ? "aid_lend_note" : "aid_pay_note")}</small>`;
   }
@@ -217,7 +217,7 @@ function buildLoansHTML() {
           ? "loan_owes_you"
           : "loan_between";
       const repay = mine
-        ? `<button type="button" class="btn btn-primary btn-sm" onclick="repayLoan('${l.id}')" ${canSpareGold(l.amount, true) ? "" : `disabled title="${t("aid_cannot_spare")}"`}>${t("loan_repay", { gold: tGold(l.amount) })}</button>`
+        ? `<button type="button" class="btn btn-primary" onclick="repayLoan('${l.id}')" ${canSpareGold(l.amount, true) ? "" : `disabled title="${t("aid_cannot_spare")}"`}>${t("loan_repay", { gold: tGold(l.amount) })}</button>`
         : "";
       return `<div class="loan-row"><span>${t(key, params)}</span>${repay}</div>`;
     })
@@ -241,7 +241,7 @@ function reviewLoans() {
     </div>
     <p class="modal-body-text">${t("loan_warn_body", { debt: tGoldWord(getMyDebt()), short: tGoldWord(finalLoanShortage()) })}</p>
     <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" data-autofocus onclick="closeModal()">${t("warn_btn_back")}</button>
+      <button type="button" class="btn btn-flat" data-autofocus onclick="closeModal()">${t("warn_btn_back")}</button>
       <button type="button" class="btn btn-danger" onclick="closeModal(); nextPhase(true)">${t("loan_warn_close")}</button>
     </div>`,
     { kind: "review_loans" },

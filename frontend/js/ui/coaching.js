@@ -190,6 +190,12 @@ function getGuidedBrief() {
   const reserve = getPendingObligations();
   const safe = game.money >= reserve.total;
   const spendable = game.money - reserve.total;
+  const brief = (n, en, cn, targetFocusKey, codexTab) => ({
+    stepLabel: t("coach_step", { n }),
+    text: zh ? cn : en,
+    targetFocusKey,
+    codexTab,
+  });
   switch (game.phase) {
     case "sea_lane": {
       const lanes = game._laneChoices || SEA_LANES.slice(0, 3);
@@ -199,54 +205,49 @@ function getGuidedBrief() {
         : lanes[0]
           ? `draft-lane-${lanes[0].id}`
           : "";
-      return {
-        stepLabel: zh ? "第1/8步 · 航道" : "Step 1 of 8 · Sea Lane",
-        text: zh
-          ? "每回合都从选择航道开始。顺风商道价格平稳且奇遇最少，凶险航道回报更丰厚。选定航道后点击右下角确认启航。"
-          : "Each round begins with a Sea Lane. Calm Tradewinds keeps prices steady with fewer encounters, while riskier lanes can pay more. Select a lane, then confirm below.",
-        targetFocusKey: selectedOk ? "stage-continue" : firstKey,
-        codexTab: "flow",
-      };
+      return brief(
+        1,
+        "Every round starts with a Sea Lane. Calm Tradewinds is the gentle pick, and rougher lanes pay more.",
+        "每回合先选航道。顺风商道最为平稳，凶险航道回报更丰厚。",
+        selectedOk ? "stage-continue" : firstKey,
+        "flow",
+      );
     }
     case 5:
-      return {
-        stepLabel: zh ? "第2/8步 · 福缘" : "Step 2 of 8 · Fortune",
-        text: zh
-          ? "福缘是仅在本回合生效的免费增益，没有任何副作用。参考每张卡的契合度标签，择一后点击下方确认。"
-          : "Fortunes are free bonuses lasting this round only. Check the fit badge on each card, pick one, then confirm below.",
-        targetFocusKey: "stage-continue",
-        codexTab: "modifiers",
-      };
+      return brief(
+        2,
+        "Fortunes are free and last one round. The note on each card tells you how well it suits your fleet.",
+        "福缘免费领取，仅本回合有效。卡片上的标签会告诉您是否契合当前船队。",
+        "stage-continue",
+        "modifiers",
+      );
     case 1:
       if (game.purchasedCards.size === 0) {
-        return {
-          stepLabel: zh ? "第3/8步 · 货物市场" : "Step 3 of 8 · Cargo Market",
-          text: zh
-            ? safe
-              ? `采买货物以交付稍后的港口订单。扣除维护开支后您还有${tGold(spendable)}安全结余，也可先买条牙行密语锁定保底需求。`
-              : "现有金币距进港维护开支较紧，除非现有存货足以交单，否则建议少买或直接推进。"
-            : safe
-              ? `Buy goods to fill Port Orders next. You have ${spendable}g Safe Gold above Upkeep, or buy a Broker's Whisper to preview guaranteed demand.`
-              : "Gold is tight for Dock Upkeep. Skip buying unless ready orders will cover Upkeep.",
-          targetFocusKey:
-            game.phase2DemandTags.length && safe
-              ? "market-rumors"
-              : "stage-continue",
-          codexTab: "flow",
-        };
+        return brief(
+          3,
+          safe
+            ? `Stock up for the Port Orders ahead. ${spendable} Gold is safe to spend, and a Broker's Whisper shows you an order before you buy.`
+            : "Gold is tight for Upkeep. Buy only what lets you ship an order this round.",
+          safe
+            ? `为接下来的港口订单备货。您有${tGold(spendable)}可放心使用，也可先买条牙行密语，提前得知一笔订单。`
+            : "金币距维护开支较紧，请只采买本回合能交付订单的货物。",
+          game.phase2DemandTags.length && safe
+            ? "market-rumors"
+            : "stage-continue",
+          "flow",
+        );
       }
-      return {
-        stepLabel: zh ? "第3/8步 · 货物市场" : "Step 3 of 8 · Cargo Market",
-        text: zh
-          ? safe
-            ? `货舱已备货，扣除维护开支后仍余${tGold(spendable)}。可继续选购，或点击右下角前往工坊工匠。`
-            : "金币已接近维护开支底线，请点击右下角前往工坊工匠。"
-          : safe
-            ? `Stocked up with ${spendable}g Safe Gold still above Upkeep. Buy another lot if useful, or click Artisans below to continue.`
-            : "Gold is close to Upkeep. Click Artisans below to move toward Port Orders.",
-        targetFocusKey: "stage-continue",
-        codexTab: "flow",
-      };
+      return brief(
+        3,
+        safe
+          ? `Good haul. You still have ${spendable} Gold to spare, so buy more or head to the Artisans.`
+          : "Buying more would leave you short of Upkeep. Head to the Artisans next.",
+        safe
+          ? `备货不错。您仍有${tGold(spendable)}可用，可继续采买，或前往工坊。`
+          : "再买就不够支付维护开支了，请前往工坊。",
+        "stage-continue",
+        "flow",
+      );
     case "worker_mgmt": {
       const artisans = [
         ...game.weavers,
@@ -255,89 +256,75 @@ function getGuidedBrief() {
       ];
       const idle = artisans.some((w) => !w.task);
       if (!artisans.length) {
-        return {
-          stepLabel: zh
-            ? "第4/8步 · 工坊工匠（可选）"
-            : "Step 4 of 8 · Artisans (Optional)",
-          text: zh
-            ? "工匠把原料制成成品，于进港时入舱供下一回合使用，并收取工资。本回合可直接跳过以降低维护开支。"
-            : "Artisans craft raw goods into Crafted goods delivered at Dock for the NEXT round, and charge wages. You can skip this round to keep Upkeep low.",
-          targetFocusKey: "stage-continue",
-          codexTab: "recipes",
-        };
+        return brief(
+          4,
+          "Artisans turn raw goods into crafted goods that arrive at Dock for the next round. They charge wages, so skipping is fine.",
+          "工匠会把原料制成成品，进港时入舱，供下一回合交付。雇用需付工资，本回合跳过也无妨。",
+          "stage-continue",
+          "recipes",
+        );
       }
       if (idle) {
-        return {
-          stepLabel: zh ? "第4/8步 · 工坊工匠" : "Step 4 of 8 · Artisans",
-          text: zh
-            ? "空闲工匠进港仍会领工资。若有原料可指派制作（成品于进港入舱供下一回合使用），或直接点击下方前往港口订单。"
-            : "Idle artisans still collect wages at Dock. Assign a craft if you have raw goods (arrives at Dock for the next round), or sail on below.",
-          targetFocusKey: "stage-continue",
-          codexTab: "recipes",
-        };
+        return brief(
+          4,
+          "Idle artisans still collect wages. Give them a craft if you have the goods, or sail on.",
+          "空闲工匠同样领取工资。若有原料可安排制作，也可直接启航。",
+          "stage-continue",
+          "recipes",
+        );
       }
-      return {
-        stepLabel: zh ? "第4/8步 · 工坊工匠" : "Step 4 of 8 · Artisans",
-        text: zh
-          ? "制作任务已安排，成品将在进港结算时入舱供下一回合交付。请点击右下角驶向港口订单。"
-          : "Tasks assigned. Crafted goods will land in your hold at Dock for the next round. Click Port Orders below to set sail.",
-        targetFocusKey: "stage-continue",
-        codexTab: "recipes",
-      };
+      return brief(
+        4,
+        "All set. Crafted goods reach your hold at Dock, ready for the next round.",
+        "安排妥当。成品将在进港时入舱，供下一回合交付。",
+        "stage-continue",
+        "recipes",
+      );
     }
     case "event":
       if (game.eventOutcome) {
-        return {
-          stepLabel: zh
-            ? "第5/8步 · 奇遇结果"
-            : "Step 5 of 8 · Encounter Outcome",
-          text: zh
-            ? "奇遇结果已生效，请核对右侧船队变动，随后点击右下角前往港口订单。"
-            : "Outcome applied to your Flagship. Review the fleet changes on the right, then continue to Port Orders.",
-          targetFocusKey: "stage-continue",
-          codexTab: "flow",
-        };
+        return brief(
+          5,
+          "That is settled. See what changed, then carry on to Port Orders.",
+          "奇遇已结算。看看船队有何变化，然后前往港口订单。",
+          "stage-continue",
+          "flow",
+        );
       }
-      return {
-        stepLabel: zh
-          ? "第5/8步 · 海上奇遇"
-          : "Step 5 of 8 · Maritime Encounter",
-        text: zh
-          ? "驶往港口途中触发外海事件。请先比对每个选项上的花费、收益、风险与稳妥标签，再做出抉择。"
-          : "An open sea event interrupts the round. Compare the colored Cost, Gain, Risk, and Safe badges on each choice before deciding.",
-        targetFocusKey: "",
-        codexTab: "modifiers",
-      };
+      return brief(
+        5,
+        "Something stirs at sea. Read the cost, gain and risk tags on each choice before you decide.",
+        "海上突发状况。抉择前先看清各选项的花费、收益与风险标签。",
+        "",
+        "modifiers",
+      );
     case 2: {
       const firstReady = game.customerCards.find(orderCanFulfill);
       if (firstReady) {
-        return {
-          stepLabel: zh ? "第6/8步 · 港口订单" : "Step 6 of 8 · Port Orders",
-          text: zh
-            ? "绿色卡片为当前可立即交付的订单。交付可赚取净收益支付开支，并赢取声望决胜，完成后驶向港口。"
-            : "Green cards are ready now. Shipping orders earns Net Gold to pay Upkeep and Renown to win. Ship ready orders, then sail to Dock.",
-          targetFocusKey: `order-complete-${firstReady.id}`,
-          codexTab: "flow",
-        };
+        return brief(
+          6,
+          "Ship what you can. Gold pays your Upkeep, and Renown wins the voyage.",
+          "尽量交付订单。金币支付维护开支，声望决定最终胜负。",
+          `order-complete-${firstReady.id}`,
+          "flow",
+        );
       }
-      return {
-        stepLabel: zh ? "第6/8步 · 港口订单" : "Step 6 of 8 · Port Orders",
-        text: zh
-          ? "本回合已无更多可交付订单，请点击右下角驶向港口结算维护开支并进入船坞。"
-          : "No more ready orders this round. Click Sail to dock below to settle Upkeep and enter the Shipyard.",
-        targetFocusKey: "stage-continue",
-        codexTab: "flow",
-      };
+      return brief(
+        6,
+        "Nothing left to ship. Sail to dock to settle Upkeep.",
+        "暂无可交付的订单，可驶向港口结算维护开支。",
+        "stage-continue",
+        "flow",
+      );
     }
     case 3:
-      return {
-        stepLabel: zh ? "第7/8步 · 进港结算" : "Step 7 of 8 · Dock Settlement",
-        text: zh
-          ? "工坊成品现已入舱并核算维护开支，请点击右下角缴纳船只维护费，进入船坞。"
-          : "Workshop crafts arrive now and Upkeep is settled. Pay Ship upkeep below to enter the Shipyard.",
-        targetFocusKey: "stage-continue",
-        codexTab: "flow",
-      };
+      return brief(
+        7,
+        "Crafted goods have landed. Pay Ship upkeep to enter the Shipyard.",
+        "成品已入舱。缴纳船只维护费后即可进入船坞。",
+        "stage-continue",
+        "flow",
+      );
     case 4: {
       const openBay = getMaxModuleSlots() > game.equippedModules.length;
       const canUpgrade =
@@ -345,56 +332,47 @@ function getGuidedBrief() {
         game.money >=
           game.shipUpgradeCost[game.shipLevel] + game.shipUpgradePenalty;
       if (openBay) {
-        return {
-          stepLabel: zh ? "第8/8步 · 船坞" : "Step 8 of 8 · Shipyard",
-          text: zh
-            ? "您有空闲模块槽位，且抽取船舶模块完全免费（0金）！离港前请先点击右侧“免费抽取模块”。"
-            : "You have an open module slot, and drafting a Ship Module is completely FREE (0g). Click Draft module on the right before departing.",
-          targetFocusKey: "ship-draft",
-          codexTab: "modifiers",
-        };
+        return brief(
+          8,
+          "You have an open slot, and drafting a module is free. Fit one before you leave.",
+          "您有空闲槽位，抽取模块完全免费，离港前请装上一个。",
+          "ship-draft",
+          "modifiers",
+        );
       }
       if (canUpgrade) {
-        return {
-          stepLabel: zh ? "第8/8步 · 船坞" : "Step 8 of 8 · Shipyard",
-          text: zh
-            ? "升级旗舰等级可永久减免5金运费并开启新模块槽位。资金充裕即可升级，或留金直接扬帆进入下一回合。"
-            : "Flagship upgrades raise Flagship Level, cutting Shipping by 5g and opening a module slot. Upgrade if you can spare the Gold, or sail on to the next round.",
-          targetFocusKey: "ship-upgrade",
-          codexTab: "modifiers",
-        };
+        return brief(
+          8,
+          "Upgrading cuts Shipping by 5 and opens another slot. Do it if you can spare the Gold.",
+          "升级可让运费减5金并开启新槽位，资金充裕时值得一试。",
+          "ship-upgrade",
+          "modifiers",
+        );
       }
-      return {
-        stepLabel: zh ? "第8/8步 · 船坞" : "Step 8 of 8 · Shipyard",
-        text: zh
-          ? "整备就绪！点击右下角扬帆进入下一回合，即刻完成本轮大副引导。"
-          : "Upkeep is settled and your Flagship is ready. Click Set sail below to finish your guided round.",
-        targetFocusKey: "stage-continue",
-        codexTab: "flow",
-      };
+      return brief(
+        8,
+        "That is the whole loop. Start the next round whenever you are ready.",
+        "完整流程到此结束，准备好即可开启下一回合。",
+        "stage-continue",
+        "flow",
+      );
     }
     case "module_draft":
-      return {
-        stepLabel: zh
-          ? "第8/8步 · 免费抽取模块"
-          : "Step 8 of 8 · Free Module Draft",
-        text: zh
-          ? "船舶模块永久生效并占1个模块槽位。请权衡绿色增益与红色代价，选定后点击右下角安装。"
-          : "Ship Modules are permanent and occupy 1 module slot. Compare the green Gain against any red Tradeoff, then install below.",
-        targetFocusKey: "stage-continue",
-        codexTab: "modifiers",
-      };
+      return brief(
+        8,
+        "Modules are permanent. Weigh the bonus against any drawback, then install one.",
+        "模块永久生效。请权衡增益与代价，再选一项安装。",
+        "stage-continue",
+        "modifiers",
+      );
     case "module_swap":
-      return {
-        stepLabel: zh
-          ? "第8/8步 · 替换船舶模块"
-          : "Step 8 of 8 · Replace Module",
-        text: zh
-          ? "所有模块槽位均已满载，请选择要替换掉的旧模块；卸载后其增益与代价会同时移除。"
-          : "All module slots are full. Pick an installed Ship Module to replace; its old bonus and tradeoff are both removed.",
-        targetFocusKey: "",
-        codexTab: "modifiers",
-      };
+      return brief(
+        8,
+        "Every slot is full. Choose a module to remove, and its bonus and drawback go with it.",
+        "槽位已满，请选择要替换的模块，其增益与代价会一并移除。",
+        "",
+        "modifiers",
+      );
     default:
       return null;
   }
@@ -403,14 +381,7 @@ function getGuidedBrief() {
 function renderCoachStripHTML() {
   const brief = getGuidedBrief();
   if (!brief) return "";
-  return `<div class="coach-strip" role="note" aria-label="${t("solo_guided_title")}">
-    <span class="coach-badge">${uiIcon("compass")}<span>${brief.stepLabel}</span></span>
-    <p class="coach-text">${brief.text}</p>
-    <div class="coach-actions">
-      <button type="button" class="coach-link" onclick="showCodex('${brief.codexTab || "flow"}')">${t("btn_manual")}</button>
-      <button type="button" class="coach-link is-muted" onclick="toggleGuidedDuringRun()">${t("coach_hide")}</button>
-    </div>
-  </div>`;
+  return `<div class="coach"><p><b>${brief.stepLabel}</b> ${brief.text}</p><span class="coach-links"><button type="button" class="text-link" onclick="showCodex('${brief.codexTab || "flow"}')">${t("btn_manual")}</button><button type="button" class="text-link" onclick="toggleGuidedDuringRun()">${t("coach_hide")}</button></span></div>`;
 }
 
 function getNextUnlock(rank) {
@@ -605,7 +576,7 @@ function getCoaching() {
             body: "前往港口订单途中触发的突发事件，需择一方案应对。",
             steps: [
               "查看每个选项下的花费、收益、风险与稳妥彩色标签。",
-              "选定方案后先查看右侧结果明细。",
+              "选定方案后先查看结果明细。",
               "确认变动后点击底栏前往港口订单。",
             ],
             terms: [
@@ -636,7 +607,7 @@ function getCoaching() {
             codexTab: "flow",
             body: "交付货物赚取净收益（保障开支与扩张）以及声望（最终胜负得分）。",
             steps: [
-              "可交付订单优先排在前列并亮绿框，同时展示净收益与获得声望。",
+              "可交付订单优先排在前列，并标明净收益与声望。",
               "点击“交付订单”立即出货结算。",
               "点击“明细”可核对订单报酬、运费、增值税与声望构成。",
               "完成后点击底栏“驶向港口”。",
@@ -647,14 +618,14 @@ function getCoaching() {
               "热销订单：额外支付25%金币。",
               "精英订单：需2至3份同一种原料与1份成品，奖25声望与1件遗物（遗物集齐则改奖35声望），免增值税。",
             ],
-            tip: "带“最优组合”标记的绿色订单是当前货舱能交付的最高收益组合。",
+            tip: "带金色标记的订单是当前货舱能交付的最高收益组合。",
           }
         : {
             title: "Port Orders",
             codexTab: "flow",
             body: "Deliver cargo for Net Gold (to pay Upkeep and grow) and Renown (your winning score).",
             steps: [
-              "Ready orders sort first and glow green. Check both Net Gold and +Renown on each card.",
+              "Ready orders sort first. Check both Net Gold and Renown on each ticket.",
               "Click Ship order to deliver cargo immediately.",
               "Open Breakdown to inspect Reward, Shipping, VAT, Net Gold, and Renown.",
               "Click Sail to dock in the bottom bar when finished.",
@@ -674,7 +645,7 @@ function getCoaching() {
             codexTab: "flow",
             body: "工坊成品入舱并自动结清工匠工资，确认缴纳船只维护费即可进入船坞。",
             steps: [
-              "查看左侧“工坊进港成品”确认新入舱的成品货物。",
+              "查看“工坊进港成品”，确认新入舱的成品货物。",
               game.money >= getEffectiveMaintCost()
                 ? "点击底栏确认缴纳船只维护费，进入船坞。"
                 : "点击底栏“核查缺口”查看最终账目。",
@@ -721,7 +692,7 @@ function getCoaching() {
               "升级旗舰可永久减免5金运费（最低4金）并解锁1个新模块槽位。",
               "只要有空闲模块槽位，点击“免费抽取模块”即可免费安装永久模块。",
               "若身负海上厄运，可每项花费20金在此清除。",
-              "整备完毕点击底栏扬帆离港并结算所得税。",
+              "整备完毕后点击底栏开启下一回合，并结算所得税。",
             ],
             terms: [
               "船舶模块：占用1个模块槽位的永久强化，抽取与替换均为0金。",
@@ -738,9 +709,9 @@ function getCoaching() {
             body: "Flagship Levels and Ship Modules last for the entire run. Drafting or swapping a Ship Module is always free (0g).",
             steps: [
               "Upgrade your Flagship to raise Flagship Level, cutting Shipping by 5g (minimum 4g) and opening a module slot.",
-              "Click Draft module whenever a module slot is open; drafting costs 0g.",
+              "Click Draft for free whenever a module slot is open.",
               "Cleanse any active Maritime Banes for 20g each.",
-              "Click Set sail when ready to settle Income tax and depart.",
+              "Start the next round when ready. Income tax is settled as you leave.",
             ],
             terms: [
               "Ship Module: permanent upgrade filling 1 module slot, free to draft or swap.",
@@ -748,7 +719,7 @@ function getCoaching() {
             ],
             tip:
               getMaxModuleSlots() > game.equippedModules.length
-                ? "You have an open module slot. Click Draft module for a free permanent upgrade."
+                ? "You have an open module slot. Click Draft for free to add a permanent upgrade."
                 : "Unspent Gold carries over to cover Upkeep on the next round.",
           };
     case "module_draft":
@@ -786,7 +757,7 @@ function getCoaching() {
             codexTab: "modifiers",
             body: "移除旧模块会同时取消其永久增益与代价。",
             steps: [
-              "将上方新模块与当前已安装的模块逐一比对。",
+              "将新模块与当前已安装的模块逐一比对。",
               "在要替换掉的旧模块上点击“确认替换”。",
             ],
             terms: [],
@@ -797,7 +768,7 @@ function getCoaching() {
             codexTab: "modifiers",
             body: "Removing a Ship Module removes both its permanent bonus and its tradeoff.",
             steps: [
-              "Compare your installed Ship Modules against the incoming module above.",
+              "Compare your installed Ship Modules against the incoming one.",
               "Select Replace on the module you want to remove.",
             ],
             terms: [],
@@ -811,7 +782,7 @@ function getCoaching() {
             body: "祝您在丝路商海扬帆致远。",
             steps: [],
             terms: [],
-            tip: "时刻留意绿色结余金币。",
+            tip: "时刻留意底栏的可放心使用金额。",
           }
         : {
             title: "First Mate",
@@ -841,9 +812,9 @@ function showGlossaryModal(key) {
       <p>${escapeHtml(entry.body)}</p>
     </div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-secondary btn-sm" onclick="showCodex('glossary')">${t("gloss_all_terms")}</button>
+      <button type="button" class="btn btn-flat" onclick="showCodex('glossary')">${t("gloss_all_terms")}</button>
       <div class="modal-footer-end">
-        <button type="button" class="btn btn-primary btn-sm" onclick="closeModal()" data-autofocus>${t("btn_got_it")}</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_got_it")}</button>
       </div>
     </div>
   `,
@@ -861,7 +832,7 @@ function showTipModal() {
     : "";
   const guideToggleBtn =
     !isMpActive() && game.phase !== 0
-      ? `<button type="button" class="btn btn-secondary btn-sm" onclick="closeModal();toggleGuidedDuringRun()">${t(game.guidedMode ? "menu_guided_hide" : "menu_guided_show")}</button>`
+      ? `<button type="button" class="btn btn-flat" onclick="closeModal();toggleGuidedDuringRun()">${t(game.guidedMode ? "menu_guided_hide" : "menu_guided_show")}</button>`
       : "";
   showModal(
     `
@@ -876,7 +847,7 @@ function showTipModal() {
     <div class="modal-footer">
       ${guideToggleBtn}
       <div class="modal-footer-end">
-        <button type="button" class="btn btn-secondary" onclick="showCodex('${c.codexTab || "flow"}')">${t("tips_full_manual")}</button>
+        <button type="button" class="btn btn-flat" onclick="showCodex('${c.codexTab || "flow"}')">${t("tips_full_manual")}</button>
         <button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_got_it")}</button>
       </div>
     </div>
@@ -912,7 +883,7 @@ function showUpgradesModal() {
       `<div class="modal-section"><h3>${t("loadout_bane_head", { n: game.banes.length })}</h3>${game.banes
         .map((id) => {
           const lb = tBane(id);
-          return `<div class="line-row"><span class="line-left">${gameIcon(id, "art-md")}<div><strong class="text-danger-strong">${lb.name}</strong><div class="item-desc">${lb.desc}</div></div></span></div>`;
+          return `<div class="line-row"><span class="line-left">${gameIcon(id, "art-md")}<div><strong class="is-neg">${lb.name}</strong><div class="item-desc">${lb.desc}</div></div></span></div>`;
         })
         .join("")}</div>`,
     );
@@ -925,7 +896,7 @@ function showUpgradesModal() {
     </div>
     ${chunks.length ? chunks.join("") : `<p class="modal-body-text">${t("loadout_empty")}</p>`}
     <div class="modal-footer">
-      <button type="button" class="btn btn-secondary btn-sm" onclick="showCodex('modifiers')">${t("loadout_mod_manual")}</button>
+      <button type="button" class="btn btn-flat" onclick="showCodex('modifiers')">${t("loadout_mod_manual")}</button>
       <div class="modal-footer-end"><button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_close")}</button></div>
     </div>
   `,
@@ -1036,7 +1007,7 @@ function reviewDock() {
       modePart: t(mp ? "warn_mode_mp" : "warn_mode_sp"),
     })}</p>
     <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" data-autofocus onclick="closeModal()">${t(atOrders ? "warn_btn_orders" : "warn_btn_back")}</button>
+      <button type="button" class="btn btn-flat" data-autofocus onclick="closeModal()">${t(atOrders ? "warn_btn_orders" : "warn_btn_back")}</button>
       <button type="button" class="btn btn-danger" id="accept-shortfall">${t(atOrders ? "warn_btn_dock" : "warn_btn_end")}</button>
     </div>`,
     { kind: "review_dock" },
@@ -1209,7 +1180,7 @@ function showRumorBoard() {
       <h3>${uiIcon("sparkle")} ${t("rumor_known_head", { n: game.revealedIntel.length })}</h3>
       ${game.revealedIntel.length ? game.revealedIntel.map((i) => `<div class="line-row"><span class="line-left">${gameIcon(i.item, "art-xs")}<span>${tPort(i.port)}</span></span><span class="line-right">${t("rumor_wants", { good: tGood(i.item) })}</span></div>`).join("") : `<p>${t("rumor_none_yet")}</p>`}
     </div>
-    <div class="modal-footer"><div class="modal-footer-end"><button type="button" class="btn btn-secondary" onclick="closeModal()">${t("btn_close")}</button></div></div>
+    <div class="modal-footer"><div class="modal-footer-end"><button type="button" class="btn btn-flat" onclick="closeModal()">${t("btn_close")}</button></div></div>
   `,
     { kind: "rumor" },
   );
@@ -1248,7 +1219,7 @@ function showAchievementsModal() {
       ${fleet
         .map((f) => {
           const open = info.rank >= f.rank;
-          return `<div class="fleet-row${open ? "" : " is-locked"}"><span class="fleet-row-left">${gameIcon(f.id, "art-sm")}<span>${f.name}</span></span><span class="chip${open ? " chip-jade" : ""}">${open ? t("ach_unlocked") : tRank(f.rank)}</span></div>`;
+          return `<div class="fleet-row${open ? "" : " is-locked"}"><span class="fleet-row-left">${gameIcon(f.id, "art-sm")}<span>${f.name}</span></span><span class="chip${open ? " chip-ok" : ""}">${open ? t("ach_unlocked") : tRank(f.rank)}</span></div>`;
         })
         .join("")}
     </div>
@@ -1275,7 +1246,7 @@ function buildCodexFlowHTML() {
       </div>
       <div class="codex-flow-grid">
         <article class="codex-step-card">
-          <span class="codex-step-num">1 · 航线</span>
+          <span class="codex-step-num"><b>1</b>航线</span>
           <h4>航道与福缘</h4>
           <ul>
             <li><strong>航道：</strong>决定本回合的运费倍率、订单加成、御税与海上奇遇概率。</li>
@@ -1283,7 +1254,7 @@ function buildCodexFlowHTML() {
           </ul>
         </article>
         <article class="codex-step-card">
-          <span class="codex-step-num">2 · 备货</span>
+          <span class="codex-step-num"><b>2</b>备货</span>
           <h4>货物市场与工坊工匠</h4>
           <ul>
             <li><strong>货物市场：</strong>最多购入5份货批，可<strong>保留</strong>1份留待下回合，6金刷新（象牙骰子每回合首次免费），或5金购买<strong>牙行密语</strong>（港口先知或牙行网络仅需2金）锁定保底订单。</li>
@@ -1291,7 +1262,7 @@ function buildCodexFlowHTML() {
           </ul>
         </article>
         <article class="codex-step-card">
-          <span class="codex-step-num">3 · 订单</span>
+          <span class="codex-step-num"><b>3</b>订单</span>
           <h4>海上奇遇与港口订单</h4>
           <ul>
             <li><strong>海上奇遇：</strong>按航道风险在进港前触发，附清晰花费、收益、风险与稳妥标签及结果摘要。</li>
@@ -1299,7 +1270,7 @@ function buildCodexFlowHTML() {
           </ul>
         </article>
         <article class="codex-step-card">
-          <span class="codex-step-num">4 · 进港</span>
+          <span class="codex-step-num"><b>4</b>进港</span>
           <h4>进港结算与船坞</h4>
           <ul>
             <li><strong>进港结算：</strong>工坊成品入舱并自动扣除工资，确认缴纳船只维护费后进入船坞。</li>
@@ -1315,7 +1286,7 @@ function buildCodexFlowHTML() {
           <li><strong>维护开支：</strong>工匠工资加上船只维护费（基础15金），进港不足即告破产。</li>
           <li><strong>所得税（10%）：</strong>离港时按本回合正净盈利征收，绝不会导致破产。</li>
           <li><strong>第4回合里程碑：</strong>通过第4回合免费获赠1件遗物（遗物集齐则改赠35声望）。</li>
-          <li><strong>多人联机：</strong>支持双人对决与2至5人公开房间，所有船长的实时金币与声望会同步展示于船队排行与底栏。拒绝邀请触发20秒冷却，断线泊位保留60秒。</li>
+          <li><strong>多人联机：</strong>支持双人对决与2至5人公开房间，所有船长的实时金币与声望会同步展示于船队排行与每个阶段顶部。拒绝邀请触发20秒冷却，断线泊位保留60秒。</li>
           <li><strong>船长互助：</strong>多人联机中金币不足时，可在底栏向其他船长求助，由对方代付（无需偿还）或借出（不计利息，可随时在船队排行中还款，未还余款会在对局结束时于所得税之后自动扣还）。快捷消息可分享库存、工匠或卡片。</li>
         </ul>
       </div>
@@ -1329,7 +1300,7 @@ function buildCodexFlowHTML() {
     </div>
     <div class="codex-flow-grid">
       <article class="codex-step-card">
-        <span class="codex-step-num">1 · Route</span>
+        <span class="codex-step-num"><b>1</b>Route</span>
         <h4>Sea Lane &amp; Fortune</h4>
         <ul>
           <li><strong>Sea Lane:</strong> sets Shipping, order Gold or Renown bonuses, Imperial Tariffs, and Maritime Encounter odds for 1 round.</li>
@@ -1337,7 +1308,7 @@ function buildCodexFlowHTML() {
         </ul>
       </article>
       <article class="codex-step-card">
-        <span class="codex-step-num">2 · Cargo</span>
+        <span class="codex-step-num"><b>2</b>Cargo</span>
         <h4>Cargo Market &amp; Artisans</h4>
         <ul>
           <li><strong>Cargo Market:</strong> buy up to 5 lots, <strong>Keep</strong> 1 unbought lot for next round, Reroll for 6g (first each round free with Ivory Dice), or buy <strong>Broker's Whispers</strong> (5g; 2g with Harbor Oracle or Broker's Network) for guaranteed Port Orders.</li>
@@ -1345,7 +1316,7 @@ function buildCodexFlowHTML() {
         </ul>
       </article>
       <article class="codex-step-card">
-        <span class="codex-step-num">3 · Orders</span>
+        <span class="codex-step-num"><b>3</b>Orders</span>
         <h4>Encounter &amp; Port Orders</h4>
         <ul>
           <li><strong>Maritime Encounter:</strong> may trigger before port based on Sea Lane risk. Every choice shows colored Cost, Gain, Risk, and Safe badges plus an Outcome summary.</li>
@@ -1353,7 +1324,7 @@ function buildCodexFlowHTML() {
         </ul>
       </article>
       <article class="codex-step-card">
-        <span class="codex-step-num">4 · Dock</span>
+        <span class="codex-step-num"><b>4</b>Dock</span>
         <h4>Settlement &amp; Shipyard</h4>
         <ul>
           <li><strong>Dock Settlement:</strong> workshop goods enter your hold, Artisan wages pay automatically, then confirm Ship upkeep.</li>
@@ -1369,7 +1340,7 @@ function buildCodexFlowHTML() {
         <li><strong>Upkeep:</strong> Artisan wages plus Ship upkeep (15g base). Falling short at Dock ends your fleet in bankruptcy.</li>
         <li><strong>Income tax (10%):</strong> collected on positive net round profit when leaving the Shipyard. Cannot cause bankruptcy.</li>
         <li><strong>Round 4 Milestone:</strong> clearing Round 4 grants 1 free permanent Relic (or +35 Renown if all 8 Relics are owned).</li>
-        <li><strong>Co-op:</strong> 2P Duels or 2 to 5 player Public Rooms. Live Gold and Renown appear in Fleet Standings and the bottom bar. Declining an invite sets a 20s cooldown; disconnected seats hold for 60s.</li>
+        <li><strong>Co-op:</strong> 2P Duels or 2 to 5 player Public Rooms. Live Gold and Renown appear in Fleet Standings and at the top of every stage. Declining an invite sets a 20s cooldown; disconnected seats hold for 60s.</li>
         <li><strong>Captain's Aid:</strong> short of Gold in a co-op match? Ask from the bottom bar, and another captain can Pay (a gift) or Lend (no interest; repay any time from Fleet Standings, or the balance is collected after Income tax when the match ends). Quick messages share your goods, Artisans, or a card.</li>
       </ul>
     </div>
@@ -1638,12 +1609,16 @@ function showCodex(tab = "flow") {
     </div>
     ${bodyHtml}
     <div class="modal-footer">
-      <button type="button" class="btn btn-secondary btn-sm" onclick="showTips()">${t("btn_strategy_tips")}</button>
+      <button type="button" class="btn btn-flat" onclick="showTips()">${t("btn_strategy_tips")}</button>
       <div class="modal-footer-end"><button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_got_it")}</button></div>
     </div>
   `,
     { size: "lg", kind: "codex", arg: safeTab },
   );
+  const tabs = document.querySelector(".codex-tabs");
+  const now = tabs && tabs.querySelector(".is-active");
+  if (now)
+    tabs.scrollLeft = now.offsetLeft - (tabs.clientWidth - now.offsetWidth) / 2;
 }
 
 function showInstructions() {
@@ -1655,7 +1630,7 @@ function showTips() {
   const list = zh
     ? [
         "第1与第2回合优先完成原料订单，先攒足稳健的金币储备再雇佣工坊工匠。",
-        "在货物市场大额采买前先看绿色结余，避免进港维护开支告急。",
+        "在货物市场大额采买前，先看底栏的可放心使用金额，避免进港维护开支告急。",
         "购货前先买一条牙行密语，精准锁定本回合必然出现的港口订单。",
         "尽早升级至旗舰1级，永久减免5金运费并开启首个免费模块槽位。",
         "第3、5、7、8回合刷新精英订单，需2至3份同一种原料与1份成品，完成可获25点额外声望与永久遗物（遗物集齐则改获35声望）。",
@@ -1677,7 +1652,7 @@ function showTips() {
     </div>
     <div class="modal-section"><ul>${list.map((x) => `<li>${x}</li>`).join("")}</ul></div>
     <div class="modal-footer">
-      <button type="button" class="btn btn-secondary btn-sm" onclick="showCodex('glossary')">${t("gloss_all_terms")}</button>
+      <button type="button" class="btn btn-flat" onclick="showCodex('glossary')">${t("gloss_all_terms")}</button>
       <div class="modal-footer-end"><button type="button" class="btn btn-primary" onclick="closeModal()" data-autofocus>${t("btn_got_it")}</button></div>
     </div>
   `,
@@ -1700,8 +1675,8 @@ function getTutorialSteps() {
       },
       {
         icon: "coin",
-        title: "保持绿色结余",
-        content: `<p>维护开支（工匠工资与船只维护费）于进港结算时扣除。顶栏与左侧旗舰账册会实时标明您的<strong>结余</strong>或<strong>缺口</strong>。</p>`,
+        title: "花钱心中有数",
+        content: `<p>维护开支（工匠工资与船只维护费）于进港结算时扣除。底栏始终标明您<strong>可放心使用</strong>的金币，若不足则显示<strong>开支缺口</strong>。</p>`,
       },
       {
         icon: "sparkle",
@@ -1711,7 +1686,7 @@ function getTutorialSteps() {
       {
         icon: "compass",
         title: "大副引导与游戏手册",
-        content: `<p>在单人启航面板保持<strong>大副引导</strong>开启，大副将在1个回合内逐项为您提示。随时点击<strong>手册</strong>即可查阅完整规则与术语辞典。</p>`,
+        content: `<p>启航前保持<strong>大副引导</strong>开启，大副将陪您走完第一个回合。随时点击<strong>手册</strong>即可查阅完整规则与术语辞典。</p>`,
       },
     ];
   }
@@ -1728,8 +1703,8 @@ function getTutorialSteps() {
     },
     {
       icon: "coin",
-      title: "Keep Safe Gold green",
-      content: `<p>Upkeep (Artisan wages plus Ship upkeep) is paid at Dock Settlement. Your top bar and Flagship panel always show how much Gold is <strong>Safe</strong> to spend.</p>`,
+      title: "Know what you can spend",
+      content: `<p>Upkeep (Artisan wages plus Ship upkeep) is paid at Dock Settlement. The bar at the bottom always shows how much Gold is <strong>safe to spend</strong>.</p>`,
     },
     {
       icon: "sparkle",
@@ -1738,8 +1713,8 @@ function getTutorialSteps() {
     },
     {
       icon: "compass",
-      title: "First Mate Guide & Full Manual",
-      content: `<p>Keep <strong>First Mate Guide</strong> enabled in Solo Departure and your First Mate will highlight each step through one guided round. Open <strong>Manual</strong> (or press <strong>F1</strong>) anytime for the full rules and A to Z term dictionary.</p>`,
+      title: "First Mate Guide and Manual",
+      content: `<p>Keep <strong>First Mate Guide</strong> on before you set sail, and your First Mate will walk you through the first round. Open <strong>Manual</strong> (or press <strong>F1</strong>) anytime for the full rules and A to Z term dictionary.</p>`,
     },
   ];
 }
@@ -1765,8 +1740,8 @@ function showTutorial(step = 0) {
         ${steps.map((st, i) => `<button type="button" class="tour-step${i < safeStep ? " is-done" : ""}${i === safeStep ? " is-active" : ""}" ${i === safeStep ? 'aria-current="step"' : ""} aria-label="${escapeHtml(st.title)}" title="${escapeHtml(st.title)}" onclick="showTutorial(${i})">${i + 1}</button>`).join("")}
       </div>
       <div class="modal-footer-end tour-nav">
-        ${safeStep > 0 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="showTutorial(${safeStep - 1})">${uiIcon("arrowLeft")}<span>${t("btn_back")}</span></button>` : ""}
-        ${isLast ? `<button type="button" class="btn btn-primary btn-sm" onclick="closeTutorial()" data-autofocus>${t("btn_done")}</button>` : `<button type="button" class="btn btn-primary btn-sm" onclick="showTutorial(${safeStep + 1})" data-autofocus><span>${t("btn_next")}</span>${uiIcon("arrowRight")}</button>`}
+        ${safeStep > 0 ? `<button type="button" class="btn btn-flat" onclick="showTutorial(${safeStep - 1})">${uiIcon("arrowLeft")}<span>${t("btn_back")}</span></button>` : ""}
+        ${isLast ? `<button type="button" class="btn btn-primary" onclick="closeTutorial()" data-autofocus>${t("btn_done")}</button>` : `<button type="button" class="btn btn-primary" onclick="showTutorial(${safeStep + 1})" data-autofocus><span>${t("btn_next")}</span>${uiIcon("arrowRight")}</button>`}
       </div>
     </div>
   `,

@@ -428,7 +428,7 @@ function confirmRestart() {
       </div>
       <p class="modal-body-text">${t("restart_mp_body")}</p>
       <div class="modal-footer"><div class="modal-footer-end">
-        <button type="button" class="btn btn-secondary" onclick="closeModal()">${t("restart_mp_stay")}</button>
+        <button type="button" class="btn btn-flat" onclick="closeModal()">${t("restart_mp_stay")}</button>
         <button type="button" class="btn btn-danger" onclick="closeModal(); pmLeaveMatch()">${t("menu_leave_match")}</button>
       </div></div>
     `,
@@ -449,7 +449,7 @@ function confirmRestart() {
     <p class="modal-body-text">${t("restart_sp_body")}</p>
     <div class="modal-footer">
       <div class="modal-footer-end">
-        <button type="button" class="btn btn-secondary" onclick="closeModal()">${t("restart_sp_stay")}</button>
+        <button type="button" class="btn btn-flat" onclick="closeModal()">${t("restart_sp_stay")}</button>
         <button type="button" class="btn btn-danger" onclick="closeModal(); restartGameNow()">${t("menu_restart")}</button>
       </div>
     </div>

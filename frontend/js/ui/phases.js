@@ -35,77 +35,34 @@ function getStageGuide() {
   }
 }
 
-function getStageEmblemKey() {
-  switch (game.phase) {
-    case "sea_lane":
-      return "stage_sea_lane";
-    case 5:
-      return "stage_boon";
-    case 1:
-      return "stage_market";
-    case "worker_mgmt":
-      return "stage_workshop";
-    case "event":
-      return "stage_event";
-    case 2:
-      return "stage_orders";
-    case 3:
-      return "stage_dock";
-    case 4:
-      return "stage_shipyard";
-    case "module_draft":
-      return "stage_module_draft";
-    case "module_swap":
-      return "stage_module_swap";
-    default:
-      return "fallback";
-  }
+function surgeSayHTML() {
+  if (!game.surgePort) return "";
+  return `<button type="button" class="say-link" onclick="showGlossaryModal('surge')" title="${t("surge_tip")}">${gameIcon(game.surgeItem, "art-sm")}<span class="say-long">${t("say_surge", { port: tPortShort(game.surgePort), good: tGoodShort(game.surgeItem) })}</span><span class="say-brief">${t("say_surge_slim", { port: tPortShort(game.surgePort), good: tGoodShort(game.surgeItem) })}</span></button>`;
 }
 
-function stageHeader(title, rightHtml = "") {
-  const idx = getStageIndex();
-  const stageName =
-    idx >= 0 ? t(STAGES[idx].labelKey) : t("stage_voyage_fallback");
-  const overline = t("voyage_overline", {
-    cur: game.currentRound,
-    max: game.maxRounds,
-    step: Math.max(1, idx + 1),
-    total: STAGES.length,
-    stage: stageName,
-  });
-  const codexTab = [5, 4, "module_draft", "module_swap", "event"].includes(
-    game.phase,
-  )
-    ? "modifiers"
-    : game.phase === "worker_mgmt"
-      ? "recipes"
-      : "flow";
-  return `
-    ${renderFolioRouteHTML()}
-    <header class="stage-head">
-      <div class="stage-head-left">
-        <div class="stage-emblem">${gameIcon(getStageEmblemKey(), "art-md")}</div>
-        <div class="stage-head-copy">
-          <span class="stage-overline">${overline}</span>
-          <div class="stage-title-row">
-            <h1 class="stage-title">${title}</h1>
-            <p class="stage-sub">${getStageGuide()}</p>
-          </div>
-        </div>
-      </div>
-      <div class="stage-head-right">
-        ${rightHtml}
-        <button type="button" class="tip-btn" onclick="showCodex('${codexTab}')" title="${t("btn_manual_tip")}" aria-label="${t("menu_manual")}">${uiIcon("book")}<span>${t("btn_manual")}</span></button>
-        <button type="button" class="tip-btn" onclick="showTipModal()" title="${t("btn_tips_tip")}" aria-label="${t("tips_eyebrow")}">${uiIcon("lightbulb")}<span>${t("btn_tips")}</span></button>
-      </div>
-    </header>
-    ${renderCoachStripHTML()}
-  `;
+function buildSayHTML(say) {
+  const coach = renderCoachStripHTML();
+  const body = coach || say || `<p>${getStageGuide()}</p>`;
+  return `<div class="say${coach ? " is-coach" : say ? "" : " is-guide"}" role="note"><svg class="say-tail" viewBox="0 0 30 16" aria-hidden="true"><path d="M0 16.5V16L12 2Q15-1 18 2L30 16V16.5Z" fill="#fff"/></svg>${body}<button type="button" class="say-tip" onclick="showTipModal()" title="${t("btn_tips_tip")}" aria-label="${t("tips_eyebrow")}">${uiIcon("lightbulb")}</button></div>`;
 }
 
-function portTitle(iconName, label) {
-  return `<div class="port-title"><span class="port-seal">${uiIcon(iconName)}</span><span class="port-name">${label}</span></div>`;
+function stageHeader(title, toolsHtml = "", say = "") {
+  const crew = buildMpRouteRightHTML();
+  return `<header class="stage-head">
+    <h1 class="stage-title">${title}</h1>
+    ${buildSayHTML(say)}
+    ${toolsHtml ? `<div class="stage-tools">${toolsHtml}</div>` : ""}
+    ${crew ? `<div class="crew-strip folio-route-right">${crew}</div>` : ""}
+  </header>`;
 }
+
+const PORT_KEYS = {
+  Guangzhou: "guangzhou",
+  Quanzhou: "quanzhou",
+  Ningbo: "ningbo",
+  Hangzhou: "hangzhou",
+  Yangzhou: "yangzhou",
+};
 
 function orderCanFulfill(o) {
   return (
@@ -207,6 +164,8 @@ function renderPhase() {
   const prevFocus = document.activeElement;
   const focusKey =
     prevFocus && prevFocus.dataset ? prevFocus.dataset.focusKey : null;
+  const swipe = p.querySelector("[data-swipe]");
+  const swipeLeft = swipe ? swipe.scrollLeft : 0;
   const hubKey = game.phase === 0 && !PM.mpResult ? PM.hubTab || "solo" : "";
   const motionKey = [
     game.phase,
@@ -242,11 +201,13 @@ function renderPhase() {
     clearTimeout(_phaseMotionTimer);
     _phaseMotionTimer = setTimeout(
       () => p.classList.remove("phase-enter"),
-      320,
+      420,
     );
     announcePhase();
-  } else if (_phaseStatusLang !== getLang()) {
-    announcePhase();
+  } else {
+    const nextSwipe = p.querySelector("[data-swipe]");
+    if (nextSwipe && swipeLeft) nextSwipe.scrollLeft = swipeLeft;
+    if (_phaseStatusLang !== getLang()) announcePhase();
   }
   if (
     focusKey &&
@@ -271,47 +232,58 @@ function renderWelcome(p) {
     renderMpResult(p);
     return;
   }
-  const rankInfo = getRankInfo();
-  const next = getNextUnlock(rankInfo.rank);
   const tab = PM.hubTab || "solo";
-  let paneHtml = "";
-  if (tab === "solo") paneHtml = buildSoloBuilderHTML();
-  else if (tab === "multi") paneHtml = buildMultiLobbyHTML();
-  else paneHtml = buildHistoryPaneHTML();
+  const paneHtml =
+    tab === "solo"
+      ? buildSoloBuilderHTML()
+      : tab === "multi"
+        ? buildMultiLobbyHTML()
+        : buildHistoryPaneHTML();
+  p.innerHTML = `<section class="hub-pane" id="hub-right-pane" role="tabpanel" aria-label="${t("aria_harbor_hub")}">${paneHtml}</section>`;
+}
 
-  p.innerHTML = `
-    <div class="hub-wrap">
-      <section class="hub-shell" aria-label="${t("aria_harbor_hub")}">
-        <header class="hub-bar card">
-          <div class="hub-identity">
-            ${captainMedallion("player_avatar", { rank: rankInfo.rank, size: "md" })}
-            <div class="hub-identity-copy">
-              <div class="hub-name-line">
-                <strong>${escapeHtml(PM.user?.username || t("captain_fallback"))}</strong>
-                <span>${tRank(rankInfo.rank)} · ${t("hub_best", { score: PM.user?.best_score || 0 })}</span>
-              </div>
-              <div class="hub-xp-line">
-                <div class="progress-track"><div class="progress-fill" style="width:${rankInfo.pct}%"></div></div>
-                <small>${next ? t("hub_next_rank", { rank: next.rank }) : t("hub_all_unlocked")}</small>
-              </div>
-            </div>
-          </div>
-          <div class="seg-tabs" role="tablist" aria-label="${t("aria_game_mode")}">
-            <button type="button" class="seg-tab${tab === "solo" ? " is-active" : ""}" role="tab" aria-selected="${tab === "solo"}" data-focus-key="hub-tab-solo" onclick="setHubTab('solo')">${uiIcon("ship")}<span>${t("hub_tab_solo")}</span></button>
-            <button type="button" class="seg-tab${tab === "multi" ? " is-active" : ""}" role="tab" aria-selected="${tab === "multi"}" data-focus-key="hub-tab-multi" onclick="setHubTab('multi')">${uiIcon("users")}<span>${t("hub_tab_multi")}</span></button>
-            <button type="button" class="seg-tab${tab === "history" ? " is-active" : ""}" role="tab" aria-selected="${tab === "history"}" data-focus-key="hub-tab-history" onclick="setHubTab('history')">${uiIcon("history")}<span>${t("hub_tab_record")}</span></button>
-          </div>
-          <div class="hub-bar-actions">
-            <button type="button" class="btn-lacquer-ghost" onclick="showCodex('flow')">${uiIcon("book")}<span>${t("hub_manual")}</span></button>
-            <button type="button" class="btn-lacquer-ghost" onclick="showTutorial(0)">${uiIcon("map")}<span>${t("hub_tour")}</span></button>
-            <button type="button" class="btn-lacquer-ghost" onclick="showAchievementsModal()">${uiIcon("trophy")}<span>${t("hub_trophies")}</span></button>
-            <button type="button" class="btn-lacquer-ghost" onclick="pmLogout()">${uiIcon("logout")}<span>${t("hub_sign_out")}</span></button>
-          </div>
-        </header>
-        <div class="hub-pane" id="hub-right-pane" role="tabpanel">${paneHtml}</div>
-      </section>
-    </div>
-  `;
+const LANE_LOOKS = {
+  tradewind: { color: "#137f89", waves: [[9, 4, 0]] },
+  monsoon: {
+    color: "#6a52b8",
+    waves: [
+      [27, 13, 0],
+      [15, 7.3, 1],
+    ],
+  },
+  imperial: { color: "#c23a28", waves: [[20, 6, 0]] },
+  black_tide: {
+    color: "#2c5560",
+    waves: [
+      [24, 9, 0],
+      [12, 5.2, 0.6],
+    ],
+  },
+};
+const _lanePaths = {};
+
+function lanePathHTML(id) {
+  if (_lanePaths[id]) return _lanePaths[id];
+  const look = LANE_LOOKS[id] || LANE_LOOKS.tradewind;
+  const pts = [];
+  for (let i = 0; i <= 280; i++) {
+    const u = i / 280;
+    const ease = Math.min(1, u * 9, (1 - u) * 9);
+    const y = look.waves.reduce(
+      (sum, [amp, freq, off]) =>
+        sum + amp * Math.sin(u * Math.PI * freq + off * u),
+      0,
+    );
+    pts.push([12 + u * 536, 56 + y * ease]);
+  }
+  let len = 0;
+  for (let i = 1; i < pts.length; i++)
+    len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  const total = Math.round(len / 22) * 22 + 0.1;
+  const d = `M${pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`;
+  _lanePaths[id] =
+    `<svg class="lane-path" viewBox="0 0 560 112" aria-hidden="true"><path d="${d}" pathLength="${total}" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-dasharray="0.1 21.9"/></svg>`;
+  return _lanePaths[id];
 }
 
 function renderSeaLaneChoice(p) {
@@ -321,38 +293,27 @@ function renderSeaLaneChoice(p) {
     lanes.some((l) => l.id === _draftSelection.sea_lane)
       ? _draftSelection.sea_lane
       : lanes[0].id;
-  const romans = isZh() ? ["一", "二", "三"] : ["I", "II", "III"];
-  const surgeChip = game.surgePort
-    ? `<button type="button" class="chip chip-gilt chip-btn" onclick="showGlossaryModal('surge')" title="${t("surge_tip")}">${uiIcon("sparkle")} ${tPortShort(game.surgePort)} · ${tGoodShort(game.surgeItem)} +25%</button>`
-    : "";
   p.innerHTML = `
-    ${stageHeader(t("h_sea_lane"), surgeChip)}
+    ${stageHeader(t("h_sea_lane"), "", surgeSayHTML())}
     <div class="stage-body">
-      <div class="draft-grid" role="radiogroup" aria-label="${t("aria_sea_lanes")}">
+      <div class="lanes" role="radiogroup" aria-label="${t("aria_sea_lanes")}">
         ${lanes
-          .map((raw, idx) => {
+          .map((raw) => {
             const l = tLane(raw);
             const active = l.id === selId;
             const rec = l.id === "tradewind" && game.currentRound === 1;
-            const fx = [
-              ...(l.pros || []).map((txt) => ({ txt, con: false })),
-              ...(l.cons || []).map((txt) => ({ txt, con: true })),
-            ];
-            return `<button type="button" class="draft-card${active ? " is-selected" : ""}" role="radio" aria-checked="${active}" data-focus-key="draft-lane-${l.id}" onclick="pickDraft('sea_lane','${l.id}')">
-            <div class="draft-head">
-              <span class="draft-num">${romans[idx] || idx + 1}</span>
-              ${rec ? `<span class="chip chip-jade">${t("best_v1")}</span>` : `<span class="chip">${l.tag}</span>`}
-              <span class="draft-radio">${uiIcon("check")}</span>
-            </div>
-            <div class="draft-art-plate">${gameIcon(l.id, "art-xl")}</div>
-            <div class="draft-title-block">
-              <span class="draft-title">${l.name}</span>
-              <span class="fit-pill is-${l.modifiers.event_chance <= 0.55 ? "jade" : "warn"}">${t("one_voyage_risk", { risk: l.riskLabel })}</span>
-            </div>
-            <div class="draft-body-wrap">
-              <ul class="effect-list">${fx.map((x) => `<li class="effect-item${x.con ? " is-con" : ""}"><span class="effect-dot"></span><span>${x.txt}</span></li>`).join("")}</ul>
-            </div>
-            <div class="draft-state-bar">${active ? t("lane_selected") : t("lane_select")}</div>
+            const look = LANE_LOOKS[l.id] || LANE_LOOKS.tradewind;
+            const odds = Math.round((raw.modifiers.event_chance || 0) * 100);
+            return `<button type="button" class="lane${active ? " is-selected" : ""}" style="--lane:${look.color}" role="radio" aria-checked="${active}" data-focus-key="draft-lane-${l.id}" onclick="pickDraft('sea_lane','${l.id}')">
+            <span class="lane-seat">${active ? pawnHTML() : ""}</span>
+            ${gameIcon(l.id, "art-md lane-ico")}
+            <span class="lane-copy">
+              <span class="lane-name">${l.name}</span>
+              <span class="lane-fx">${(l.brief || []).map((x) => `<span>${x}</span>`).join("")}</span>
+              ${rec ? `<span class="chip chip-gold">${t("best_v1")}</span>` : ""}
+            </span>
+            ${lanePathHTML(l.id)}
+            <span class="lane-odds"><b>${odds}%</b><span>${t("lane_encounter")}</span></span>
           </button>`;
           })
           .join("")}
@@ -361,43 +322,42 @@ function renderSeaLaneChoice(p) {
   `;
 }
 
+function buildPickHTML({ kind, id, key, active, name, fit, effects }) {
+  return `<button type="button" class="pick${active ? " is-selected" : ""}" role="radio" aria-checked="${active}" data-focus-key="${key}" onclick="pickDraft('${kind}',${typeof id === "number" ? id : `'${id}'`})">
+    ${gameIcon(effects.icon, "art-xl pick-art")}
+    <span class="pick-copy">
+      <span class="pick-name">${name}</span>
+      ${effects.rows.map((x) => `<span class="pick-fx${x.tone ? ` is-${x.tone}` : ""}">${x.text}</span>`).join("")}
+    </span>
+    <span class="fit is-${fit.tone}">${fit.label}</span>
+    <span class="pick-mark" aria-hidden="true">${uiIcon("check")}</span>
+  </button>`;
+}
+
 function renderBoonDraft(p) {
   const picks = game.currentBoonChoices || [];
   const selId =
     _draftSelection.boon && picks.some((b) => b.id === _draftSelection.boon)
       ? _draftSelection.boon
       : picks[0]?.id;
-  const romans = isZh() ? ["一", "二", "三"] : ["I", "II", "III"];
   const freeSpin = hasRelic("lucky_dice") && !game.boonRerollUsed;
-  const rerollBtn = `<button type="button" class="btn btn-brass btn-sm" onclick="rerollBoons()">${uiIcon("refresh")}<span>${freeSpin ? t("reroll_free") : t("reroll_cost", { gold: tGold(5) })}</span></button>`;
+  const rerollBtn = `<button type="button" class="btn btn-flat" data-focus-key="boon-reroll" onclick="rerollBoons()">${uiIcon("refresh")}<span>${freeSpin ? t("reroll_free_for") : t("reroll_for", { n: 5 })}</span></button>`;
   p.innerHTML = `
     ${stageHeader(t("h_boon"), rerollBtn)}
     <div class="stage-body">
-      <div class="draft-grid" role="radiogroup" aria-label="${t("aria_voyage_boons")}">
+      <div class="picks" role="radiogroup" aria-label="${t("aria_voyage_boons")}">
         ${picks
-          .map((raw, idx) => {
+          .map((raw) => {
             const b = tBoon(raw);
-            const active = b.id === selId;
-            const fit = getBoonFit(raw);
-            return `<button type="button" class="draft-card${active ? " is-selected" : ""}" role="radio" aria-checked="${active}" data-focus-key="draft-boon-${b.id}" onclick="pickDraft('boon','${b.id}')">
-            <div class="draft-head">
-              <span class="draft-num">${romans[idx] || idx + 1}</span>
-              <span class="chip chip-jade">${t("one_voyage_free")}</span>
-              <span class="draft-radio">${uiIcon("check")}</span>
-            </div>
-            <div class="draft-art-plate">${gameIcon(b.id, "art-xl")}</div>
-            <div class="draft-title-block">
-              <span class="draft-title">${b.name}</span>
-              <span class="fit-pill is-${fit.tone}">${fit.label}</span>
-            </div>
-            <div class="draft-body-wrap">
-              <ul class="effect-list">
-                <li class="effect-item"><span class="effect-dot"></span><span>${b.gain || b.desc}</span></li>
-                <li class="effect-item is-note"><span class="effect-dot"></span><span>${t("no_downside_dock")}</span></li>
-              </ul>
-            </div>
-            <div class="draft-state-bar">${active ? t("boon_selected") : t("boon_select")}</div>
-          </button>`;
+            return buildPickHTML({
+              kind: "boon",
+              id: b.id,
+              key: `draft-boon-${b.id}`,
+              active: b.id === selId,
+              name: b.name,
+              fit: getBoonFit(raw),
+              effects: { icon: b.id, rows: [{ text: b.gain || b.desc }] },
+            });
           })
           .join("")}
       </div>
@@ -409,113 +369,88 @@ function renderPurchase(p) {
   const freeRefresh = hasRelic("lucky_dice") && !game.marketRerollUsed;
   const pending = getPendingObligations();
   const rumorCost = getEffectiveIntelCost();
-  const surgeChip = game.surgePort
-    ? `<button type="button" class="chip chip-gilt chip-btn" onclick="showGlossaryModal('surge')" title="${t("surge_tip")}">${uiIcon("sparkle")} ${tPortShort(game.surgePort)} · ${tGoodShort(game.surgeItem)} +25%</button>`
-    : "";
-  const activeLane = game.selectedLane ? tLane(game.selectedLane) : null;
-  const activeBoonRaw = BOONS.find((b) => b.id === game.activeBoonId);
-  const activeBoon = activeBoonRaw ? tBoon(activeBoonRaw) : null;
 
-  const offerCards = game.resourceCards.slice(0, 5).map((c) => {
-    const finalCost = getCardFinalCost(c);
+  const stalls = game.resourceCards.slice(0, 5).map((c) => {
+    const cost = getCardFinalCost(c);
     const purchased = game.purchasedCards.has(c.id);
-    const canAfford = game.money >= finalCost && !purchased;
-    const isLocked = game.lockedCard && game.lockedCard.uid === c.uid;
-    const dips = canAfford && game.money - finalCost < pending.total;
-    const discount = finalCost < c.totalCost;
-    const goodsList = c.resources.map((r) => r.type).join(",");
+    const canAfford = game.money >= cost && !purchased;
+    const isKept = !!(game.lockedCard && game.lockedCard.uid === c.uid);
+    const shortAfter = pending.total - (game.money - cost);
+    const dips = canAfford && shortAfter > 0;
+    const goods = c.resources.map((r) => r.type);
     const demand = game.revealedIntel.filter((clue) =>
-      c.resources.some((r) => r.type === clue.item),
+      goods.includes(clue.item),
     );
-    const left = game.money - finalCost - pending.total;
-
-    const manifestInner =
-      c.resources.length === 1
-        ? (() => {
-            const r = c.resources[0];
-            const have = game.inventory[r.type] || 0;
-            return `<div class="manifest-single">
-            <div class="manifest-badge">${gameIcon(r.type, "art-lg")}</div>
-            <div class="manifest-single-info">
-              <div class="manifest-single-top">
-                <span class="manifest-name">${tGoodShort(r.type)}</span>
-                <span class="qty-pill">×${r.quantity}</span>
-              </div>
-              <span class="manifest-sub">${t("price_each_held", { price: tGold(r.price), have })}</span>
-            </div>
-          </div>`;
-          })()
-        : `<div class="line-list">${c.resources
-            .map((r) => {
-              const have = game.inventory[r.type] || 0;
-              return `<div class="line-row${purchased ? " is-met" : ""}">
-            <span class="line-left">${gameIcon(r.type, "art-sm")}<span>${tGoodShort(r.type)} <span class="line-qty">×${r.quantity}</span></span></span>
-            <span class="line-right">${t("price_short_held", { price: tGold(r.price), have })}</span>
-          </div>`;
-            })
-            .join("")}</div>`;
-
+    const single = c.resources.length === 1 ? c.resources[0] : null;
+    const port = tPortShort(c.port);
+    const lotName = single
+      ? `${single.quantity} ${tGoodShort(single.type)}`
+      : tJoin(c.resources.map((r) => `${r.quantity} ${tGoodShort(r.type)}`));
     const stamped =
       window._lastStamp &&
       window._lastStamp.kind === "offer" &&
       window._lastStamp.id === c.id &&
       Date.now() - window._lastStamp.at < 450;
-    const btnCls = !canAfford
-      ? "btn-secondary"
-      : dips
-        ? "btn-risk-outline"
-        : "btn-brass";
-    return `<article class="slot-card offer-card${purchased ? " is-done" : ""}${stamped ? " is-stamped" : ""}" data-goods="${goodsList}">
-      <div class="slot-head">
-        ${portTitle("mapPin", tPortShort(c.port))}
-        <div class="slot-tools">
-          <span class="chip${c.isProductCard ? " chip-jade" : ""}">${c.isProductCard ? t("chip_crafted") : t("chip_raw")}</span>
-          ${!purchased ? `<button type="button" class="keep-btn${isLocked ? " is-active" : ""}" data-focus-key="keep-${c.id}" onclick="toggleLockMarketCard(${c.id})" aria-pressed="${!!isLocked}">${uiIcon("bookmark")}<span>${isLocked ? t("btn_kept") : t("btn_keep")}</span></button>` : ""}
-        </div>
-      </div>
-      <div class="manifest-body">
-        ${manifestInner}
-        ${demand.length ? `<p class="demand-match">${uiIcon("sparkle")} ${demand.map((i) => t("port_wants_good", { port: tPortShort(i.port), good: tGoodShort(i.item) })).join(" · ")}</p>` : ""}
-      </div>
-      <div class="slot-foot-bar">
-        <div class="slot-price-col">
-          <span class="slot-total tnum${discount ? " is-pos" : ""}">${tGold(finalCost)}${discount ? `<span class="slot-old">${tGold(c.totalCost)}</span>` : ""}</span>
-          ${!purchased ? `<span class="price-forecast${dips ? " is-neg" : ""}">${!canAfford ? t("need_gold", { gold: tGold(finalCost - game.money) }) : remainingGold(left)}</span>` : ""}
-        </div>
+    const body = single
+      ? `${gameIcon(single.type, "art-fill stall-art")}
+        <div class="stall-copy">
+          <h3>${tGoodShort(single.type)}</h3>
+          <p class="stall-meta"><span class="wide-only">${t("lot_line", { n: single.quantity, price: single.price })}</span><span class="slim-only">${t("lot_in", { n: single.quantity, port: `<b>${port}</b>` })}</span></p>`
+      : `<div class="stall-copy is-list">${c.resources
+          .map(
+            (r) =>
+              `<div class="good-line">${gameIcon(r.type, "art-md")}<span class="row-copy"><strong>${tGoodShort(r.type)}</strong><span>${t("lot_line", { n: r.quantity, price: r.price })}</span></span></div>`,
+          )
+          .join("")}<p class="stall-meta slim-only">${port}</p>`;
+    const notes = [
+      demand.length
+        ? `<p class="stall-note is-good">${demand.map((i) => t("port_wants_good", { port: tPortShort(i.port), good: tGoodShort(i.item) })).join(isZh() ? "，" : ", ")}</p>`
+        : "",
+      dips
+        ? `<p class="stall-note is-bad">${t("lot_risk", { n: shortAfter })}</p>`
+        : "",
+    ].join("");
+    const wide = purchased
+      ? `${uiIcon("check")}<span>${t("btn_in_your_hold")}</span>`
+      : `<span>${t(canAfford ? "btn_buy_for" : "btn_needs", { n: cost })}</span>${cost < c.totalCost ? `<s>${c.totalCost}</s>` : ""}`;
+    const slim = purchased
+      ? uiIcon("check")
+      : `${uiIcon("coin")}<span>${cost}</span>`;
+    return `<article class="stall slot-card${purchased ? " is-done" : ""}${stamped ? " is-stamped" : ""}" data-goods="${goods.join(",")}" data-port="${PORT_KEYS[c.port] || ""}" aria-label="${port}${isZh() ? "，" : ", "}${lotName}">
+      <div class="stall-head"><h2>${port}</h2></div>
+      <div class="stall-body">${body}${notes}</div></div>
+      <div class="stall-foot">
         ${
           purchased
-            ? `<span class="btn btn-done btn-sm">${uiIcon("check")}<span>${t("btn_in_hold")}</span></span>`
-            : `<button type="button" class="btn ${btnCls} btn-sm" data-focus-key="buy-${c.id}" onclick="purchaseCard(game.resourceCards[${c.id}])" ${!canAfford && !isMpActive() ? "disabled" : ""}>${canAfford ? (dips ? t("btn_buy_risk") : t("btn_buy_lot")) : t("btn_low_gold")}</button>`
+            ? `<span class="btn btn-done stall-buy"><span class="wide-only">${wide}</span><span class="slim-only">${slim}</span></span>`
+            : `<button type="button" class="btn ${dips ? "btn-risk" : "btn-tint"} stall-buy" data-focus-key="buy-${c.id}" aria-label="${lotName}${isZh() ? "，" : ", "}${t(canAfford ? "btn_buy_for" : "btn_needs", { n: cost })}" onclick="purchaseCard(game.resourceCards[${c.id}])" ${!canAfford && !isMpActive() ? "disabled" : ""}><span class="wide-only">${wide}</span><span class="slim-only">${slim}</span></button>
+        <button type="button" class="keep-btn${isKept ? " is-active" : ""}" data-focus-key="keep-${c.id}" onclick="toggleLockMarketCard(${c.id})" aria-pressed="${isKept}" aria-label="${t("keep_aria", { good: lotName })}" title="${isKept ? t("btn_kept") : t("btn_keep")}">${uiIcon("bookmark")}</button>`
         }
       </div>
     </article>`;
   });
 
-  const deskCard = `<aside class="desk-slot slate-card" aria-label="${t("aria_harbor_desk")}">
-    <div class="desk-slot-head">
-      <h3>${t("harbor_desk")}</h3>
-      <span class="chip chip-dark is-gold">${t("voyage_n", { n: game.currentRound })}</span>
-    </div>
-    <div class="desk-body">
-      ${activeLane ? `<div class="desk-row">${gameIcon(activeLane.id, "art-xs")}<span><strong>${activeLane.name}</strong> · ${t("kind_sea_lane")}</span></div>` : ""}
-      ${activeBoon ? `<div class="desk-row">${gameIcon(activeBoon.id, "art-xs")}<span><strong>${activeBoon.name}</strong> · ${t("kind_boon")}</span></div>` : ""}
-      ${game.lockedCard && !game.resourceCards.some((c) => c.uid === game.lockedCard.uid) ? `<div class="desk-row">${uiIcon("bookmark")}<span>${t("kept_next_voyage", { port: `<strong>${tPortShort(game.lockedCard.port)}</strong>` })}</span></div>` : ""}
-      ${
-        game.revealedIntel.length
-          ? `<div class="desk-rumors">${game.revealedIntel.map((i) => `<span class="rumor-tag">${tPortShort(i.port)} · ${tGoodShort(i.item)}</span>`).join("")}</div>`
-          : `<p class="modal-footnote">${t("rumor_desk_hint")}</p>`
-      }
-    </div>
+  const keptElsewhere =
+    game.lockedCard &&
+    !game.resourceCards.some((c) => c.uid === game.lockedCard.uid);
+  const clues = game.revealedIntel.length
+    ? `<div class="desk-clues">${game.revealedIntel.map((i) => `<span class="chip">${gameIcon(i.item, "art-xs")}${t("port_wants_good", { port: tPortShort(i.port), good: tGoodShort(i.item) })}</span>`).join("")}</div>`
+    : `<p>${t("desk_line")}</p>`;
+  const desk = `<aside class="desk" aria-label="${t("aria_harbor_desk")}">
+    <span class="desk-ico" aria-hidden="true">${uiIcon("chat")}</span>
+    <h2>${t("harbor_desk")}</h2>
+    <div class="desk-copy">${clues}${keptElsewhere ? `<p>${t("kept_next_voyage", { port: `<strong>${tPortShort(game.lockedCard.port)}</strong>` })}</p>` : ""}</div>
     <div class="desk-actions">
-      <button type="button" class="btn btn-secondary btn-sm" data-focus-key="market-reroll" onclick="refreshMarket()">${uiIcon("refresh")}<span>${freeRefresh ? t("btn_free") : t("reroll_cost", { gold: tGold(6) })}</span></button>
-      <button type="button" class="btn btn-brass btn-sm" data-focus-key="market-rumors" onclick="showRumorBoard()" ${game.phase2DemandTags.length === 0 ? "disabled" : ""}>${uiIcon("sparkle")}<span>${game.phase2DemandTags.length ? t("btn_rumor_cost", { gold: tGold(rumorCost) }) : t("btn_all_known")}</span></button>
+      <button type="button" class="btn btn-flat" data-focus-key="market-rumors" onclick="showRumorBoard()" ${game.phase2DemandTags.length === 0 ? "disabled" : ""}><span>${game.phase2DemandTags.length ? t("btn_whisper_for", { n: rumorCost }) : t("btn_all_known")}</span></button>
+      <button type="button" class="btn btn-flat" data-focus-key="market-reroll" onclick="refreshMarket()">${uiIcon("refresh")}<span>${freeRefresh ? t("reroll_free_for") : t("reroll_for", { n: 6 })}</span></button>
     </div>
   </aside>`;
 
   p.innerHTML = `
-    ${stageHeader(t("h_market"), surgeChip)}
+    ${stageHeader(t("h_market"), "", surgeSayHTML())}
     <div class="stage-body">
-      <div class="board-3x2">${offerCards.join("")}${deskCard}</div>
+      <div class="stalls">${stalls.join("")}</div>
+      ${desk}
     </div>
   `;
 }
@@ -523,18 +458,15 @@ function renderPurchase(p) {
 function renderWorkerMgmt(p) {
   const ob = getPendingObligations();
   const crew = [...game.weavers, ...game.masterWeavers, ...game.sachetMakers];
-  const assigned = crew.filter((w) => w.task);
   const projected = {};
-  for (const w of assigned)
+  for (const w of crew.filter((x) => x.task))
     projected[w.task] = (projected[w.task] || 0) + artisanOutput(w);
-  const projChips = Object.entries(projected)
+  const tools = Object.entries(projected)
     .map(
       ([k, n]) =>
-        `<span class="chip chip-jade">${t("at_dock_chip", { good: tGoodShort(k), n })}</span>`,
+        `<span class="chip">${gameIcon(k, "art-xs")}${t("at_dock_chip", { good: tGoodShort(k), n })}</span>`,
     )
     .join("");
-  const rightHtml = `${projChips}<span class="chip">${t("arrives_at_dock")}</span><span class="chip chip-gilt tnum">${t("wages_chip", { gold: tGold(ob.wages) })}</span>`;
-
   const guilds = [
     {
       icon: "crew_weaver",
@@ -562,69 +494,70 @@ function renderWorkerMgmt(p) {
     },
   ];
   const zh = isZh();
-  const colsHtml = guilds
+  const cols = guilds
     .map((g) => {
       const wage = getWorkerWage(g.type);
       const nextIdle = g.list.find((w) => !w.task);
-      const hasIdle = !!nextIdle;
       const yieldAmt = artisanOutput(nextIdle || { isSkilled: false });
       const afterHire = game.money - ob.total - wage;
-      return `<article class="guild-col card">
+      return `<article class="guild tile">
       <div class="guild-head">
         ${gameIcon(g.icon, "art-lg")}
-        <div class="guild-head-copy">
-          <h3>${g.title}</h3>
+        <div class="row-copy">
+          <h2>${g.title}</h2>
           <span>${t("wage_at_dock", { gold: tGold(wage) })}</span>
         </div>
         <span class="chip">${t("hired_count", { n: g.list.length })}</span>
-      </div>
-      <div class="guild-tasks">
-        ${g.tasks
-          .map((taskKey) => {
-            const mats = Object.entries(RECIPES[taskKey].materials);
-            const canCraft =
-              hasIdle && mats.every(([m, n]) => (game.inventory[m] || 0) >= n);
-            return `<button type="button" class="task-btn" data-focus-key="assign-${g.type}-${taskKey}" onclick="assignTask('${g.type}','${taskKey}')" ${canCraft ? "" : "disabled"}>
-            <strong>${t("craft_good", { good: tGoodShort(taskKey) })} <span class="task-yield">${t("craft_yield", { n: yieldAmt })}</span></strong>
-            <small>${mats.map(([m, n]) => `${tGoodShort(m)} ${game.inventory[m] || 0}/${n}`).join(" · ")}</small>
-          </button>`;
-          })
-          .join("")}
       </div>
       <div class="guild-roster">
         ${
           g.list.length
             ? g.list
                 .map(
-                  (w, i) => `<div class="worker-row">
-              <strong>${zh ? `${i + 1}号` : `#${i + 1}`}</strong>
-              ${w.isSkilled ? uiIcon("star", "") : ""}
-              <span class="worker-status${w.task ? "" : " is-idle"}">${w.task ? tGoodShort(w.task) : t("worker_idle")}</span>
-              ${!w.task ? `<button type="button" class="btn btn-ghost btn-sm worker-fire-btn" onclick="fireWorker('${g.type}',${i})">${t("btn_release")}</button>` : ""}
+                  (w, i) => `<div class="worker${w.task ? "" : " is-idle"}">
+              <strong>${zh ? `${i + 1}号` : i + 1}${w.isSkilled ? uiIcon("skill") : ""}</strong>
+              <span>${w.task ? `${gameIcon(w.task, "art-xs")}${tGoodShort(w.task)}` : t("worker_idle")}</span>
+              ${!w.task ? `<button type="button" class="text-link" data-focus-key="fire-${g.type}-${i}" onclick="fireWorker('${g.type}',${i})">${t("btn_release")}</button>` : ""}
             </div>`,
                 )
                 .join("")
-            : `<p class="roster-empty">${t("no_artisans_yet", { guild: zh ? g.title : g.title.toLowerCase() })}</p>`
+            : `<p class="quiet">${t("no_artisans_yet", { guild: zh ? g.title : g.title.toLowerCase() })}</p>`
         }
       </div>
+      <div class="guild-tasks">
+        ${g.tasks
+          .map((taskKey) => {
+            const mats = Object.entries(RECIPES[taskKey].materials);
+            const canCraft =
+              !!nextIdle &&
+              mats.every(([m, n]) => (game.inventory[m] || 0) >= n);
+            return `<button type="button" class="task" data-focus-key="assign-${g.type}-${taskKey}" onclick="assignTask('${g.type}','${taskKey}')" ${canCraft ? "" : "disabled"}>
+            ${gameIcon(taskKey, "art-md")}
+            <span class="row-copy"><strong>${t("craft_good", { good: tGoodShort(taskKey) })}</strong><span>${mats.map(([m, n]) => `${tGoodShort(m)} ${game.inventory[m] || 0}/${n}`).join(zh ? "，" : ", ")}</span></span>
+            <span class="task-yield">+${yieldAmt}</span>
+          </button>`;
+          })
+          .join("")}
+      </div>
       <div class="guild-foot">
-        <button type="button" class="btn btn-brass btn-sm btn-block" data-focus-key="hire-${g.type}" onclick="hireWorker('${g.type}')">${g.hire} · ${tGold(wage)}</button>
-        <span class="hire-reserve${afterHire < 0 ? " is-neg" : ""}">${t("after_hire", { left: remainingGold(afterHire) })}</span>
+        <button type="button" class="btn btn-tint btn-block" data-focus-key="hire-${g.type}" onclick="hireWorker('${g.type}')">${t("hire_for", { who: g.hire, n: wage })}</button>
+        <span class="quiet${afterHire < 0 ? " is-bad" : ""}">${t("after_hire", { left: remainingGold(afterHire) })}</span>
       </div>
     </article>`;
     })
     .join("");
 
   p.innerHTML = `
-    ${stageHeader(t("h_artisans"), rightHtml)}
+    ${stageHeader(t("h_artisans"), tools)}
     <div class="stage-body">
-      <div class="workshop-3x1">${colsHtml}</div>
+      <div class="guilds">${cols}</div>
     </div>
   `;
 }
 
 function renderEvent(p) {
   const out = game.eventOutcome;
+  const deltaMarks = { gold: "coin", rep: "star", intel: "lightbulb" };
   const rawEv =
     game.currentEvent ||
     (out ? EVENTS.find((e) => e.id === out.eventId) : null);
@@ -643,37 +576,34 @@ function renderEvent(p) {
   const laneName = game.selectedLane
     ? tLane(game.selectedLane).name
     : t("open_water");
-  const rightPane = out
-    ? `<article class="event-outcome-card card" aria-live="polite">
-        <div class="event-outcome-top">
-          <span class="chip chip-jade">${uiIcon("check")} ${t("outcome_resolved")}</span>
+  const right = out
+    ? `<article class="event-result tile" aria-live="polite">
+        <div class="event-result-copy">
+          <span class="chip chip-ok">${uiIcon("check")}${t("outcome_resolved")}</span>
           <h2>${escapeHtml(choiceLabel)}</h2>
-          <p class="event-outcome-msg">${escapeHtml(outMsg)}</p>
+          <p>${escapeHtml(outMsg)}</p>
         </div>
-        <div class="event-outcome-deltas">
-          <span class="section-label">${t("changes_fleet")}</span>
-          <div class="event-tag-row">
-            ${out.deltas.map((d) => `<span class="event-tag is-${d.tone}">${d.icon ? gameIcon(d.icon, "art-xs") : ""}<span>${escapeHtml(tEventDeltaText(d))}</span></span>`).join("")}
+        <div class="event-fx">
+          <h3>${t("changes_fleet")}</h3>
+          <div class="deltas">
+            ${out.deltas.map((d) => `<span class="delta is-${d.tone}">${d.icon ? gameIcon(d.icon, "art-sm") : `<span class="delta-mark" aria-hidden="true">${uiIcon(deltaMarks[d.kind] || "check")}</span>`}<span>${escapeHtml(tEventDeltaText(d))}</span></span>`).join("")}
           </div>
-        </div>
-        <div class="event-outcome-foot">
-          <span class="event-next-hint">${uiIcon("arrowRight")}<span>${t("next_up_orders")}</span></span>
         </div>
       </article>`
     : `<div class="event-choices" role="group" aria-label="${t("aria_encounter_choices")}">
         ${ev.choices
           .map((ch, i) => {
             const ok = !ch.condition || ch.condition();
-            const tagsHtml = (ch.tags || []).length
-              ? `<div class="event-tag-row">${ch.tags.map((tg) => `<span class="event-tag is-${tg.tone}">${escapeHtml(tg.text)}</span>`).join("")}</div>`
+            const tags = (ch.tags || []).length
+              ? `<span class="tag-row">${ch.tags.map((tg) => `<span class="tag is-${tg.tone}">${escapeHtml(tg.text)}</span>`).join("")}</span>`
               : "";
-            return `<button type="button" class="event-opt" data-focus-key="event-opt-${i}" onclick="resolveEventChoice(${i})" ${!ok ? "disabled" : ""}>
-            <span class="event-opt-main">
-              <span class="event-opt-label">${ch.label}</span>
-              ${tagsHtml}
+            return `<button type="button" class="event-opt tile" data-focus-key="event-opt-${i}" onclick="resolveEventChoice(${i})" ${!ok ? "disabled" : ""}>
+            <span class="event-opt-copy">
+              <span class="event-opt-name">${ch.label}</span>
+              ${tags}
               <span class="event-opt-detail">${ch.detail}</span>
             </span>
-            <span class="event-opt-cta">${ok ? t("btn_choose") : t("btn_locked")}</span>
+            <span class="event-opt-go" aria-hidden="true">${ok ? uiIcon("arrowRight") : uiIcon("lock")}</span>
           </button>`;
           })
           .join("")}
@@ -682,21 +612,16 @@ function renderEvent(p) {
   p.innerHTML = `
     ${stageHeader(t(out ? "h_event_out" : "h_event"))}
     <div class="stage-body">
-      <div class="event-rect">
-        <article class="event-story slate-card">
-          <span class="chip chip-dark is-gold">${laneName}</span>
-          <div class="event-story-center">
-            <div class="event-art-frame">${gameIcon(storyId, "art-xl")}</div>
-            <h2 class="event-title">${storyTitle}</h2>
-            <p class="event-text">${storyText}</p>
-          </div>
-          <div class="event-status-bar">
-            <span>${t("hud_gold")} <b>${tGold(game.money)}</b></span>
-            <span>${t("stat_cargo")} <b>${cargoCount()}</b></span>
-            <span>${t("stat_hull")} <b>${tLevel(game.shipLevel)}</b></span>
+      <div class="event">
+        <article class="event-story tile">
+          <div class="event-scene">${gameIcon(storyId, "art-xl")}</div>
+          <div class="event-story-copy">
+            <span class="chip">${laneName}</span>
+            <h2>${storyTitle}</h2>
+            <p>${storyText}</p>
           </div>
         </article>
-        ${rightPane}
+        ${right}
       </div>
     </div>
   `;
@@ -740,121 +665,88 @@ function renderOrders(p) {
     }
   }
   const plan = readyPool.filter((o, i) => bestMask & (1 << i));
-  const dock = dockProjection();
-  const reserved = new Set(plan.flatMap((o) => o.resources.map((r) => r.type)));
-
-  const orderCards = sorted.slice(0, 5).map((o) => {
+  const tickets = sorted.slice(0, 5).map((o, idx) => {
     const completed = game.completedOrders.has(o.id);
     const canComplete = orderCanFulfill(o);
     const prev = getOrderPreview(o);
-    const preferred = plan.includes(o);
-    const conflict =
-      canComplete &&
-      !preferred &&
-      prev.netProfit > 0 &&
-      o.resources.some((r) => reserved.has(r.type));
-    const goodsList = o.resources.map((r) => r.type).join(",");
-
-    const manifestInner =
-      o.resources.length === 1
-        ? (() => {
-            const r = o.resources[0];
-            const have = game.inventory[r.type] || 0;
-            const met = have >= r.required;
-            const pct = Math.min(
-              100,
-              Math.round((have / Math.max(1, r.required)) * 100),
-            );
-            return `<div class="manifest-single">
-            <div class="manifest-badge">${gameIcon(r.type, "art-lg")}</div>
-            <div class="manifest-single-info">
-              <div class="manifest-single-top">
-                <span class="manifest-name">${tGoodShort(r.type)}</span>
-                <span class="qty-pill">×${r.required}</span>
-              </div>
-              <span class="manifest-sub ${met ? "is-met" : "is-missing"}">${met ? t("in_hold_ready", { have }) : t("need_more", { n: r.required - have })}</span>
-              <div class="fill-track"><div class="fill-bar${met ? " is-met" : ""}" style="width:${pct}%"></div></div>
-            </div>
-          </div>`;
-          })()
-        : `<div class="line-list">${o.resources
-            .map((r) => {
-              const have = game.inventory[r.type] || 0;
-              const met = have >= r.required;
-              return `<div class="line-row ${met ? "is-met" : "is-missing"}">
-            <span class="line-left">${gameIcon(r.type, "art-sm")}<span>${tGoodShort(r.type)} <span class="line-qty">×${r.required}</span></span></span>
-            <span class="line-right">${met ? `${uiIcon("check")}${have}` : t("need_short", { n: r.required - have })}</span>
-          </div>`;
-            })
-            .join("")}</div>`;
-
-    const stateTag = completed
-      ? ""
-      : preferred
-        ? `<span class="order-state-tag">${uiIcon("check")} ${t("tag_best_payout")}</span>`
-        : conflict
-          ? `<span class="order-state-tag">${t("tag_shares_cargo")}</span>`
-          : "";
-
+    const best = plan.includes(o);
+    const port = tPortShort(o.demandPort);
+    const many = o.resources.length > 1;
+    const lines = o.resources
+      .map((r) => {
+        const have = completed
+          ? r.required
+          : Math.min(game.inventory[r.type] || 0, r.required);
+        const met = have >= r.required;
+        return `<div class="need">${gameIcon(r.type, "art-fill need-art")}<div class="need-copy"><strong>${tGoodShort(r.type)}</strong><span class="${met ? "is-good" : "is-bad"}">${t("need_line", { have, need: r.required })}</span></div></div>`;
+      })
+      .join("");
+    const sep = isZh() ? "，" : ", ";
+    const math = `<span class="math-pays">${t("math_pays", { n: prev.reward })}${sep}</span>${[
+      t("math_ship", { n: prev.transport }),
+      prev.totalVat > 0 ? t("math_vat", { n: prev.totalVat }) : "",
+      prev.grantsRelic ? t("math_relic") : "",
+    ]
+      .filter(Boolean)
+      .join(sep)}`;
     const stamped =
       window._lastStamp &&
       window._lastStamp.kind === "order" &&
       window._lastStamp.id === o.id &&
       Date.now() - window._lastStamp.at < 450;
-    return `<article data-order-id="${o.id}" data-goods="${goodsList}" class="slot-card order-card${preferred ? " is-recommended" : ""}${completed ? " is-done" : canComplete ? " is-ready" : ""}${o.isElite ? " is-elite" : ""}${stamped ? " is-stamped" : ""}">
-      <div class="slot-head">
-        ${portTitle("mapPin", tPortShort(o.demandPort))}
-        <div class="slot-tools">
-          ${o.isElite ? `<span class="chip chip-gilt">${uiIcon("trophy")} ${t("chip_elite")}</span>` : ""}
-          ${o.isSurge ? `<span class="chip chip-danger">+25%</span>` : ""}
-          ${o.isIntel ? `<span class="chip chip-jade">${uiIcon("sparkle")} ${t("chip_rumor")}</span>` : ""}
-        </div>
-      </div>
-      <div class="manifest-body">
-        ${manifestInner}
-        <div class="order-meta-line">
-          <span>${t("lbl_reward")} <b>${tGold(prev.reward)}</b></span>
-          <span>${t("lbl_freight")} <b class="${prev.transport > 0 ? "is-neg" : ""}">${prev.transport > 0 ? `-${tGold(prev.transport)}` : tGold(0)}</b></span>
-          ${prev.totalVat > 0 ? `<span>${t("lbl_vat")} <b class="is-neg">-${tGold(prev.totalVat)}</b></span>` : ""}
-          ${stateTag}
-        </div>
-      </div>
-      <div class="slot-foot-bar">
-        <div class="slot-price-col">
-          <div class="order-payout-row">
-            <span class="slot-total tnum ${netGoldTone(prev.netProfit)}">${tSignedGold(prev.netProfit)}</span>
-            <span class="order-rep-pill tnum" title="${t("rep_pill_tip")}">+${tRep(prev.repGain)}${prev.grantsRelic ? t("order_relic_suffix") : ""}</span>
-          </div>
-          <button type="button" class="text-link" data-focus-key="order-breakdown-${o.id}" onclick="showOrderDetailModal(${o.id})">${uiIcon("info")}<span>${t("btn_breakdown")}</span></button>
-        </div>
+    const flags = [
+      o.isElite ? t("chip_elite") : "",
+      o.isSurge ? t("chip_surge") : "",
+      o.isIntel ? t("chip_rumor") : "",
+    ]
+      .filter(Boolean)
+      .map((x) => `<span class="flag">${x}</span>`)
+      .join("");
+    const cta = canComplete
+      ? best && plan.length === 1
+        ? t("btn_ship_best")
+        : o.isElite
+          ? t("btn_claim_elite")
+          : t("btn_ship_order")
+      : t("btn_missing_cargo");
+    const dots = sorted
+      .slice(0, 5)
+      .map((_, j) => `<i${j === idx ? ' class="is-now"' : ""}></i>`)
+      .join("");
+    return `<div class="ticket-slide"><div class="slide-dots" aria-hidden="true">${dots}</div><article data-order-id="${o.id}" data-goods="${o.resources.map((r) => r.type).join(",")}" data-port="${PORT_KEYS[o.demandPort] || ""}" class="ticket slot-card order-card${best ? " is-best" : ""}${completed ? " is-done" : canComplete ? " is-ready" : ""}${stamped ? " is-stamped" : ""}" aria-label="${port}">
+      <div class="stall-head"><h2>${port}</h2>${flags ? `<span class="flags">${flags}</span>` : ""}</div>
+      <div class="needs${many ? " is-many" : ""}">${lines}</div>
+      <div class="perf" aria-hidden="true"></div>
+      <div class="ticket-foot">
+        <div class="pay"><span class="${netGoldTone(prev.netProfit) === "is-neg" ? "is-bad" : ""}" aria-label="${t("hud_gold")} ${prev.netProfit}">${uiIcon("coin")}${prev.netProfit}</span><span aria-label="${t("hud_rep")} ${prev.repGain}">${uiIcon("star")}${prev.repGain}</span></div>
+        <button type="button" class="math" data-focus-key="order-breakdown-${o.id}" onclick="showOrderDetailModal(${o.id})" title="${t("btn_breakdown")}">${math}</button>
         ${
           completed
-            ? `<span class="btn btn-done btn-sm">${uiIcon("check")}<span>${t("btn_shipped")}</span></span>`
-            : `<button type="button" class="btn ${preferred ? "btn-primary" : "btn-secondary"} btn-sm" data-focus-key="order-complete-${o.id}" onclick="completeOrder(game.customerCards[${o.id}])" ${!canComplete ? "disabled" : ""}>${canComplete ? (o.isElite ? t("btn_claim_elite") : t("btn_ship_order")) : t("btn_missing")}</button>`
+            ? `<span class="btn btn-done btn-block">${uiIcon("check")}<span>${t("btn_shipped")}</span></span>`
+            : `<button type="button" class="btn ${best ? "btn-gold" : "btn-tint"} btn-block" data-focus-key="order-complete-${o.id}" onclick="completeOrder(game.customerCards[${o.id}])" ${!canComplete ? "disabled" : ""}>${cta}</button>`
         }
       </div>
-    </article>`;
+    </article></div>`;
   });
 
-  const summaryTile = `<aside class="desk-slot slate-card" aria-label="${t("aria_manifest_summary")}">
-    <div class="desk-slot-head">
-      <h3>${t("manifest_summary")}</h3>
-      <span class="chip chip-dark is-jade">${t("shipped_count", { n: game.orderCount })}</span>
-    </div>
-    <div class="desk-body">
-      <div class="desk-kpi-stack">
-        <div class="desk-kpi"><span>${t("kpi_best_set")}</span><strong class="${readyProfit > 0 ? "is-pos" : ""}">${plan.length ? `${plan.length} · ${tSignedGold(readyProfit)}` : t("kpi_none_ready")}</strong></div>
-        <div class="desk-kpi"><span>${t("kpi_at_dock")}</span><strong class="${dock.shortage ? "is-neg" : ""}">${dock.shortage ? t("kpi_short", { gold: tGold(dock.shortage) }) : t("kpi_left", { gold: tGold(dock.after) })}</strong></div>
-        <div class="desk-kpi"><span>${t("kpi_after_ship")}</span><strong class="is-gilt">${remainingGold(dock.after + readyProfit)}</strong></div>
-      </div>
-    </div>
-    <p class="desk-note">${t("orders_foot_note", { wages: tGold(dock.wages), maint: tGold(dock.maint), n: readyOrders.length })}</p>
-  </aside>`;
+  const n = readyOrders.length;
+  const k = plan.length;
+  const tip = !n
+    ? t(game.orderCount ? "tip_orders_done" : "tip_orders_none")
+    : n === 1
+      ? t("tip_orders_one")
+      : !k
+        ? t("tip_orders_loss", { n })
+        : k === n
+          ? t("tip_orders_all", { n })
+          : k === 1
+            ? t("tip_orders_pick", { n })
+            : t("tip_orders_some", { n, k });
 
   p.innerHTML = `
-    ${stageHeader(t("h_orders"))}
+    ${stageHeader(t("h_orders"), "", `<p>${tip}</p>`)}
     <div class="stage-body">
-      <div class="board-3x2">${orderCards.join("")}${summaryTile}</div>
+      <div class="tickets" data-swipe>${tickets.join("")}</div>
     </div>
   `;
 }
@@ -863,48 +755,39 @@ function renderMaintenance(p) {
   const { wages, maint, after, shortage } = dockProjection();
   const upkeepShown = game.maintenancePaid ? getEffectiveMaintCost() : maint;
   const tax = calcIncomeTax(game.roundRevenue - game.roundCosts - maint);
-  const ship = tShip(
-    SHIP_TYPES.find((s) => s.id === game.shipTypeId) || SHIP_TYPES[0],
-  );
-  const receipt = Object.entries(game.dockDelivery || {})
-    .map(
-      ([type, qty]) =>
-        `<span class="delivery-chip">${gameIcon(type, "art-xs")} ${tGoodShort(type)} ×${qty}</span>`,
-    )
-    .join("");
+  const delivered = Object.entries(game.dockDelivery || {});
   p.innerHTML = `
     ${stageHeader(t("h_maint"))}
     <div class="stage-body">
-      <div class="dock-rect">
-        <section class="dock-left-plate slate-card">
-          <div class="dock-left-hero">
-            <div class="ship-hero-medallion">${gameIcon(ship.id, "art-xl")}</div>
-            <div>
-              <span class="chip chip-dark is-gold">${t("voyage_n", { n: game.currentRound })} · ${ship.name}</span>
-              <h2>${shortage ? t("dock_short_title") : game.maintenancePaid ? t("dock_settled_title") : t("dock_arrived_title")}</h2>
-            </div>
+      <div class="berth">
+        <section class="tile berth-side">
+          <h2>${shortage ? t("dock_short_title") : game.maintenancePaid ? t("dock_settled_title") : t("dock_arrived_title")}</h2>
+          <div class="berth-stats">
+            <div><b>${game.orderCount}</b><span>${t("dock_orders_shipped")}</span></div>
+            <div><b>${game.roundRevenue}</b><span>${t("dock_revenue")}</span></div>
+            <div><b>${game.roundCosts}</b><span>${t("dock_costs")}</span></div>
           </div>
-          <div class="dock-delivery-block">
-            <span class="section-label">${t("dock_deliveries")}</span>
-            <div class="dock-deliveries">${receipt || `<span class="modal-footnote">${t("dock_no_deliveries")}</span>`}</div>
-          </div>
-          <div class="dock-voyage-stats">
-            <div><span>${t("dock_orders_shipped")}</span><strong>${game.orderCount}</strong></div>
-            <div><span>${t("dock_revenue")}</span><strong class="is-pos">${tGold(game.roundRevenue)}</strong></div>
-            <div><span>${t("dock_costs")}</span><strong>${tGold(game.roundCosts)}</strong></div>
+          <div class="berth-shelf">
+            <h3>${t("dock_deliveries")}</h3>
+            ${
+              delivered.length
+                ? `<div class="berth-goods">${delivered.map(([good, qty]) => `<div class="berth-good">${gameIcon(good, "art-xl")}<span class="row-copy"><strong>${tGoodShort(good)}</strong><span>×${qty}</span></span></div>`).join("")}</div>`
+                : `<p class="berth-none"><span class="socket-mark" aria-hidden="true">${uiIcon("package")}</span><span>${t("dock_no_deliveries")}</span></p>`
+            }
           </div>
         </section>
-        <section class="dock-right-ledger card" aria-label="${t("aria_dock_upkeep")}">
-          <div>
-            <h3>${t("dock_receipt")}</h3>
-            <dl class="account-lines" style="margin-top:10px">
-              <div><dt>${t(wages ? "dock_wages_due" : "dock_wages_paid")}</dt><dd>${wages ? `-${tGold(wages)}` : tGold(game.workerWages)}</dd></div>
-              <div><dt>${t("dock_gold_hand")}</dt><dd>${tGold(game.money)}</dd></div>
-              <div><dt>${game.maintenancePaid ? t("dock_maint_paid") : t("dock_maint_due")}</dt><dd>${upkeepShown ? `-${tGold(upkeepShown)}` : tGold(0)}</dd></div>
-              <div class="balance-line${shortage ? " is-neg" : ""}"><dt>${shortage ? t("dock_shortfall") : t("dock_left_yard")}</dt><dd>${tGold(Math.abs(after))}</dd></div>
-            </dl>
-          </div>
-          <p class="dock-note">${shortage ? t(isMpActive() ? "dock_short_note_mp" : "dock_short_note") : t("dock_tax_note", { tax: tGold(tax) })}</p>
+        <section class="tile receipt" aria-label="${t("aria_dock_upkeep")}">
+          <h2>${t("dock_receipt")}</h2>
+          <dl>
+            <div><dt>${t(wages ? "dock_wages_due" : "dock_wages_paid")}</dt><dd>${wages || game.workerWages}</dd></div>
+            <div><dt>${t("dock_gold_hand")}</dt><dd>${game.money}</dd></div>
+            <div><dt>${game.maintenancePaid ? t("dock_maint_paid") : t("dock_maint_due")}</dt><dd>${upkeepShown}</dd></div>
+          </dl>
+          <div class="perf" aria-hidden="true"></div>
+          <dl class="receipt-total${shortage ? " is-bad" : ""}">
+            <div><dt>${shortage ? t("dock_shortfall") : t("dock_left_yard")}</dt><dd>${uiIcon("coin")}${shortage ? Math.abs(shortage) : after}</dd></div>
+          </dl>
+          <p class="quiet">${shortage ? t(isMpActive() ? "dock_short_note_mp" : "dock_short_note") : t("dock_tax_note", { tax: tGold(tax) })}</p>
         </section>
       </div>
     </div>
@@ -920,100 +803,52 @@ function renderShipyard(p) {
   const maxSlots = getMaxModuleSlots();
   const slotsFull = maxSlots > 0 && game.equippedModules.length >= maxSlots;
   const canDraft = maxSlots > 0;
-  const ship = tShip(
-    SHIP_TYPES.find((s) => s.id === game.shipTypeId) || SHIP_TYPES[0],
-  );
-  const estTax = getPendingObligations().tax;
   const postUpgTax = affordable
     ? calcIncomeTax(game.roundRevenue - game.roundCosts - upgCost)
     : 0;
   const extraSlots = game.shipTypeId === "treasure_carrack" ? 1 : 0;
-  const totalBays = Math.max(3, maxSlots);
-  const bayRows = [];
-  for (let i = 0; i < totalBays; i++) {
+  const totalBays = Math.max(3, maxSlots, 3 + extraSlots);
+  const bays = Array.from({ length: totalBays }, (_, i) => {
     const m = game.equippedModules[i];
-    const num = `0${i + 1}`;
     if (m) {
       const lm = tModule(m);
-      bayRows.push(
-        `<div class="installed-row"><span class="bay-idx">${num}</span>${gameIcon(m.id, "art-md")}<div class="installed-copy"><strong>${lm.name}</strong><span>${lm.desc}</span></div></div>`,
-      );
-    } else if (i < maxSlots) {
-      bayRows.push(
-        `<div class="installed-row is-empty"><span class="bay-idx">${num}</span><div class="installed-copy"><strong>${t("open_bay")}</strong><span>${t("open_bay_sub")}</span></div></div>`,
-      );
-    } else {
-      const needLv = Math.max(1, Math.min(3, i + 1 - extraSlots));
-      bayRows.push(
-        `<div class="installed-row is-locked-bay"><span class="bay-idx">${num}</span><div class="installed-copy"><strong>${t("locked_bay")}</strong><span>${t("locked_bay_sub", { lv: needLv })}</span></div></div>`,
-      );
+      return `<div class="socket is-fitted">${gameIcon(m.id, "art-lg")}<strong>${lm.name}</strong><span>${lm.desc}</span></div>`;
     }
-  }
-  const baneStrip = game.banes.length
-    ? `<div class="bane-strip"><span>${t(game.banes.length === 1 ? "active_bane_one" : "active_bane_many", { cost: tGold(BANE_CLEANSE_COST) })}</span><div class="bane-actions">${game.banes
-        .map((id) => {
-          const lb = tBane(id);
-          return `<button type="button" class="btn btn-risk-outline btn-sm" onclick="cleanseBane('${id}')">${gameIcon(id, "art-xs")}<span>${t("btn_cleanse", { name: lb.name })}</span></button>`;
-        })
+    if (i < maxSlots)
+      return `<div class="socket is-open"><span class="socket-mark">${uiIcon("plus")}</span><strong>${t("slot_open")}</strong></div>`;
+    const needLv = Math.max(1, Math.min(3, i + 1 - extraSlots));
+    return `<div class="socket"><span class="socket-mark">${needLv}</span><strong>${t("slot_opens_at", { lv: needLv })}</strong></div>`;
+  }).join("");
+  const banes = game.banes.length
+    ? `<div class="banes"><strong>${t(game.banes.length === 1 ? "active_bane_one" : "active_bane_many", { cost: tGold(BANE_CLEANSE_COST) })}</strong><div class="bane-actions">${game.banes
+        .map(
+          (id) =>
+            `<button type="button" class="btn btn-flat" data-focus-key="cleanse-${id}" onclick="cleanseBane('${id}')">${gameIcon(id, "art-xs")}<span>${t("btn_cleanse", { name: tBane(id).name })}</span></button>`,
+        )
         .join("")}</div></div>`
     : "";
 
   p.innerHTML = `
-    ${stageHeader(t("h_shipyard"), `<button type="button" class="chip chip-gilt chip-btn tnum" onclick="showGlossaryModal('tax')" title="${t("tax_tip")}">${t("est_income_tax", { tax: tGold(estTax) })}</button>`)}
+    ${stageHeader(t("h_shipyard"), "", `<button type="button" class="say-link" onclick="showGlossaryModal('tax')" title="${t("tax_tip")}"><span>${t("say_tax")}</span></button>`)}
     <div class="stage-body">
-      ${baneStrip}
-      <div class="shipyard-rect">
-        <div class="yard-left">
-          <section class="ship-hero slate-card">
-            <div class="ship-hero-left">
-              <div class="ship-hero-medallion">${gameIcon(ship.id, "art-xl")}</div>
-              <div>
-                <div class="ship-hero-name">${ship.name}</div>
-                <div class="ship-hero-meta">${t("hull_of_3", { lv: game.shipLevel, effect: ship.effectLabel })}</div>
-                <div class="level-pips" aria-label="${tHullLevel(game.shipLevel)}">${[0, 1, 2].map((i) => `<span class="level-pip${i < game.shipLevel ? " is-on" : ""}"></span>`).join("")}</div>
-              </div>
-            </div>
-            <span class="chip chip-dark ${maxSlots > 0 ? "is-jade" : ""}">${maxSlots > 0 ? t("bays_fitted", { used: game.equippedModules.length, max: maxSlots }) : t("bays_locked")}</span>
-          </section>
-          <article class="yard-installed card">
-            <div class="installed-head">
-              <h3>${t("module_bays")}</h3>
-              <span>${t(maxSlots === 1 ? "bays_in_use_one" : "bays_in_use_many", { used: game.equippedModules.length, max: maxSlots })}</span>
-            </div>
-            <div class="installed-grid" style="--bays:${totalBays}">${bayRows.join("")}</div>
-          </article>
-        </div>
-        <div class="yard-right">
-          <article class="yard-action-card card">
-            <div>
-              <span class="section-label">${t("yard_upgrade_lbl")}</span>
-              <h3>${canUpgrade ? t("yard_upgrade_h", { lv: game.shipLevel + 1 }) : t("yard_upgrade_max_h")}</h3>
-              <p>${canUpgrade ? t("yard_upgrade_p") : t("yard_upgrade_max_p")}</p>
-            </div>
-            <div>
-              <div class="yard-forecast">
-                <span>${t("yard_carry", { gold: tGold(Math.max(0, game.money - estTax)) })}</span>
-                ${affordable ? `<span>${t("yard_after_upg", { gold: tGold(Math.max(0, game.money - upgCost - postUpgTax)) })}</span>` : ""}
-              </div>
-              ${
-                canUpgrade
-                  ? `<button type="button" class="btn ${affordable ? "btn-upgrade" : "btn-secondary"} btn-block" data-focus-key="ship-upgrade" onclick="upgradeShip()" ${!affordable && !isMpActive() ? "disabled" : ""}>${affordable ? t("btn_upgrade_ship", { gold: tGold(upgCost) }) : t("need_gold", { gold: tGold(upgCost) })}</button>`
-                  : `<span class="btn btn-done btn-block">${uiIcon("check")}<span>${t("btn_max_hull")}</span></span>`
-              }
-            </div>
-          </article>
-          <article class="yard-action-card card">
-            <div>
-              <div class="yard-label-row">
-                <span class="section-label">${t("yard_mod_lbl")}</span>
-                ${canDraft ? `<span class="chip chip-jade">${t("chip_free_0g")}</span>` : ""}
-              </div>
-              <h3>${slotsFull ? t("yard_mod_swap_h") : canDraft ? t("yard_mod_free_h") : t("bays_locked")}</h3>
-              <p>${slotsFull ? t("yard_mod_swap_p") : canDraft ? t("yard_mod_free_p") : t("yard_mod_lock_p")}</p>
-            </div>
-            <button type="button" class="btn btn-upgrade btn-block" data-focus-key="ship-draft" onclick="startModuleDrafting()" ${!canDraft ? "disabled" : ""}>${!canDraft ? t("btn_upgrade_first") : slotsFull ? t("btn_draft_swap") : t("btn_draft_free")}</button>
-          </article>
-        </div>
+      ${banes}
+      <div class="sockets" style="--bays:${totalBays}" aria-label="${t("module_bays")}">${bays}</div>
+      <div class="yard">
+        <section class="tile yard-card">
+          <h2>${canUpgrade ? t("yard_up_h", { lv: game.shipLevel + 1 }) : t("yard_up_max_h")}</h2>
+          <div class="level-pips" aria-label="${tHullLevel(game.shipLevel)}" role="img">${[0, 1, 2].map((i) => `<i${i < game.shipLevel ? ' class="is-on"' : ""}></i>`).join("")}</div>
+          <p>${canUpgrade ? t("yard_up_p", { n: maxSlots + 1 }) : t("yard_up_max_p")}${affordable ? ` ${t("yard_up_left", { n: Math.max(0, game.money - upgCost - postUpgTax) })}` : ""}</p>
+          ${
+            canUpgrade
+              ? `<button type="button" class="btn btn-tint btn-lg btn-block" data-focus-key="ship-upgrade" onclick="upgradeShip()" ${!affordable && !isMpActive() ? "disabled" : ""}>${t(affordable ? "yard_up_btn" : "btn_needs", { n: upgCost })}</button>`
+              : `<span class="btn btn-done btn-lg btn-block">${uiIcon("check")}<span>${t("yard_up_max_btn")}</span></span>`
+          }
+        </section>
+        <section class="tile yard-card">
+          <h2>${slotsFull ? t("yard_mod_swap_h") : canDraft ? t("h_mod_draft") : t("bays_locked")}</h2>
+          <p>${slotsFull ? t("yard_mod_swap_p") : canDraft ? t("yard_draft_p") : t("yard_mod_lock_p")}</p>
+          <button type="button" class="btn btn-gold btn-lg btn-block" data-focus-key="ship-draft" onclick="startModuleDrafting()" ${!canDraft ? "disabled" : ""}>${!canDraft ? t("btn_upgrade_first") : slotsFull ? t("yard_swap_btn") : t("yard_draft_btn")}</button>
+        </section>
       </div>
     </div>
   `;
@@ -1028,40 +863,34 @@ function renderModuleDraft(p) {
       : 0;
   const canChange = !game.moduleRerollUsed;
   const isSwap = getMaxModuleSlots() - game.equippedModules.length <= 0;
-  const romans = isZh() ? ["一", "二", "三"] : ["I", "II", "III"];
-  const right = `<button type="button" class="btn btn-ghost btn-sm" data-focus-key="module-back" onclick="game.phase=4;render()">${uiIcon("arrowLeft")}<span>${t("btn_back")}</span></button><button type="button" class="btn btn-brass btn-sm" data-focus-key="module-reroll" onclick="changeModuleBatch()" ${!canChange ? "disabled" : ""}>${uiIcon("refresh")}<span>${canChange ? t("reroll_free") : t("reroll_used")}</span></button>`;
+  const tools = `<button type="button" class="btn btn-flat" data-focus-key="module-back" onclick="game.phase=4;render()">${uiIcon("arrowLeft")}<span>${t("btn_back")}</span></button><button type="button" class="btn btn-flat" data-focus-key="module-reroll" onclick="changeModuleBatch()" ${!canChange ? "disabled" : ""}>${uiIcon("refresh")}<span>${canChange ? t("reroll_free_for") : t("reroll_used")}</span></button>`;
   p.innerHTML = `
-    ${stageHeader(isSwap ? t("h_mod_swap_draft") : t("h_mod_draft"), right)}
+    ${stageHeader(isSwap ? t("h_mod_swap_draft") : t("h_mod_draft"), tools)}
     <div class="stage-body">
-      <div class="draft-grid" role="radiogroup" aria-label="${t("aria_ship_modules")}">
+      <div class="picks" role="radiogroup" aria-label="${t("aria_ship_modules")}">
         ${choices
           .map((raw, i) => {
             const m = tModule(raw);
-            const active = i === selIdx;
-            const fit = getModuleFit(raw);
-            return `<button type="button" class="draft-card${active ? " is-selected" : ""}" role="radio" aria-checked="${active}" data-focus-key="draft-module-${i}" onclick="pickDraft('module',${i})">
-            <div class="draft-head">
-              <span class="draft-num">${romans[i] || i + 1}</span>
-              <span class="chip">${isSwap ? t("chip_perm_swap") : t("chip_perm_bay")}</span>
-              <span class="draft-radio">${uiIcon("check")}</span>
-            </div>
-            <div class="draft-art-plate">${gameIcon(m.id, "art-xl")}</div>
-            <div class="draft-title-block">
-              <span class="draft-title">${m.name}</span>
-              <span class="fit-pill is-${fit.tone}">${fit.label}</span>
-            </div>
-            <div class="draft-body-wrap">
-              <ul class="effect-list">
-                <li class="effect-item"><span class="effect-dot"></span><span><strong>${t("lbl_gain")}</strong> ${m.gain || m.desc}</span></li>
-                ${
+            return buildPickHTML({
+              kind: "module",
+              id: i,
+              key: `draft-module-${i}`,
+              active: i === selIdx,
+              name: m.name,
+              fit: getModuleFit(raw),
+              effects: {
+                icon: m.id,
+                rows: [
+                  { text: m.gain || m.desc },
                   m.tradeoff
-                    ? `<li class="effect-item is-con"><span class="effect-dot"></span><span><strong>${t("lbl_tradeoff")}</strong> ${m.tradeoff}</span></li>`
-                    : `<li class="effect-item is-note"><span class="effect-dot"></span><span>${t("mod_no_downside")}</span></li>`
-                }
-              </ul>
-            </div>
-            <div class="draft-state-bar">${active ? t("mod_selected") : t("mod_select")}</div>
-          </button>`;
+                    ? {
+                        text: `<b>${t("lbl_tradeoff")}</b> ${m.tradeoff}`,
+                        tone: "bad",
+                      }
+                    : null,
+                ].filter(Boolean),
+              },
+            });
           })
           .join("")}
       </div>
@@ -1077,26 +906,21 @@ function renderModuleSwap(p) {
   }
   const newMod = tModule(rawNew);
   p.innerHTML = `
-    ${stageHeader(t("h_mod_swap", { name: newMod.name }), `<button type="button" class="btn btn-ghost btn-sm" onclick="game.phase='module_draft';render()">${uiIcon("arrowLeft")}<span>${t("btn_back")}</span></button>`)}
+    ${stageHeader(t("h_mod_swap", { name: newMod.name }), `<button type="button" class="btn btn-flat" data-focus-key="module-back" onclick="game.phase='module_draft';render()">${uiIcon("arrowLeft")}<span>${t("btn_back")}</span></button>`)}
     <div class="stage-body">
-      <div class="swap-incoming slate-card">
-        ${gameIcon(newMod.id, "art-md")}
-        <div>
-          <span class="section-label">${t("swap_incoming")}</span>
-          <strong>${newMod.name}</strong>
-          <p class="item-desc">${newMod.desc}</p>
-        </div>
+      <div class="swap-in tile">
+        ${gameIcon(newMod.id, "art-lg")}
+        <div class="row-copy"><span>${t("swap_incoming")}</span><strong>${newMod.name}</strong><span>${newMod.desc}</span></div>
       </div>
-      <p class="swap-alert">${t("swap_alert")}</p>
-      <div class="swap-grid">
+      <p class="swap-note">${t("swap_alert")}</p>
+      <div class="picks is-swap">
         ${game.equippedModules
           .map((raw, i) => {
             const m = tModule(raw);
-            return `<article class="swap-card card">
-          ${gameIcon(m.id, "art-xl")}
-          <div class="swap-card-title">${t("swap_remove", { name: m.name })}</div>
-          <p class="draft-desc">${m.desc}</p>
-          <button type="button" class="btn btn-danger btn-sm btn-block" aria-label="${t("replace_mod_aria", { old: m.name, next: newMod.name })}" onclick="confirmModuleSwap(${i})">${t("btn_replace")}</button>
+            return `<article class="pick is-static">
+          ${gameIcon(m.id, "art-xl pick-art")}
+          <div class="pick-copy"><span class="pick-name">${m.name}</span><span class="pick-fx">${m.desc}</span></div>
+          <button type="button" class="btn btn-risk btn-block" data-focus-key="swap-${i}" aria-label="${t("replace_mod_aria", { old: m.name, next: newMod.name })}" onclick="confirmModuleSwap(${i})">${t("btn_replace")}</button>
         </article>`;
           })
           .join("")}
@@ -1117,19 +941,14 @@ function renderWatchBoard(p) {
     shipyard: "task_shipyard",
   };
   p.innerHTML = `
-    <div class="watch-wrap">
-      <section class="watch-card card">
-        <header class="watch-head">
-          <div>
-            <p class="stage-eyebrow">${t("watch_eyebrow", { cur: m.round, max: m.max_rounds, stage: t(stageKeys[m.phase]) })}</p>
-            <h1 class="stage-title">${t("watch_title")}</h1>
-          </div>
-          <button type="button" class="btn btn-secondary" data-focus-key="watch-leave" onclick="pmLeaveMatch()">${t("menu_leave_match")}</button>
+    <div class="watch">
+      <section class="tile watch-card">
+        <header>
+          <div><p class="stage-eyebrow">${t("watch_eyebrow", { cur: m.round, max: m.max_rounds, stage: t(stageKeys[m.phase]) })}</p><h1>${t("watch_title")}</h1></div>
+          <button type="button" class="btn btn-soft" data-focus-key="watch-leave" onclick="pmLeaveMatch()">${t("menu_leave_match")}</button>
         </header>
-        <div class="watch-body">
-          <div data-mp-live="rows" class="mp-live-list">${buildMpStandingsRowsHTML()}</div>
-          <div data-mp-live="loans">${buildLoansHTML()}</div>
-        </div>
+        <div data-mp-live="rows" class="standings">${buildMpStandingsRowsHTML()}</div>
+        <div data-mp-live="loans">${buildLoansHTML()}</div>
       </section>
     </div>
   `;
@@ -1140,6 +959,36 @@ function watchMatch() {
   render();
 }
 
+function buildResultHTML({
+  badge,
+  tone,
+  title,
+  text,
+  extra = "",
+  stats,
+  actions,
+}) {
+  return `
+    <div class="result">
+      <section class="tile result-card">
+        ${gameIcon(game.captainId || getShownCaptain().id, "art-fill result-art")}
+        <div class="result-copy">
+          <span class="chip chip-${tone}">${badge}</span>
+          <h1>${title}</h1>
+          ${text ? `<p>${text}</p>` : ""}
+          ${stats && stats.length ? `<div class="berth-stats">${stats.map(([label, val]) => `<div><b>${val}</b><span>${label}</span></div>`).join("")}</div>` : ""}
+          ${extra}
+          <div class="result-actions">${actions}</div>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function buildRankProgressHTML(info) {
+  return `<div class="rank-line"><div class="rank-row"><span>${t("rank_progress", { rank: info.rank })}</span><span>${t("xp_of", { cur: info.totalXp, next: info.nextFloor })}</span></div><div class="progress-track"><div class="progress-fill" style="width:${info.pct}%"></div></div></div>`;
+}
+
 function renderBankruptcy(p) {
   const info = getRankInfo();
   const mp = isMpActive();
@@ -1147,39 +996,27 @@ function renderBankruptcy(p) {
     renderWatchBoard(p);
     return;
   }
-  const roundsCleared = Math.max(0, game.currentRound - 1);
   const lossText = tLossReason(game.lossReasonMeta || game.lossReason);
-  const actions = mp
-    ? `<button type="button" class="btn btn-primary btn-lg" onclick="watchMatch()"><span>${t("btn_watch_match")}</span>${uiIcon("arrowRight")}</button>
-       <button type="button" class="btn btn-secondary btn-lg" onclick="pmLeaveMatch()">${t("menu_leave_match")}</button>`
-    : `<button type="button" class="btn btn-primary btn-lg" onclick="restartGameNow()"><span>${t("btn_start_new_run")}</span>${uiIcon("arrowRight")}</button>
-       <button type="button" class="btn btn-secondary btn-lg" onclick="showTips()">${t("btn_strategy_tips")}</button>`;
-  p.innerHTML = `
-    <div class="result-wrap">
-      <section class="result-card card">
-        ${gameIcon("bankrupt", "art-2xl")}
-        <span class="chip chip-danger">${mp ? t("bankrupt_chip_mp") : t("bankrupt_chip_sp")}</span>
-        <h1 class="stage-title">${t("res_title_bankrupt")}</h1>
-        <p class="event-text">${mp ? t("bankrupt_mp_p") : t("bankrupt_sp_p")}</p>
-        ${lossText ? `<p class="loss-reason">${escapeHtml(lossText)}</p>` : ""}
-        <div class="result-stats">
-          <div class="result-stat"><span>${t("stat_voyages")}</span><strong>${roundsCleared}/${game.maxRounds}</strong></div>
-          <div class="result-stat"><span>${t("hud_reputation")}</span><strong>${game.score}</strong></div>
-          <div class="result-stat"><span>${t("stat_relics")}</span><strong>${game.relics.length}</strong></div>
-          ${mp ? "" : `<div class="result-stat"><span>${t("stat_rank")}</span><strong>${info.rank}</strong></div>`}
-        </div>
-        ${
-          mp
-            ? ""
-            : `<div class="result-rank">
-          <div class="rank-row"><span>${t("rank_progress", { rank: info.rank })}</span><span>${t("xp_of", { cur: info.totalXp, next: info.nextFloor })}</span></div>
-          <div class="progress-track"><div class="progress-fill" style="width:${info.pct}%"></div></div>
-        </div>`
-        }
-        <div class="result-actions">${actions}</div>
-      </section>
-    </div>
-  `;
+  p.innerHTML = buildResultHTML({
+    badge: mp ? t("bankrupt_chip_mp") : t("bankrupt_chip_sp"),
+    tone: "bad",
+    title: t("res_title_bankrupt"),
+    text: mp ? t("bankrupt_mp_p") : t("bankrupt_sp_p"),
+    stats: [
+      [
+        t("stat_voyages"),
+        `${Math.max(0, game.currentRound - 1)}/${game.maxRounds}`,
+      ],
+      [t("hud_reputation"), game.score],
+      [t("stat_relics"), game.relics.length],
+    ],
+    extra: `${lossText ? `<p class="loss-reason">${escapeHtml(lossText)}</p>` : ""}${mp ? "" : buildRankProgressHTML(info)}`,
+    actions: mp
+      ? `<button type="button" class="btn btn-primary btn-lg" onclick="watchMatch()"><span>${t("btn_watch_match")}</span>${uiIcon("arrowRight")}</button>
+         <button type="button" class="btn btn-soft btn-lg" onclick="pmLeaveMatch()">${t("menu_leave_match")}</button>`
+      : `<button type="button" class="btn btn-primary btn-lg" onclick="restartGameNow()"><span>${t("btn_start_new_run")}</span>${uiIcon("arrowRight")}</button>
+         <button type="button" class="btn btn-soft btn-lg" onclick="showTips()">${t("btn_strategy_tips")}</button>`,
+  });
 }
 
 function renderEndgame(p) {
@@ -1187,30 +1024,18 @@ function renderEndgame(p) {
   if (game.score >= 350) rating = t("rating_sovereign");
   else if (game.score >= 220) rating = t("rating_tycoon");
   else if (game.score >= 120) rating = t("rating_accomplished");
-  const info = getRankInfo();
-  p.innerHTML = `
-    <div class="result-wrap">
-      <section class="result-card card">
-        ${gameIcon("first_win", "art-2xl")}
-        <span class="chip chip-gilt">${rating}</span>
-        <h1 class="stage-title">${t("endgame_title")}</h1>
-        <p class="event-text">${t("endgame_p", { max: game.maxRounds })}</p>
-        ${voyageReceipt()}
-        <div class="result-stats">
-          <div class="result-stat"><span>${t("hud_reputation")}</span><strong>${game.score}</strong></div>
-          <div class="result-stat"><span>${t("hud_gold")}</span><strong>${tGold(game.money)}</strong></div>
-          <div class="result-stat"><span>${t("stat_relics")}</span><strong>${game.relics.length}</strong></div>
-          <div class="result-stat"><span>${t("stat_rank")}</span><strong>${info.rank}</strong></div>
-        </div>
-        <div class="result-rank">
-          <div class="rank-row"><span>${t("rank_progress", { rank: info.rank })}</span><span>${t("xp_of", { cur: info.totalXp, next: info.nextFloor })}</span></div>
-          <div class="progress-track"><div class="progress-fill" style="width:${info.pct}%"></div></div>
-        </div>
-        <div class="result-actions">
-          <button type="button" class="btn btn-primary btn-lg" onclick="restartGameNow()"><span>${t("endgame_sail_again")}</span>${uiIcon("arrowRight")}</button>
-          <button type="button" class="btn btn-secondary btn-lg" onclick="showAchievementsModal()">${t("hub_trophies")}</button>
-        </div>
-      </section>
-    </div>
-  `;
+  p.innerHTML = buildResultHTML({
+    badge: rating,
+    tone: "gold",
+    title: t("endgame_title"),
+    text: t("endgame_p", { max: game.maxRounds }),
+    stats: [
+      [t("hud_reputation"), game.score],
+      [t("hud_gold"), game.money],
+      [t("stat_relics"), game.relics.length],
+    ],
+    extra: `${voyageReceipt()}${buildRankProgressHTML(getRankInfo())}`,
+    actions: `<button type="button" class="btn btn-primary btn-lg" onclick="restartGameNow()"><span>${t("endgame_sail_again")}</span>${uiIcon("arrowRight")}</button>
+      <button type="button" class="btn btn-soft btn-lg" onclick="showAchievementsModal()">${t("hub_trophies")}</button>`,
+  });
 }

@@ -1,12 +1,13 @@
 "use strict";
 
 const PM = {
+  peekCaptain: null,
   ws: null,
   connected: false,
   authed: false,
   token: null,
   user: null,
-  authMode: "login",
+  authMode: "register",
   authError: "",
   authErrorMsg: null,
   authDraftUser: "",
@@ -259,6 +260,8 @@ function handleServerMsg(msg) {
       PM.authed = true;
       PM.authError = "";
       PM.authErrorMsg = null;
+      PM.authMode = "login";
+      if (typeof saveAuthUiState === "function") saveAuthUiState();
       PM.user = msg.user;
       PM.token = msg.token;
       PM.history = Array.isArray(msg.history) ? msg.history : [];
@@ -612,6 +615,7 @@ function refreshHubRight() {
         .querySelector(`[data-focus-key="${CSS.escape(focus)}"]`)
         ?.focus({ preventScroll: true });
   } else if (PM.hubTab === "history") pane.innerHTML = buildHistoryPaneHTML();
+  renderControls();
 }
 
 function getCdLeft(targetId) {

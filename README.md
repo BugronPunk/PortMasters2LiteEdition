@@ -2,7 +2,7 @@
 
 PortMasters 2 Lite Edition is a maritime trade and fleet management game set across five Silk Road ports: Quanzhou, Guangzhou, Ningbo, Yangzhou, and Hangzhou. Over eight rounds, you chart Sea Lanes, gather Fortunes, stock Raw and Crafted goods, hire workshop Artisans, fill Port Orders, pay Dock Upkeep, and upgrade your Flagship while building Renown.
 
-The project is organized into a modular Python WebSocket and HTTP backend (`server.py` and `backend/`) backed by SQLite, paired with a modular browser frontend (`frontend/`) with embedded fonts, full live English and Chinese bilingual support, and 75 original hand coded woodblock illustrations.
+The project is organized into a modular Python WebSocket and HTTP backend (`server.py` and `backend/`) backed by SQLite, paired with a modular browser frontend (`frontend/`) with embedded fonts, full live English and Chinese bilingual support, and 65 original hand coded flat illustrations.
 
 ## Running the Game
 
@@ -29,13 +29,13 @@ Your account stores Captain Rank, total XP, best Renown, unlocked Trophies, and 
 
 ## Bilingual English and Chinese Support
 
-Switch seamlessly between English and Chinese at any time from the Auth Gate toggle, the top navigation bar, or the game menu. Every term, port, good, Captain, Flagship, Sea Lane, Fortune, Ship Module, Relic, Maritime Bane, Maritime Encounter, Game Manual section, A to Z terminology dictionary entry, modal, validation notice, backend error code, and live Captain's Log entry translates back and forth on the spot using native English punctuation in English mode and full width Chinese punctuation in Chinese mode. Co-op matches sync canonical internal state so captains can play together in different languages without conflict.
+Switch seamlessly between English and Chinese at any time from the sign in screen or the game menu. Every term, port, good, Captain, Flagship, Sea Lane, Fortune, Ship Module, Relic, Maritime Bane, Maritime Encounter, Game Manual section, A to Z terminology dictionary entry, modal, validation notice, backend error code, and live Captain's Log entry translates back and forth on the spot using native English punctuation in English mode and full width Chinese punctuation in Chinese mode. Co-op matches sync canonical internal state so captains can play together in different languages without conflict.
 
 ## Game Modes
 
 ### Solo Voyages and First Mate Guide
 
-Choose any unlocked Captain and Flagship, then sail through eight rounds at your own pace. Brand new accounts start with **First Mate Guide** enabled automatically, giving step by step First Mate highlights through all eight steps of one guided round (toggleable anytime in the Solo Departure panel or game menu). Solo progress saves locally in your browser with the Save button or `Ctrl+S` and resumes from the Solo tab.
+Choose any unlocked Captain and Flagship, then sail through eight rounds at your own pace. Brand new accounts start with **First Mate Guide** enabled automatically, giving step by step First Mate highlights through all eight steps of one guided round (toggleable anytime beside the Set sail button or in the game menu). Solo progress saves locally in your browser with Save voyage in the game menu or `Ctrl+S` and resumes from the Solo tab.
 
 ### Co-op
 
@@ -112,7 +112,7 @@ Captains unlock permanently as your Captain Rank grows:
 
 ## Interface, Manual, and Controls
 
-The interface fits desktop laptops, tablets, landscape phones, and portrait phones cleanly. Every stage offers a **Manual** button (and `F1` shortcut) opening the five tab **Game Manual** covering How to Play, All Terms (the complete A to Z Terminology Dictionary), Recipes, Modifiers, and Fleet roster, alongside clickable glossary metrics in the Flagship ledger and contextual **Tips** for the active step.
+The interface is a flat, colorful tabletop where each stage has its own background color. Text, portraits, cards, and buttons scale with the screen, so desktops, laptops, tablets, landscape phones, and portrait phones each get their own layout. Every stage offers the **Manual** from the header or the game menu (and the `F1` shortcut), opening the five tab **Game Manual** covering How to Play, All Terms (the complete A to Z Terminology Dictionary), Recipes, Modifiers, and Fleet roster, alongside clickable glossary metrics in the Flagship ledger and contextual **Tips** for the active step.
 
 Keyboard shortcuts:
 
@@ -139,7 +139,8 @@ Keyboard shortcuts:
 - `frontend/`: Modular browser client served directly with no build step:
   - `index.html`: Semantic application shell and SVG definitions.
   - `styles/`: Modular stylesheets (`fonts.css`, `tokens.css`, `layout.css`, `components.css`, `screens.css`, `responsive.css`).
-  - `js/data/`: Game catalogs and A to Z glossary (`catalogs.js`), complete English and Chinese localization engine (`i18n.js`), engraved UI icons (`icons.js`), and 75 woodblock SVG illustrations (`avatars.js`).
+  - `js/data/`: Game catalogs and A to Z glossary (`catalogs.js`), complete English and Chinese localization engine (`i18n.js`), interface icons (`icons.js`), and 52 inline SVG illustrations for ships, events, modules, relics, and trophies (`avatars.js`).
+  - `art/`: 13 standalone SVG files for the six captains and seven trade goods.
   - `js/engine/`: Core state (`state.js`), economy and generators (`economy.js`), round loop (`voyage.js`), dock and shipyard (`dock.js`), and local persistence plus Web Audio (`storage.js`).
   - `js/ui/`: First Mate Guide, Stage Tips, and five tab Game Manual (`coaching.js`), shell and action dock (`shell.js`), stage views (`phases.js`), and harbor lobby plus live co-op standings (`lobby.js`).
   - `js/net/`: WebSocket client (`client.js`), synchronized co-op runner (`co-op.js`), Captain's Aid and quick messages (`aid.js`), and keyboard plus startup wiring (`boot.js`).

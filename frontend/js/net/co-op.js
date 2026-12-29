@@ -358,7 +358,7 @@ function buildChatDrawerHTML() {
       <div id="chat-quick-slot">${buildChatQuickHTML()}</div>
       <form class="chat-form" onsubmit="sendChatMessage(event)">
         <input type="text" id="chat-input" class="text-input chat-input" maxlength="240" autocomplete="off" placeholder="${escapeHtml(t("chat_placeholder"))}" aria-label="${escapeHtml(t("chat_placeholder"))}" />
-        <button type="submit" class="btn btn-primary btn-sm chat-send-btn" aria-label="${escapeHtml(t("chat_send"))}">${uiIcon("send")}<span>${escapeHtml(t("chat_send"))}</span></button>
+        <button type="submit" class="btn btn-primary chat-send-btn" aria-label="${escapeHtml(t("chat_send"))}">${uiIcon("send")}<span>${escapeHtml(t("chat_send"))}</span></button>
       </form>
     </aside>
   `;

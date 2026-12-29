@@ -231,6 +231,9 @@ function escapeHtml(s) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+function nameHTML(name) {
+  return escapeHtml(name).replace(/_/g, "_<wbr>");
+}
 function hasModule(id) {
   return game.equippedModules.some((m) => m.id === id);
 }
@@ -321,27 +324,58 @@ function checkAchievements() {
   if (totalWorkers >= 3) unlockAchievement("artisan_guild");
 }
 
+const _toasts = [];
+let _toastTimer = null;
+let _toastSince = 0;
+
 function showToast(message, tone = "teal", avatarKey = null) {
   const root = document.getElementById("toast-root");
   if (!root) return;
-  const safeTone = ["teal", "emerald", "amber", "rose"].includes(tone)
-    ? tone
+  _toasts.push({ message, tone, avatarKey });
+  if (_toasts.length > 4) _toasts.shift();
+  const live = root.firstElementChild;
+  if (!live) nextToast();
+  else if (!live.classList.contains("is-leaving")) scheduleToastExit();
+}
+
+function nextToast() {
+  const root = document.getElementById("toast-root");
+  clearTimeout(_toastTimer);
+  const item = _toasts.shift();
+  if (!root || !item) return;
+  const tone = ["teal", "emerald", "amber", "rose"].includes(item.tone)
+    ? item.tone
     : "teal";
-  while (root.children.length >= 2) root.firstElementChild.remove();
   const el = document.createElement("div");
-  el.className = `toast toast-${safeTone}`;
+  el.className = `toast toast-${tone}`;
   el.setAttribute("role", "status");
-  const iconHtml = avatarKey
-    ? gameIcon(avatarKey, "art-sm")
-    : `<span class="toast-icon">${uiIcon(safeTone === "emerald" ? "check" : safeTone === "amber" ? "sparkle" : safeTone === "rose" ? "alert" : "info")}</span>`;
+  el.innerHTML = item.avatarKey
+    ? gameIcon(item.avatarKey, "art-sm")
+    : `<span class="toast-icon">${uiIcon(tone === "emerald" ? "check" : tone === "amber" ? "sparkle" : tone === "rose" ? "alert" : "info")}</span>`;
   const text = document.createElement("span");
   text.className = "toast-text";
-  text.textContent = String(message || "");
-  el.innerHTML = iconHtml;
+  text.textContent = String(item.message || "");
   el.appendChild(text);
-  root.appendChild(el);
-  setTimeout(() => {
-    el.classList.add("is-leaving");
-    setTimeout(() => el.remove(), 260);
-  }, 2900);
+  root.replaceChildren(el);
+  _toastSince = Date.now();
+  scheduleToastExit();
+}
+
+function scheduleToastExit() {
+  clearTimeout(_toastTimer);
+  const stay = _toasts.length ? 1500 : 2900;
+  _toastTimer = setTimeout(
+    () => {
+      const el = document.querySelector("#toast-root .toast");
+      if (el) el.classList.add("is-leaving");
+      _toastTimer = setTimeout(
+        () => {
+          if (el) el.remove();
+          nextToast();
+        },
+        el ? 240 : 0,
+      );
+    },
+    Math.max(0, _toastSince + stay - Date.now()),
+  );
 }
