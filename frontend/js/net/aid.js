@@ -6,40 +6,27 @@ function flagGoldShort(reason, shortBy) {
     reason,
     target: game.money + shortBy,
     round: game.currentRound,
-    phase: getLocalMpPhaseKey(),
+    phase: getStep(),
   };
   renderControls();
 }
 
-function getMyAidRequest() {
-  return (PM.match?.aid || []).find(
-    (a) => a.status === "open" && a.user_id === PM.user?.id,
-  );
-}
-
-function getOthersAidRequests() {
-  return (PM.match?.aid || []).filter(
-    (a) => a.status === "open" && a.user_id !== PM.user?.id,
-  );
+function openAidRequests() {
+  return PM.match.aid.filter((a) => a.status === "open");
 }
 
 function getMyDebt() {
-  return (PM.match?.loans || [])
-    .filter((l) => l.borrower_id === PM.user?.id)
+  return PM.match.loans
+    .filter((l) => l.borrower_id === PM.user.id)
     .reduce((sum, l) => sum + l.amount, 0);
 }
 
 function isFinalYard() {
-  return (
-    isMpActive() &&
-    getLocalMpPhaseKey() === "shipyard" &&
-    game.currentRound >= game.maxRounds
-  );
+  return isMpActive() && isShipyardOpen() && isFinalRound();
 }
 
 function finalLoanShortage() {
-  if (!isFinalYard()) return 0;
-  const debt = getMyDebt();
+  const debt = isFinalYard() ? getMyDebt() : 0;
   if (!debt) return 0;
   const afterTax = Math.max(0, game.money - getPendingObligations().tax);
   return Math.max(0, debt - afterTax);
@@ -47,7 +34,7 @@ function finalLoanShortage() {
 
 function getAidNeed() {
   if (!isMpActive() || game.gameOver || PM.mpWaiting) return null;
-  if (game.phase === 3) {
+  if (game.phase === "maintenance") {
     const { shortage } = dockProjection();
     return !game.maintenancePaid && shortage
       ? { reason: "upkeep", amount: shortage }
@@ -60,11 +47,7 @@ function getAidNeed() {
     return { reason: "loan", amount: loanShort + taxGap };
   }
   const need = game.aidNeed;
-  if (
-    !need ||
-    need.round !== game.currentRound ||
-    need.phase !== getLocalMpPhaseKey()
-  )
+  if (!need || need.round !== game.currentRound || need.phase !== getStep())
     return null;
   const amount = need.target - game.money;
   return amount > 0 ? { reason: need.reason, amount } : null;
@@ -78,17 +61,13 @@ function canSpareGold(amount, repaying = false) {
   );
 }
 
-function sendAidCommand(payload) {
-  if (!wsSend(payload)) showToast(t("toast_mp_reconnecting"), "rose");
-}
-
 function requestAid() {
   const need = getAidNeed();
-  if (need) sendAidCommand({ type: "aid_request", ...need });
+  if (need) sendOrWarn({ type: "aid_request", ...need });
 }
 
 function cancelAid() {
-  sendAidCommand({ type: "aid_cancel" });
+  sendOrWarn({ type: "aid_cancel" });
 }
 
 function setAidMode(id, mode) {
@@ -99,18 +78,17 @@ function setAidMode(id, mode) {
 }
 
 function fundAid(id) {
-  sendAidCommand({ type: "aid_fund", id, mode: PM.aidModes[id] || "pay" });
+  sendOrWarn({ type: "aid_fund", id, mode: PM.aidModes[id] || "pay" });
 }
 
 function repayLoan(id) {
-  sendAidCommand({ type: "loan_repay", id });
+  sendOrWarn({ type: "loan_repay", id });
 }
 
-function applyMatchTransfers(match) {
-  const transfers = Array.isArray(match?.transfers) ? match.transfers : [];
-  const myId = PM.user?.id;
+function applyMatchTransfers() {
+  const myId = PM.user.id;
   let changed = false;
-  for (const tr of transfers) {
+  for (const tr of PM.match.transfers) {
     if (tr.seq <= game.aidSeq) continue;
     game.aidSeq = tr.seq;
     if (tr.to_id !== myId && tr.from_id !== myId) continue;
@@ -118,11 +96,9 @@ function applyMatchTransfers(match) {
     const name = received ? tr.from_name : tr.to_name;
     const key = `gold_${tr.kind}_${received ? "in" : "out"}`;
     game.money += received ? tr.amount : -tr.amount;
-    log(key, { name, amount: tr.amount });
-    showToast(
-      t(key, { name, gold: tGoldWord(tr.amount) }),
-      received ? "emerald" : "teal",
-    );
+    const entry = { key, params: { name, gold: tr.amount } };
+    log(key, entry.params);
+    showToast(tLogEntry(entry), received ? "emerald" : "teal");
     changed = true;
   }
   if (changed) settleOwedWages();
@@ -131,11 +107,12 @@ function applyMatchTransfers(match) {
 
 function buildDockAidHTML() {
   if (!isMpActive() || game.gameOver) return "";
-  const mine = getMyAidRequest();
+  const open = openAidRequests();
+  const mine = open.find((a) => a.user_id === PM.user.id);
   const need = mine ? null : getAidNeed();
-  const others = getOthersAidRequests();
+  const others = open.filter((a) => a !== mine);
   if (need)
-    return `<button type="button" class="btn btn-brass aid-dock-btn" data-focus-key="aid-ask" onclick="requestAid()">${uiIcon("users")}<span>${t("aid_ask", { gold: tGold(need.amount) })}</span></button>`;
+    return `<button type="button" class="btn btn-gold aid-dock-btn" data-focus-key="aid-ask" onclick="requestAid()">${uiIcon("users")}<span>${t("aid_ask", { gold: tGold(need.amount) })}</span></button>`;
   if (!mine && !others.length) return "";
   const label = mine
     ? t("aid_asked", { gold: tGold(mine.amount) })
@@ -145,7 +122,7 @@ function buildDockAidHTML() {
           gold: tGold(others[0].amount),
         })
       : t("aid_need_many", { n: others.length });
-  return `<button type="button" class="btn btn-secondary aid-dock-btn${mine ? "" : " is-calling"}" data-focus-key="aid-open" onclick="openChatDrawer(true)">${uiIcon("chat")}<span>${label}</span></button>`;
+  return `<button type="button" class="btn btn-flat aid-dock-btn${mine ? "" : " is-calling"}" data-focus-key="aid-open" onclick="openChatDrawer(true)">${uiIcon("chat")}<span>${label}</span></button>`;
 }
 
 const aidCardMarkup = new Map();
@@ -156,8 +133,8 @@ function refreshAidCards() {
     const el = document.querySelector(
       `[data-aid-id="${CSS.escape(m.aid.id)}"]`,
     );
-    const previous = aidCardMarkup.get(m.aid.id);
     if (!el) continue;
+    const previous = aidCardMarkup.get(m.aid.id);
     const next = buildAidCardHTML(m.aid);
     if (next !== previous) el.outerHTML = next;
   }
@@ -166,14 +143,14 @@ function refreshAidCards() {
 function buildAidCardHTML(aid) {
   const request = (PM.match?.aid || []).find((a) => a.id === aid.id);
   const status = request ? request.status : "closed";
-  const isSelf = request?.user_id === PM.user?.id;
+  const isSelf = request?.user_id === PM.user.id;
   let foot = "";
   if (status === "paid" || status === "lent") {
-    foot = `<span class="aid-state is-done">${uiIcon("check")}<span>${t(status === "paid" ? "aid_state_paid" : "aid_state_lent", { name: escapeHtml(request.helper_name || ""), gold: tGold(aid.amount) })}</span></span>`;
+    foot = `<span class="aid-state is-done">${uiIcon("check")}<span>${t(status === "paid" ? "aid_state_paid" : "aid_state_lent", { name: escapeHtml(request.helper_name), gold: tGold(aid.amount) })}</span></span>`;
   } else if (status !== "open") {
     foot = `<span class="aid-state">${t("aid_state_closed")}</span>`;
   } else if (isSelf) {
-    foot = `<div class="aid-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="cancelAid()">${t("aid_cancel")}</button></div>`;
+    foot = `<div class="aid-actions"><button type="button" class="btn btn-flat" onclick="cancelAid()">${t("aid_cancel")}</button></div>`;
   } else if (!game.gameOver) {
     const payOnly = aid.reason === "loan";
     const mode = payOnly ? "pay" : PM.aidModes[aid.id] || "pay";
@@ -183,11 +160,11 @@ function buildAidCardHTML(aid) {
           <option value="pay"${mode === "pay" ? " selected" : ""}>${t("aid_pay")}</option>
           ${payOnly ? "" : `<option value="lend"${mode === "lend" ? " selected" : ""}>${t("aid_lend")}</option>`}
         </select>
-        <button type="button" class="btn btn-primary btn-sm" data-aid-send onclick="fundAid('${aid.id}')" ${spare ? "" : "disabled"}>${t("aid_send", { gold: tGold(aid.amount) })}</button>
+        <button type="button" class="btn btn-primary" data-aid-send onclick="fundAid('${aid.id}')" ${spare ? "" : "disabled"}>${t("aid_send", { gold: tGold(aid.amount) })}</button>
       </div>
       <small class="aid-note" id="aid-note-${aid.id}">${t(!spare ? "aid_cannot_spare" : mode === "lend" ? "aid_lend_note" : "aid_pay_note")}</small>`;
   }
-  const html = `<div class="aid-card" data-aid-id="${escapeHtml(aid.id)}"><p class="chat-msg-text">${escapeHtml(aidMessageText(aid))}</p>${foot}</div>`;
+  const html = `<div class="aid-card" data-aid-id="${aid.id}"><p class="chat-msg-text">${escapeHtml(aidMessageText(aid))}</p>${foot}</div>`;
   aidCardMarkup.set(aid.id, html);
   return html;
 }
@@ -200,9 +177,9 @@ function aidMessageText(aid) {
 }
 
 function buildLoansHTML() {
-  const loans = PM.match?.loans || [];
+  const { loans } = PM.match;
   if (!loans.length) return "";
-  const myId = PM.user?.id;
+  const myId = PM.user.id;
   const rows = loans
     .map((l) => {
       const params = {
@@ -217,7 +194,7 @@ function buildLoansHTML() {
           ? "loan_owes_you"
           : "loan_between";
       const repay = mine
-        ? `<button type="button" class="btn btn-primary btn-sm" onclick="repayLoan('${l.id}')" ${canSpareGold(l.amount, true) ? "" : `disabled title="${t("aid_cannot_spare")}"`}>${t("loan_repay", { gold: tGold(l.amount) })}</button>`
+        ? `<button type="button" class="btn btn-primary" onclick="repayLoan('${l.id}')" ${canSpareGold(l.amount, true) ? "" : `disabled title="${t("aid_cannot_spare")}"`}>${t("loan_repay", { gold: tGold(l.amount) })}</button>`
         : "";
       return `<div class="loan-row"><span>${t(key, params)}</span>${repay}</div>`;
     })
@@ -232,22 +209,6 @@ function buildDebtChipHTML() {
     : "";
 }
 
-function reviewLoans() {
-  showModal(
-    `
-    <div class="modal-head">
-      <div><p class="stage-eyebrow">${t("loans_title")}</p><h2 class="modal-title">${t("warn_bankrupt_title")}</h2></div>
-      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
-    </div>
-    <p class="modal-body-text">${t("loan_warn_body", { debt: tGoldWord(getMyDebt()), short: tGoldWord(finalLoanShortage()) })}</p>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-secondary" data-autofocus onclick="closeModal()">${t("warn_btn_back")}</button>
-      <button type="button" class="btn btn-danger" onclick="closeModal(); nextPhase(true)">${t("loan_warn_close")}</button>
-    </div>`,
-    { kind: "review_loans" },
-  );
-}
-
 function quickItemsText(rows) {
   const shown = rows.filter((r) => r.n > 0);
   return shown.length
@@ -259,16 +220,14 @@ function quickMessageText(q) {
   if (q.kind === "raw" || q.kind === "crafted") {
     const order = q.kind === "raw" ? RESOURCES : PRODUCTS;
     return t(`quick_${q.kind}_text`, {
-      items: quickItemsText(
-        order.map((good) => ({ good, n: q.goods?.[good] || 0 })),
-      ),
+      items: quickItemsText(order.map((good) => ({ good, n: q.goods[good] }))),
     });
   }
   if (q.kind === "artisans") {
     const rows = [];
-    for (const type of ["weaver", "master", "sachet_maker"]) {
-      const crew = q.crew?.[type] || {};
-      const name = tArtisanTypeTitle(type);
+    for (const type of Object.keys(CREW_LISTS)) {
+      const crew = q.crew[type];
+      const name = tArtisanType(type);
       if (crew.skilled)
         rows.push(t("quick_skilled", { name, n: crew.skilled }));
       if (crew.unskilled)
@@ -280,7 +239,7 @@ function quickMessageText(q) {
   }
   return t(q.elite ? "quick_elite_text" : `quick_${q.kind}_text`, {
     port: tPort(q.port),
-    items: quickItemsText(q.items || []),
+    items: quickItemsText(q.items),
     gold: tGoldWord(q.gold),
   });
 }
@@ -288,11 +247,11 @@ function quickMessageText(q) {
 function chatMessageText(m) {
   if (m.aid) return aidMessageText(m.aid);
   if (m.quick) return quickMessageText(m.quick);
-  return m.text || "";
+  return m.text;
 }
 
 function getShareableCards() {
-  if (game.phase === 1)
+  if (game.phase === "cargo")
     return game.resourceCards
       .filter((c) => !game.purchasedCards.has(c.id))
       .map((c) => ({
@@ -301,7 +260,7 @@ function getShareableCards() {
         items: c.resources.map((r) => ({ good: r.type, n: r.quantity })),
         gold: getCardFinalCost(c),
       }));
-  if (game.phase === 2)
+  if (game.phase === "orders")
     return game.customerCards
       .filter((o) => !game.completedOrders.has(o.id))
       .map((o) => ({
@@ -330,9 +289,9 @@ function buildChatQuickHTML() {
     )
     .join("");
   const cardLabel = t(
-    game.phase === 1
+    game.phase === "cargo"
       ? "quick_cargo"
-      : game.phase === 2
+      : game.phase === "orders"
         ? "quick_order"
         : "quick_card",
   );
@@ -357,30 +316,22 @@ function toggleCardPicker(open) {
 }
 
 function sendQuickMessage(quick) {
-  if (!wsSend({ type: "chat_send", quick }))
-    showToast(t("toast_mp_reconnecting"), "rose");
+  sendOrWarn({ type: "chat_send", quick });
 }
 
 function sendQuickHoldings(kind) {
-  if (!isMpActive() || game.gameOver) return;
   if (kind === "artisans") {
-    const count = (list) => {
-      const skilled = list.filter((w) => w.isSkilled).length;
-      return { skilled, unskilled: list.length - skilled };
-    };
-    sendQuickMessage({
-      kind,
-      crew: {
-        weaver: count(game.weavers),
-        master: count(game.masterWeavers),
-        sachet_maker: count(game.sachetMakers),
-      },
-    });
+    const crew = {};
+    for (const type of Object.keys(CREW_LISTS)) {
+      const skilled = crewOf(type).filter((w) => w.isSkilled).length;
+      crew[type] = { skilled, unskilled: crewOf(type).length - skilled };
+    }
+    sendQuickMessage({ kind, crew });
     return;
   }
   const goods = {};
   for (const good of kind === "raw" ? RESOURCES : PRODUCTS)
-    goods[good] = game.inventory[good] || 0;
+    goods[good] = game.inventory[good];
   sendQuickMessage({ kind, goods });
 }
 

@@ -1,513 +1,520 @@
 "use strict";
 
 function getVisibleMenuItems() {
-  const menu = document.getElementById("overflow-menu");
-  if (!menu) return [];
-  return [...menu.querySelectorAll('[role="menuitem"]')].filter(
-    (el) => el.offsetParent !== null && !el.disabled,
+  return [
+    ...document.querySelectorAll('#overflow-menu [role="menuitem"]'),
+  ].filter((el) => el.offsetParent !== null);
+}
+
+function isMenuOpen() {
+  return document.getElementById("overflow-menu").classList.contains("is-open");
+}
+
+function toggleOverflowMenu() {
+  if (isMenuOpen()) {
+    closeOverflowMenu();
+    return;
+  }
+  document.getElementById("overflow-menu").classList.add("is-open");
+  document.getElementById("btn-more").setAttribute("aria-expanded", "true");
+  getVisibleMenuItems()[0].focus({ preventScroll: true });
+}
+
+function closeOverflowMenu(returnFocus = false) {
+  const btn = document.getElementById("btn-more");
+  document.getElementById("overflow-menu").classList.remove("is-open");
+  btn.setAttribute("aria-expanded", "false");
+  if (returnFocus) btn.focus({ preventScroll: true });
+}
+
+function toggleSound() {
+  game.soundEnabled = !game.soundEnabled;
+  renderSoundIcon();
+  showToast(
+    t(game.soundEnabled ? "toast_sound_on" : "toast_sound_off"),
+    "teal",
+  );
+  saveUiState();
+}
+
+let _audioCtx = null;
+
+function playSound() {
+  if (!game.soundEnabled || !window.AudioContext) return;
+  _audioCtx ||= new AudioContext();
+  _audioCtx.resume();
+  const now = _audioCtx.currentTime;
+  const osc = _audioCtx.createOscillator();
+  const gain = _audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(_audioCtx.destination);
+  osc.frequency.setValueAtTime(520, now);
+  osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+  gain.gain.setValueAtTime(0.16, now);
+  gain.gain.exponentialRampToValueAtTime(0.005, now + 0.25);
+  osc.start();
+  osc.stop(now + 0.25);
+}
+function renderSoundIcon() {
+  document.getElementById("menu-sound-icon").innerHTML = uiIcon(
+    game.soundEnabled ? "volume" : "mute",
+  );
+  document.getElementById("menu-sound-label").textContent = t(
+    game.soundEnabled ? "sound_mute" : "sound_enable",
   );
 }
-function toggleOverflowMenu(ev) {
-  if (ev) ev.stopPropagation();
-  const menu = document.getElementById("overflow-menu");
-  const btn = document.getElementById("btn-more");
-  if (!menu || !btn) return;
-  const open = menu.classList.toggle("is-open");
-  btn.setAttribute("aria-expanded", String(open));
-  if (open) {
-    const items = getVisibleMenuItems();
-    if (items.length) items[0].focus({ preventScroll: true });
-  }
-}
-function closeOverflowMenu(returnFocus = false) {
-  const menu = document.getElementById("overflow-menu");
-  const btn = document.getElementById("btn-more");
-  if (menu) menu.classList.remove("is-open");
-  if (btn) {
-    btn.setAttribute("aria-expanded", "false");
-    if (returnFocus) btn.focus({ preventScroll: true });
-  }
-}
-document.addEventListener("click", (e) => {
-  const menu = document.getElementById("overflow-menu");
-  if (
-    menu &&
-    menu.classList.contains("is-open") &&
-    !e.target.closest(".menu-wrap")
-  ) {
-    closeOverflowMenu();
-  }
-});
 
-let _saveFeedbackTimer = null;
-function handleSaveClick() {
-  const ok = saveGame();
-  if (ok) {
-    const btn = document.getElementById("btn-save");
-    const lbl = document.getElementById("save-btn-label");
-    if (btn && lbl) {
-      btn.classList.add("is-saved");
-      lbl.textContent = t("saved_btn");
-      clearTimeout(_saveFeedbackTimer);
-      _saveFeedbackTimer = setTimeout(() => {
-        btn.classList.remove("is-saved");
-        lbl.textContent = t("save_btn");
-      }, 2000);
-    }
-  }
+const _draftSelection = { sea_lane: null, boon: null, module: null };
+
+function draftOptions(kind) {
+  if (kind === "sea_lane") return game._laneChoices;
+  return kind === "boon" ? game.currentBoonChoices : game._draftChoices;
 }
 
-function renderSoundIcon() {
-  const iconName = game.soundEnabled ? "volume" : "mute";
-  const lbl = t(game.soundEnabled ? "sound_mute" : "sound_enable");
-  const el = document.getElementById("sound-icon");
-  if (el) el.innerHTML = uiIcon(iconName);
-  const menuIcon = document.getElementById("menu-sound-icon");
-  if (menuIcon) menuIcon.innerHTML = uiIcon(iconName);
-  const menuLabel = document.getElementById("menu-sound-label");
-  if (menuLabel) menuLabel.textContent = lbl;
-  const btn = document.getElementById("btn-sound");
-  if (btn) {
-    btn.title = lbl;
-    btn.setAttribute("aria-label", lbl);
-    btn.setAttribute("aria-pressed", String(game.soundEnabled));
-  }
+function draftPick(kind) {
+  const options = draftOptions(kind);
+  const id = (kind === "boon" && game.activeBoonId) || _draftSelection[kind];
+  return (
+    options.find((x) => x.id === id) ||
+    options.find((x) => x.id === "tradewind") ||
+    options[0]
+  );
 }
 
-let _draftSelection = { sea_lane: null, boon: null, module: null };
-
-function pickDraft(kind, val) {
-  _draftSelection[kind] = val;
+function pickDraft(kind, id) {
+  const from = document
+    .querySelector("#phase-panel .lane-seat .pawn")
+    ?.getBoundingClientRect();
+  _draftSelection[kind] = id;
   renderPhase();
   renderControls();
-  if (!isMpActive() && typeof autoSaveSolo === "function") autoSaveSolo(true);
+  placeSay();
+  hopPawn(from);
+  autoSaveSolo();
 }
 
 function confirmDraft(kind) {
-  if (isMpActive() && PM.mpWaiting) return;
-  if (kind === "sea_lane") {
-    const lanes = game._laneChoices || SEA_LANES.slice(0, 3);
-    const id =
-      _draftSelection.sea_lane &&
-      lanes.some((l) => l.id === _draftSelection.sea_lane)
-        ? _draftSelection.sea_lane
-        : lanes[0].id;
-    selectSeaLane(id);
-  } else if (kind === "boon") {
-    const picks = game.currentBoonChoices || [];
-    const id =
-      _draftSelection.boon && picks.some((b) => b.id === _draftSelection.boon)
-        ? _draftSelection.boon
-        : picks[0]?.id;
-    if (id) selectBoonById(id);
-  } else if (kind === "module") {
-    const choices = game._draftChoices || [];
-    const idx =
-      typeof _draftSelection.module === "number" &&
-      choices[_draftSelection.module]
-        ? _draftSelection.module
-        : 0;
-    handleModuleSelect(idx);
+  if (PM.mpWaiting) return;
+  if (isMpActive() && !PM.sessionLive) {
+    showToast(t("toast_mp_reconnecting"), "rose");
+    return;
+  }
+  const pick = draftPick(kind);
+  if (kind === "sea_lane") selectSeaLane(pick);
+  else if (kind === "boon") selectBoon(pick);
+  else chooseModule(pick);
+}
+
+function hopPawn(from) {
+  const pawn = document.querySelector("#phase-panel .lane-seat .pawn");
+  if (!from || !pawn) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const to = pawn.getBoundingClientRect();
+  const dx = from.left - to.left;
+  const dy = from.top - to.top;
+  if (!dx && !dy) return;
+  pawn.animate(
+    [
+      { transform: `translate(${dx}px, ${dy}px)` },
+      { transform: `translate(${dx / 2}px, ${dy / 2 - 14}px)`, offset: 0.55 },
+      { transform: "none" },
+    ],
+    { duration: 380, easing: "cubic-bezier(.3,1.2,.5,1)" },
+  );
+}
+
+const CAPTAIN_GROUND = {
+  fleet_commander: "peach",
+  silk_guildmaster: "pink",
+  shadow_corsair: "dusk",
+  harbor_oracle: "mint",
+  imperial_envoy: "butter",
+  grand_navigator: "sky",
+};
+const GROUND_COLOR = {
+  aqua: "#93dadb",
+  butter: "#ffd776",
+  rose: "#ffbfb2",
+  dusk: "#c4bcf2",
+  mint: "#a6e0bf",
+  peach: "#ffcb9a",
+  pink: "#ffc1c9",
+  sky: "#a9dcf2",
+};
+const PHASE_GROUND = {
+  sea_lane: "aqua",
+  boon: "aqua",
+  cargo: "butter",
+  artisans: "butter",
+  event: "rose",
+  orders: "rose",
+  maintenance: "dusk",
+  shipyard: "dusk",
+  module_draft: "dusk",
+  module_swap: "dusk",
+  bankruptcy: "sky",
+  endgame: "butter",
+};
+
+function currentGround() {
+  if (!PM.authed) return "aqua";
+  if (PM.mpResult) return "mint";
+  if (game.phase !== "hub") return PHASE_GROUND[game.phase];
+  if (PM.hubTab === "multi") return "mint";
+  if (PM.hubTab === "history") return "sky";
+  return CAPTAIN_GROUND[getShownCaptain().id];
+}
+
+function applyGround() {
+  const ground = currentGround();
+  document.body.dataset.ground = ground;
+  document.querySelector('meta[name="theme-color"]').content =
+    GROUND_COLOR[ground];
+}
+
+function pawnHTML(cls = "") {
+  return `<span class="pawn${cls ? ` ${cls}` : ""}" aria-hidden="true">${gameIcon(game.captainId, "art-fill")}</span>`;
+}
+
+function placeSay() {
+  const say = document.querySelector("#phase-panel .say");
+  if (!say) return;
+  say.classList.remove("has-tail");
+  say.style.marginLeft = "";
+  const pawn = document.querySelector("#header-stepper .pawn");
+  if (!pawn?.offsetParent) return;
+  const head = say.parentElement.getBoundingClientRect();
+  const box = say.getBoundingClientRect();
+  const title = say.parentElement
+    .querySelector(".stage-title")
+    .getBoundingClientRect();
+  if (box.left < title.right) return;
+  const p = pawn.getBoundingClientRect();
+  const x = p.left + p.width / 2;
+  const limit = [
+    ...say.parentElement.querySelectorAll(".stage-tools, .crew-strip"),
+  ]
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width && r.top < box.bottom && r.left >= box.right)
+    .reduce((edge, r) => Math.min(edge, r.left - 16), head.right);
+  const shift = Math.max(
+    0,
+    Math.min(x - box.width / 2 - box.left, limit - box.right),
+  );
+  if (shift > 0) say.style.marginLeft = `${shift}px`;
+  const left = box.left + shift;
+  const at = x - left;
+  if (at > 34 && at < box.width - 34) {
+    say.style.setProperty("--tail", `${at}px`);
+    say.classList.add("has-tail");
   }
 }
 
-let _lastRenderedPhase;
+let _placeSayFrame = 0;
+function queuePlaceSay() {
+  cancelAnimationFrame(_placeSayFrame);
+  _placeSayFrame = requestAnimationFrame(placeSay);
+}
+window.addEventListener("resize", queuePlaceSay);
+document.fonts.ready.then(queuePlaceSay);
+
+new ResizeObserver(([entry]) =>
+  document.documentElement.style.setProperty(
+    "--tray-h",
+    `${entry.target.offsetHeight}px`,
+  ),
+).observe(document.getElementById("control-panel"));
+
 function render() {
-  try {
-    const restartLbl = document.getElementById("menu-restart-label");
-    if (restartLbl)
-      restartLbl.textContent = t(
-        isMpActive() ? "menu_leave_match" : "menu_restart",
-      );
-    const guidedLbl = document.getElementById("menu-guided-label");
-    if (guidedLbl)
-      guidedLbl.textContent = t(
-        game.guidedMode ? "menu_guided_hide" : "menu_guided_show",
-      );
-    document.body.classList.toggle("is-authed", !!PM.authed);
-    if (!PM.authed) {
-      document.body.classList.remove("in-port", "is-mp", "is-run");
-      if (typeof resetPhaseAnnouncement === "function") {
-        resetPhaseAnnouncement();
-      }
-      const app = document.getElementById("app");
-      if (app) app.dataset.mode = "solo";
-      if (PM.authErrorMsg) setAuthErrorMsg(PM.authErrorMsg);
-      renderSoundIcon();
-      renderHeaderStepper();
-      renderTopbarHUD();
-      renderStatus();
-      renderControls();
-      if (typeof updateChatChrome === "function") updateChatChrome();
-      const p = document.getElementById("phase-panel");
-      if (p) renderAuthScreen(p);
-      return;
-    }
-    const solo = isSoloMode();
-    const app = document.getElementById("app");
-    if (app) app.dataset.mode = solo ? "solo" : "run";
-    document.body.classList.toggle("is-run", !solo);
-    document.body.classList.toggle("is-mp", isMpActive());
-    document.body.classList.toggle("in-port", game.phase === 0);
-    if (
-      PM.mpWaiting &&
-      isMpActive() &&
-      !game.gameOver &&
-      document.querySelector("#modal-root .modal-card")
-    ) {
-      closeModal();
-    }
-
-    if (game.phase !== _lastRenderedPhase) {
-      if (game.phase === "sea_lane") {
-        const lanes = game._laneChoices || SEA_LANES.slice(0, 3);
-        if (
-          !_draftSelection.sea_lane ||
-          !lanes.some((l) => l.id === _draftSelection.sea_lane)
-        ) {
-          _draftSelection.sea_lane = lanes.some((l) => l.id === "tradewind")
-            ? "tradewind"
-            : lanes[0]?.id;
-        }
-      } else if (game.phase === 5) {
-        const boons = game.currentBoonChoices || [];
-        if (
-          !_draftSelection.boon ||
-          !boons.some((b) => b.id === _draftSelection.boon)
-        ) {
-          _draftSelection.boon = boons[0]?.id || null;
-        }
-      } else if (game.phase === "module_draft") {
-        const mods = game._draftChoices || [];
-        if (
-          typeof _draftSelection.module !== "number" ||
-          !mods[_draftSelection.module]
-        ) {
-          _draftSelection.module = 0;
-        }
-      }
-    }
-
-    renderSoundIcon();
-    renderHeaderStepper();
-    renderTopbarHUD();
-    renderStatus();
-    renderPhase();
-    renderControls();
-    applyCoachSpotlight();
-    if (typeof updateChatChrome === "function") updateChatChrome();
-    _lastRenderedPhase = game.phase;
-    if (isMpActive()) pmScheduleSync();
-    else if (typeof autoSaveSolo === "function") autoSaveSolo(true);
-  } catch (err) {
-    console.error("Render Error:", err);
-  }
+  const { authed } = PM;
+  const solo = isSoloMode();
+  const body = document.body.classList;
+  body.toggle("is-authed", authed);
+  body.toggle("is-run", authed && !solo);
+  body.toggle("is-mp", authed && isMpActive());
+  body.toggle("in-port", authed && game.phase === "hub");
+  document.getElementById("app").dataset.mode = solo ? "solo" : "run";
+  document.getElementById("menu-restart-label").textContent = t(
+    isMpActive() ? "menu_leave_match" : "menu_restart",
+  );
+  document.getElementById("menu-guided-label").textContent = t(
+    game.guidedMode ? "menu_guided_hide" : "menu_guided_show",
+  );
+  if (PM.mpWaiting && !game.gameOver) closeModal();
+  applyGround();
+  renderSoundIcon();
+  renderHeaderStepper();
+  renderTopbarHUD();
+  renderStatus();
+  renderPhase();
+  renderControls();
+  updateChatChrome();
+  if (!authed) return;
+  applyCoachSpotlight();
+  placeSay();
+  if (isMpActive()) pmScheduleSync();
+  else autoSaveSolo();
 }
 
 function applyCoachSpotlight() {
-  document.querySelectorAll(".is-coach-focus").forEach((el) => {
-    el.classList.remove("is-coach-focus");
-  });
-  const brief = typeof getGuidedBrief === "function" ? getGuidedBrief() : null;
-  if (!brief || !brief.targetFocusKey) return;
-  const target = document.querySelector(
-    `[data-focus-key="${CSS.escape(brief.targetFocusKey)}"]`,
-  );
-  if (target && !target.disabled) {
-    target.classList.add("is-coach-focus");
-  }
+  document.querySelector(".is-coach-focus")?.classList.remove("is-coach-focus");
+  const key = getGuidedBrief()?.targetFocusKey;
+  if (key)
+    document
+      .querySelector(`[data-focus-key="${key}"]:not([disabled])`)
+      ?.classList.add("is-coach-focus");
+}
+
+function buildHubTabsHTML() {
+  const tab = PM.hubTab;
+  const tabs = [
+    ["solo", "hub_tab_solo"],
+    ["multi", "hub_tab_multi"],
+    ["history", "hub_tab_record"],
+  ];
+  return `<div class="pill-tabs" role="tablist" aria-label="${t("aria_game_mode")}">${tabs
+    .map(
+      ([id, key]) =>
+        `<button type="button" class="pill-tab${tab === id ? " is-active" : ""}" role="tab" aria-selected="${tab === id}" data-focus-key="hub-tab-${id}" onclick="setHubTab('${id}')" aria-label="${t(key)}"><span class="wide-only">${t(key)}</span><span class="slim-only">${t(`${key}_slim`)}</span></button>`,
+    )
+    .join("")}</div>`;
 }
 
 function renderHeaderStepper() {
   const el = document.getElementById("header-stepper");
-  if (!el) return;
+  const active = document.activeElement;
+  const focusKey = el.contains(active) ? active.dataset.focusKey : null;
   const cur = getStageIndex();
+  if (PM.authed && isHubShown()) {
+    el.innerHTML = buildHubTabsHTML();
+    if (focusKey)
+      el.querySelector(`[data-focus-key="${focusKey}"]`)?.focus({
+        preventScroll: true,
+      });
+    return;
+  }
   if (cur < 0) {
     el.innerHTML = "";
     return;
   }
-  const coursePips = Array.from({ length: game.maxRounds }, (_, idx) => {
+  const pips = Array.from({ length: MAX_ROUNDS }, (_, idx) => {
     const v = idx + 1;
-    return `<span class="course-pip ${v < game.currentRound ? "is-done" : v === game.currentRound ? "is-now" : ""}"></span>`;
+    return `<i${v < game.currentRound ? ' class="is-done"' : v === game.currentRound ? ' class="is-now"' : ""}></i>`;
   }).join("");
-  const trackText = t("voyage_track", {
-    cur: game.currentRound,
-    max: game.maxRounds,
-  });
-  el.innerHTML = `<span class="voyage-track" aria-label="${trackText}"><span class="voyage-track-lbl">${trackText}</span><span class="course-pips" aria-hidden="true">${coursePips}</span></span>`;
+  const stops = STAGES.map((stage, i) => {
+    const label = t(stage.labelKey);
+    const tip = `${label}${isZh() ? "：" : ": "}${t(stage.subKey)}`;
+    if (i === cur)
+      return `<li class="track-stop is-now" aria-current="step" title="${tip}">${pawnHTML()}<span>${label}</span></li>`;
+    return `<li class="track-stop${i < cur ? " is-done" : ""}" title="${tip}">${i < cur ? uiIcon("check") : ""}<span>${label}</span></li>`;
+  }).join("");
+  el.innerHTML = `<div class="round-box"><b><span class="wide-only">${t("round_of", { cur: game.currentRound, max: MAX_ROUNDS })}</span><span class="slim-only">${t("round_of_slim", { cur: game.currentRound, max: MAX_ROUNDS })}</span></b><span class="round-pips" aria-hidden="true">${pips}</span><span class="round-stage" aria-hidden="true">${t(STAGES[cur].labelKey)}</span></div><ol class="track">${stops}</ol>`;
+}
+
+function playerStateText(pl) {
+  if (pl.status !== "active") return t(`mp_state_${pl.status}`);
+  if (!pl.connected)
+    return t("mp_state_rejoin", { sec: tSecShort(pl.reconnect_left) });
+  return t(pl.ready ? "mp_state_ready" : "mp_state_deciding");
+}
+
+function buildCrewChipHTML(pl) {
+  const active = pl.status === "active";
+  const tip = escapeHtml(
+    t("mp_player_tip", {
+      name: pl.username,
+      gold: tGold(pl.gold),
+      rep: tRep(pl.score),
+      lv: tHullLevel(pl.ship_level),
+      state: playerStateText(pl),
+    }),
+  );
+  const cls = [
+    pl.user_id === PM.user.id ? " is-self" : "",
+    active ? "" : " is-out",
+    active && !pl.connected ? " is-lost" : "",
+  ].join("");
+  return `<button type="button" class="crew-chip${cls}" onclick="showMpStandingsModal()" title="${tip}" aria-label="${tip}">${captainMedallion(pl.captain_id, { size: "sm", ready: active && pl.ready })}<span class="crew-copy"><b>${escapeHtml(pl.username)}</b><span>${uiIcon("star")}${pl.score}</span></span></button>`;
 }
 
 function buildMpRouteRightHTML() {
-  if (!isMpActive() || !PM.match) return "";
-  const total = Math.max(1, PM.match.active_count || 2);
-  const ready = PM.match.ready_count || 0;
-  const unread = PM.chatUnread || 0;
-  const badgeTxt = unread > 99 ? "99+" : String(unread);
-  const bars = Array.from(
-    { length: total },
-    (_, i) => `<i${i < ready ? ' class="is-filled"' : ""}></i>`,
-  ).join("");
-  return `<button type="button" class="mp-fleet-btn mp-chat-btn" onclick="toggleChatDrawer()" title="${t("chat_btn")}">${uiIcon("chat")}<span>${t("chat_btn")}</span><span class="chat-inline-badge"${unread > 0 ? "" : " hidden"}>${badgeTxt}</span></button><button type="button" class="mp-fleet-btn" onclick="showMpStandingsModal()" title="${t("mp_fleet_standings")}">${uiIcon("users")}<span>${t("mp_standings_btn")}</span></button><span class="ready-pips"><span class="ready-pips-bars" aria-hidden="true">${bars}</span><span>${t("mp_ready_pips", { ready, total })}</span></span>`;
-}
-
-function renderFolioRouteHTML() {
-  const cur = getStageIndex();
-  if (cur < 0) return "";
-  const tasks = {
-    sea_lane: t("task_sea_lane"),
-    5: t("task_boon"),
-    1: t("task_market"),
-    worker_mgmt: t("task_artisans"),
-    event: t(game.eventOutcome ? "task_outcome" : "task_encounter"),
-    2: t("task_orders"),
-    3: t("task_settlement"),
-    4: t("task_shipyard"),
-    module_draft: t("task_module_draft"),
-    module_swap: t("task_module_swap"),
-  };
-  const steps = STAGES.map((s, i) => {
-    const label = t(s.labelKey);
-    const subTxt = t(s.subKey);
-    const state = i < cur ? "done" : i === cur ? "current" : "todo";
-    const dot = i < cur ? uiIcon("check") : String(i + 1);
-    const sub =
-      i === cur && tasks[game.phase]
-        ? `<small> · ${tasks[game.phase]}</small>`
-        : subTxt && i > cur
-          ? `<small class="stepper-hint"> · ${subTxt}</small>`
-          : "";
-    const item = `<span class="stepper-item ${state}" title="${label}${isZh() ? "：" : ": "}${subTxt}"${i === cur ? ' aria-current="step"' : ""}><span class="stepper-dot">${dot}</span><span class="stepper-label">${label}${sub}</span></span>`;
-    return i < STAGES.length - 1
-      ? `${item}<span class="stepper-sep${i < cur ? " is-done" : ""}" aria-hidden="true"></span>`
-      : item;
-  }).join("");
-  const mpReadyHtml = buildMpRouteRightHTML();
-  return `<div class="folio-route"><div class="stage-stepper" aria-label="${t("menu_voyage")}">${steps}</div>${mpReadyHtml ? `<div class="folio-route-right">${mpReadyHtml}</div>` : ""}</div>`;
+  if (!isMpActive()) return "";
+  return `<div class="crew-list" role="group" aria-label="${t("mp_fleet_standings")}">${getSortedMpPlayers().map(buildCrewChipHTML).join("")}</div>${buildDebtChipHTML()}`;
 }
 
 function renderTopbarHUD() {
   const el = document.getElementById("topbar-hud");
-  const badge = document.getElementById("ship-cargo-badge");
-  if (badge) badge.textContent = String(cargoCount());
-  if (!el) return;
-  if (isSoloMode()) {
-    el.hidden = true;
-    el.innerHTML = "";
+  if (!PM.authed) {
+    const zh = isZh();
+    el.innerHTML = `<div class="pill-tabs is-lang" role="group" aria-label="${t("auth_lang_aria")}">
+      <button type="button" lang="en" class="pill-tab${zh ? "" : " is-active"}" aria-pressed="${!zh}" onclick="setLang('en')">English</button>
+      <button type="button" lang="zh-CN" class="pill-tab${zh ? " is-active" : ""}" aria-pressed="${zh}" onclick="setLang('zh')">中文</button>
+    </div>`;
     return;
   }
-  const inYard = [4, "module_draft", "module_swap"].includes(game.phase);
-  const pending = getPendingObligations();
-  const safe = game.money >= pending.total;
-  const diff = Math.abs(game.money - pending.total);
-  const reserveTip = inYard
-    ? t(safe ? "rail_safe_tax_tip" : "rail_short_tax_tip")
-    : t(safe ? "rail_safe_upkeep_tip" : "rail_short_upkeep_tip");
-  el.hidden = false;
-  el.innerHTML = `
-    <span class="hud-metric is-gold" title="${t("rail_gold_tip")}"><span class="hud-k">${t("hud_gold")}</span><span class="hud-v">${tGold(game.money)}</span></span>
-    <span class="hud-divider" aria-hidden="true"></span>
-    <span class="hud-metric" title="${t("rail_rep_tip")}"><span class="hud-k">${t("hud_rep")}</span><span class="hud-v">${game.score}</span></span>
-    <span class="hud-divider" aria-hidden="true"></span>
-    <span class="hud-metric ${safe ? "is-safe" : "is-short"}" title="${reserveTip}"><span class="hud-k">${t(safe ? "hud_safe" : "hud_short")}</span><span class="hud-v">${tGold(diff)}</span></span>
-  `;
+  if (isSoloMode()) {
+    const info = getRankInfo();
+    el.innerHTML = `<button type="button" class="who-btn" onclick="showAchievementsModal()" title="${t("ach_title")}"><b>${escapeHtml(PM.user.username)}</b><span>${t("ach_cap_rank", { rank: info.rank })}</span></button>`;
+    return;
+  }
+  el.classList.toggle("is-long", `${game.money}${game.score}`.length > 6);
+  el.innerHTML = `<button type="button" class="hud-num" onclick="showGlossaryModal('gold')" title="${t("rail_gold_tip")}" aria-label="${t("hud_gold")} ${game.money}">${uiIcon("coin")}<b>${game.money}</b></button><button type="button" class="hud-num" onclick="showGlossaryModal('reputation')" title="${t("rail_rep_tip")}" aria-label="${t("hud_rep")} ${game.score}">${uiIcon("star")}<b>${game.score}</b></button>`;
+  const { cap, ship } = currentFleet();
+  const shipBtn = document.getElementById("btn-ship-drawer");
+  shipBtn.title = t("rail_ship_drawer_title");
+  shipBtn.innerHTML = `${gameIcon(ship.id, "art-fill ship-id-art")}${pawnHTML("ship-id-pawn")}<span class="ship-id-copy"><b>${cap.name}</b><span>${ship.name}${sep()}${t("ship_level", { lv: game.shipLevel })}</span></span>`;
 }
 
-function buildCargoChip(r) {
-  const qty = game.inventory[r] || 0;
-  const shortName = tGoodShort(r);
-  const tip = isZh()
-    ? `${tGood(r)}：${qty}。用于交付港口订单的成品货物。`
-    : `${tGood(r)}: ${qty}. Crafted good for orders.`;
-  return `<div class="cargo-chip hold-slot${qty === 0 ? " is-zero" : ""}" data-good="${r}" title="${tip}">
-    <span class="cargo-chip-left">${gameIcon(r, "art-xs")}<span>${shortName}</span></span>
-    <span class="tnum">${qty}</span>
-  </div>`;
+function currentFleet() {
+  return {
+    cap: tCaptain(CAPTAINS.find((c) => c.id === game.captainId)),
+    ship: tShip(SHIP_TYPES.find((s) => s.id === game.shipTypeId)),
+  };
+}
+
+function openStageManual() {
+  if (game.phase === "artisans") showCodex("recipes");
+  else if (game.phase === "boon" || game.phase === "event" || isShipyardOpen())
+    showCodex("modifiers");
+  else showCodex("flow");
+}
+
+function buildHoldHTML() {
+  return `<div class="hold" role="list" aria-label="${t("rail_cargo_hold")}">${GOODS.map(
+    (good) => {
+      const qty = game.inventory[good];
+      const tip = t(
+        RESOURCES.includes(good) ? "good_tip_raw" : "good_tip_crafted",
+        {
+          good: tGood(good),
+          n: qty,
+        },
+      );
+      return `<div class="hold-slot${qty ? "" : " is-zero"}" role="listitem" data-good="${good}" title="${tip}" aria-label="${tip}"><span class="hold-top"><span class="hold-pad">${gameIcon(good, "art-fill")}</span><b>${qty}</b></span><span class="hold-name">${tGood(good)}</span></div>`;
+    },
+  ).join("")}</div>`;
+}
+
+function buildSafeHTML() {
+  const inYard = isShipyardOpen();
+  const pending = getPendingObligations();
+  const debt = isFinalYard() ? getMyDebt() : 0;
+  const held = pending.total + debt;
+  const left = game.money - held;
+  const safe = left >= 0;
+  const note = debt
+    ? t("dock_loans_due", { debt: tGold(debt), tax: tGold(pending.tax) })
+    : held
+      ? t(
+          inYard
+            ? "safe_note_tax"
+            : pending.wages
+              ? "safe_note_both"
+              : "safe_note_ship",
+          { n: held },
+        )
+      : t("safe_note_paid");
+  const slimNote = debt
+    ? note
+    : held
+      ? t(inYard ? "safe_slim_tax" : "safe_slim_upkeep", { n: held })
+      : t("safe_slim_paid");
+  const fill = safe
+    ? Math.round((left / Math.max(1, game.money)) * 100)
+    : Math.round((game.money / Math.max(1, held)) * 100);
+  return `<button type="button" class="safe${safe ? "" : " is-short"}" onclick="showGlossaryModal('${inYard ? "tax" : "upkeep"}')" title="${t(inYard ? "rail_tax_tip" : "rail_upkeep_tip")}"><span class="safe-top"><span><span class="wide-only">${t(safe ? "safe_label" : "safe_label_short")}</span><span class="slim-only">${t(safe ? "safe_slim" : "safe_slim_short")}</span></span><b>${Math.abs(left)}</b></span><span class="safe-bar" aria-hidden="true"><i style="width:${fill}%"></i></span><span class="safe-note"><span class="wide-only">${note}</span><span class="slim-only">${slimNote}</span></span></button>`;
 }
 
 function buildGearStrip() {
-  const all = [
-    ...game.equippedModules.map((m) => {
-      const lm = tModule(m);
-      return {
-        id: m.id,
-        name: lm.name,
-        kind: t("kind_module"),
-        desc: lm.desc,
-        bane: false,
-      };
-    }),
-    ...game.relics.map((id) => {
-      const lr = tRelic(id);
-      return {
-        id,
-        name: lr.name,
-        kind: t("kind_relic"),
-        desc: lr.desc,
-        bane: false,
-      };
-    }),
-    ...game.banes.map((id) => {
-      const lb = tBane(id);
-      return {
-        id,
-        name: lb.name,
-        kind: t("kind_bane"),
-        desc: lb.desc,
-        bane: true,
-      };
-    }),
-  ];
-  if (!all.length)
-    return `<button type="button" class="btn btn-ghost btn-sm" onclick="showUpgradesModal()">${t("rail_none_installed")}</button>`;
-  const sep = isZh() ? "：" : ": ";
-  if (all.length <= 2 && !isMpActive()) {
-    return `<div class="gear-list">${all.map((x) => `<button type="button" class="gear-row${x.bane ? " is-bane" : ""}" onclick="showUpgradesModal()" title="${escapeHtml(x.name + sep + x.desc)}">${gameIcon(x.id, "art-xs")}<span class="gear-row-text"><strong>${escapeHtml(x.name)}</strong><span>${x.kind}</span></span></button>`).join("")}</div>`;
-  }
-  return `<div class="gear-strip">${all.map((x) => `<button type="button" class="gear-btn${x.bane ? " is-bane" : ""}" onclick="showUpgradesModal()" title="${escapeHtml(x.name + sep + x.desc)}">${gameIcon(x.id, "art-sm")}</button>`).join("")}</div>`;
+  const row = (x, kind, cls = "") =>
+    `<button type="button" class="gear-row${cls}" onclick="showUpgradesModal()">${gameIcon(x.id, "art-sm")}<span class="row-copy"><strong>${x.name}</strong><span>${t(kind)}</span></span></button>`;
+  return (
+    [
+      ...game.equippedModules.map((m) => row(tModule(m), "kind_module")),
+      ...game.relics.map((id) => row(tRelic(id), "kind_relic")),
+      ...game.banes.map((id) => row(tBane(id), "kind_bane", " is-bane")),
+    ].join("") || `<p class="quiet">${t("rail_none_installed")}</p>`
+  );
+}
+
+function pendingCrafts() {
+  const crafts = {};
+  for (const w of allArtisans())
+    if (w.task) crafts[w.task] = (crafts[w.task] || 0) + artisanOutput(w);
+  return Object.entries(crafts);
+}
+
+function upkeepDetail() {
+  if (isShipyardOpen()) return t("rail_yard_note");
+  const { wages, maint } = getPendingObligations();
+  if (game.phase !== "maintenance" || game.wagesOwed)
+    return t("rail_wages_maint", { wages: tGold(wages), maint: tGold(maint) });
+  return t("rail_wages_paid", {
+    wages: tGold(game.workerWages),
+    maint: maint
+      ? t("rail_maint_tag", { maint: tGold(maint) })
+      : t("rail_paid"),
+  });
 }
 
 function buildStatusHTML() {
-  const cap = tCaptain(CAPTAINS.find((c) => c.id === game.captainId));
-  const ship = tShip(
-    SHIP_TYPES.find((s) => s.id === game.shipTypeId) || SHIP_TYPES[0],
-  );
-  const inYard = [4, "module_draft", "module_swap"].includes(game.phase);
-  const pending = getPendingObligations();
-  const safe = game.money >= pending.total;
-  const diff = Math.abs(game.money - pending.total);
-  const stripTip = t(inYard ? "rail_tax_tip" : "rail_upkeep_tip");
-  const reserveTip = inYard
-    ? t(safe ? "rail_safe_tax_tip" : "rail_short_tax_tip")
-    : t(safe ? "rail_safe_upkeep_tip" : "rail_short_upkeep_tip");
+  const { cap, ship } = currentFleet();
   const maxSlots = getMaxModuleSlots();
   const freightOff = getBaseShippingDiscount();
-  const freightLabel =
-    freightOff > 0
-      ? t("rail_freight_off", { gold: tGold(freightOff) })
-      : ship.effectLabel;
-  const rawTiles = RESOURCES.map((r) => {
-    const qty = game.inventory[r] || 0;
-    const tip = isZh()
-      ? `${tGood(r)}：${qty}。用于港口订单与工坊配方的原料。`
-      : `${tGood(r)}: ${qty}. Raw good for orders and artisan recipes.`;
-    return `<div class="cargo-raw-tile hold-slot${qty === 0 ? " is-zero" : ""}" data-good="${r}" title="${tip}">
-      ${gameIcon(r, "art-sm")}
-      <span class="cargo-raw-name">${tGoodShort(r)}</span>
-      <span class="cargo-raw-qty">${qty}</span>
-    </div>`;
-  }).join("");
-  const craftedTiles = PRODUCTS.map(buildCargoChip).join("");
-  const activeLane = game.selectedLane ? tLane(game.selectedLane) : null;
-  const activeBoonRaw = BOONS.find((b) => b.id === game.activeBoonId);
-  const activeBoon = activeBoonRaw ? tBoon(activeBoonRaw) : null;
-  const pendingCraft = {};
-  for (const w of [
-    ...game.weavers,
-    ...game.masterWeavers,
-    ...game.sachetMakers,
-  ]) {
-    if (w.task)
-      pendingCraft[w.task] = (pendingCraft[w.task] || 0) + artisanOutput(w);
-  }
-  const pendingEntries = Object.entries(pendingCraft);
-  const pendingRow = pendingEntries.length
-    ? `<div class="workshop-pending-row" title="${t("arrives_at_dock")}">${uiIcon("package")}<span>${t(
-        "rail_at_dock",
-        {
-          items: tJoin(
-            pendingEntries.map(([g, n]) => `${tGoodShort(g)} ×${n}`),
-          ),
-        },
-      )}</span></div>`
-    : "";
-  const sep = isZh() ? "：" : ": ";
-  const voyageContext =
-    activeLane || activeBoon
-      ? `<div class="voyage-tags-2">
-        ${activeLane ? `<div class="gear-row" title="${escapeHtml(activeLane.name + sep + activeLane.desc)}">${gameIcon(activeLane.id, "art-xs")}<span class="gear-row-text"><strong>${activeLane.name}</strong><span>${t("kind_sea_lane")}</span></span></div>` : ""}
-        ${activeBoon ? `<div class="gear-row" title="${escapeHtml(activeBoon.name + sep + activeBoon.desc)}">${gameIcon(activeBoon.id, "art-xs")}<span class="gear-row-text"><strong>${activeBoon.name}</strong><span>${t("kind_boon")}</span></span></div>` : ""}
-      </div>`
-      : "";
-  const rank = getRankInfo().rank;
-  const upkeepDetail =
-    game.phase === 3 && !game.wagesOwed
-      ? t("rail_wages_paid", {
-          wages: tGold(game.workerWages),
-          maint: pending.maint
-            ? t("rail_maint_tag", { maint: tGold(pending.maint) })
-            : t("rail_paid"),
-        })
-      : inYard
-        ? t("rail_yard_note")
-        : t("rail_wages_maint", {
-            wages: tGold(pending.wages),
-            maint: tGold(pending.maint),
-          });
-  const baysLbl = isZh()
-    ? `${game.equippedModules.length}/${maxSlots}模块槽位`
-    : `${game.equippedModules.length}/${maxSlots} ${maxSlots === 1 ? "slot" : "slots"}`;
+  const fortune = BOONS.find((b) => b.id === game.activeBoonId);
+  const crafts = pendingCrafts();
+  const voyageRows = [
+    game.selectedLane && [tLane(game.selectedLane), "kind_sea_lane"],
+    fortune && [tBoon(fortune), "kind_boon"],
+  ]
+    .filter(Boolean)
+    .map(
+      ([x, kind]) =>
+        `<div class="gear-row" title="${x.desc}">${gameIcon(x.id, "art-sm")}<span class="row-copy"><strong>${x.name}</strong><span>${t(kind)}</span></span></div>`,
+    )
+    .join("");
   return `
-    <section class="rail-header">
-      <div class="ship-id">
-        ${captainMedallion(cap.id || "player_avatar", { rank, size: "sm" })}
-        <div class="ship-id-copy">
-          <div class="ship-captain">${cap.name || t("solo_choose_cap")}</div>
-          <div class="ship-meta-line">${gameIcon(ship.id, "art-xs")}<span>${ship.name} · ${tLevel(game.shipLevel)}</span></div>
-        </div>
-      </div>
-      <div class="rail-treasury">
-        <button type="button" class="rail-stat is-gold is-term" onclick="showGlossaryModal('gold')" title="${t("rail_gold_tip")}"><span class="rail-stat-label">${t("hud_gold")}</span><span class="rail-stat-val">${tGold(game.money)}</span></button>
-        <button type="button" class="rail-stat is-term" onclick="showGlossaryModal('reputation')" title="${t("rail_rep_tip")}"><span class="rail-stat-label">${t("hud_reputation")}</span><span class="rail-stat-val">${game.score}</span></button>
-      </div>
-      <button type="button" class="upkeep-strip is-term ${safe ? "is-safe" : "is-short"}" onclick="showGlossaryModal('${inYard ? "tax" : "upkeep"}')" title="${stripTip}">
-        <span>${t(pending.tax || inYard ? "rail_income_tax" : "rail_upkeep_due")} <strong>${tGold(pending.total)}</strong></span>
-        <span title="${reserveTip}"><strong>${t(safe ? "hud_safe" : "hud_short")} ${tGold(diff)}</strong></span>
-      </button>
-      <div class="upkeep-detail">${upkeepDetail}</div>
+    <section class="ledger-head">
+      ${gameIcon(cap.id, "art-lg")}
+      <div class="row-copy"><strong>${cap.name}</strong><span>${ship.name}${sep()}${t("ship_level", { lv: game.shipLevel })}</span></div>
+      ${gameIcon(ship.id, "art-md")}
     </section>
-    <section class="rail-section">
-      <div class="rail-heading"><h3>${t("rail_cargo_hold")}</h3><button type="button" class="rail-term-btn" onclick="showGlossaryModal('freight')">${freightLabel}</button></div>
-      <div class="cargo-raw-grid">${rawTiles}</div>
-      <div class="cargo-crafted-grid">${craftedTiles}</div>
-      ${pendingRow}
+    <section class="ledger-section">
+      ${buildSafeHTML()}
+      <p class="quiet">${upkeepDetail()}</p>
     </section>
-    <section class="rail-section is-loadout">
-      <div class="gear-list">
-        <div class="rail-heading"><h3>${t("rail_loadout")}</h3><span>${baysLbl}</span></div>
-        ${buildGearStrip()}
-        ${!isMpActive() ? voyageContext : ""}
-      </div>
-      ${isMpActive() ? buildMpScoreboardHTML() : ""}
-      <div class="rail-footer-btns">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="showUpgradesModal()">${uiIcon("shield")}<span>${t("btn_details")}</span></button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="showLogModal()">${uiIcon("log")}<span>${t("btn_log", { n: logs.length })}</span></button>
-      </div>
+    <section class="ledger-section">
+      <div class="ledger-title"><h3>${t("rail_cargo_hold")}</h3><button type="button" class="text-link" onclick="showGlossaryModal('freight')">${freightOff ? t("rail_freight_off", { gold: tGold(freightOff) }) : ship.effectLabel}</button></div>
+      ${buildHoldHTML()}
+      ${crafts.length ? `<p class="quiet">${t("rail_at_dock", { items: tJoin(crafts.map(([good, n]) => `${tGood(good)} ×${n}`)) })}</p>` : ""}
     </section>
+    <section class="ledger-section">
+      <div class="ledger-title"><h3>${t("rail_loadout")}</h3><span class="quiet">${t(maxSlots === 1 ? "rail_slots_one" : "rail_slots_many", { used: game.equippedModules.length, max: maxSlots })}</span></div>
+      <div class="gear-list">${buildGearStrip()}${voyageRows}</div>
+    </section>
+    ${isMpActive() ? buildMpScoreboardHTML() : ""}
+    <div class="ledger-actions">
+      <button type="button" class="btn btn-soft" onclick="showUpgradesModal()">${uiIcon("shield")}<span>${t("btn_details")}</span></button>
+      <button type="button" class="btn btn-soft" onclick="showLogModal()">${uiIcon("log")}<span>${t("btn_log", { n: logEntries.length })}</span></button>
+    </div>
   `;
 }
 
 function renderStatus() {
-  const rail = document.getElementById("captain-rail");
-  const drawer = document.getElementById("mobile-status");
-  if (!PM.authed || isSoloMode()) {
-    if (rail) rail.innerHTML = "";
-    return;
-  }
-  const html = buildStatusHTML();
-  if (rail) rail.innerHTML = html;
-  if (drawer) drawer.innerHTML = html;
+  const drawer = document.getElementById("ship-drawer-body");
+  if (drawer && !isSoloMode()) drawer.innerHTML = buildStatusHTML();
 }
 
-let lastDrawerTrigger = null;
+let _drawerTrigger = null;
+
 function isDrawerOpen() {
-  const root = document.getElementById("drawer-root");
-  return !!(root && root.innerHTML.trim());
+  return !!document.querySelector("#drawer-root .ship-drawer");
 }
+
 function openShipDrawer() {
+  closeChatDrawer(false);
+  _drawerTrigger = document.activeElement;
   const root = document.getElementById("drawer-root");
-  if (!root || isSoloMode()) return;
-  if (typeof isChatOpen === "function" && isChatOpen()) closeChatDrawer(false);
-  lastDrawerTrigger = document.activeElement;
   root.innerHTML = `
     <div class="drawer-backdrop" onclick="closeShipDrawer()"></div>
     <aside class="ship-drawer" role="dialog" aria-modal="true" aria-labelledby="ship-drawer-title">
@@ -515,266 +522,129 @@ function openShipDrawer() {
         <h2 class="modal-title" id="ship-drawer-title">${t("rail_ship_drawer_title")}</h2>
         <button type="button" class="icon-btn" onclick="closeShipDrawer()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
       </div>
-      <div class="drawer-body" id="mobile-status">${buildStatusHTML()}</div>
+      <div class="drawer-body" id="ship-drawer-body">${buildStatusHTML()}</div>
     </aside>
   `;
-  const closeBtn = root.querySelector(".icon-btn");
-  if (closeBtn) closeBtn.focus();
-  if (typeof saveUiState === "function") saveUiState();
-}
-function closeShipDrawer() {
-  const root = document.getElementById("drawer-root");
-  const wasOpen = !!(root && root.innerHTML.trim());
-  if (root) root.innerHTML = "";
-  if (wasOpen && typeof saveUiState === "function") saveUiState();
-  if (
-    lastDrawerTrigger &&
-    document.contains(lastDrawerTrigger) &&
-    typeof lastDrawerTrigger.focus === "function"
-  ) {
-    lastDrawerTrigger.focus();
-  }
-  lastDrawerTrigger = null;
+  root.querySelector(".icon-btn").focus();
+  saveUiState();
 }
 
-function buildDockMpPipsHTML() {
-  if (!isMpActive() || !PM.match) return "";
-  const ordered =
-    typeof getSortedMpPlayers === "function"
-      ? getSortedMpPlayers()
-      : PM.match.players;
-  let visible = ordered;
-  let hiddenCount = 0;
-  if (ordered.length > 3) {
-    const picked = ordered.slice(0, 3);
-    const selfPl = ordered.find((p) => p.user_id === PM.user?.id);
-    if (selfPl && !picked.includes(selfPl)) picked[2] = selfPl;
-    visible = picked;
-    hiddenCount = ordered.length - visible.length;
+function closeShipDrawer() {
+  if (!isDrawerOpen()) return;
+  document.getElementById("drawer-root").innerHTML = "";
+  saveUiState();
+  _drawerTrigger?.focus();
+  _drawerTrigger = null;
+}
+
+function buildHubTrayHTML() {
+  if (!PM.authed || !isHubShown()) return "";
+  const tab = PM.hubTab;
+  if (tab === "multi") return PM.myRoom ? buildRoomTrayHTML(PM.myRoom) : "";
+  if (tab !== "solo") return "";
+  const cap = getShownCaptain();
+  const open = isUnlocked(cap);
+  const guided = shouldStartGuided();
+  const saved = getSaveSummary();
+  return `<div class="tray-in is-hub">
+    <button type="button" class="switch${guided ? " is-on" : ""}" aria-pressed="${guided}" onclick="toggleHubGuided()"><span class="switch-pill" aria-hidden="true"><i></i></span><span>${t("solo_guide_toggle")}</span></button>
+    <div class="tray-act">
+      ${saved ? `<button type="button" class="btn btn-soft btn-lg" data-focus-key="hub-resume" onclick="loadGame()"><span>${t("solo_resume", { round: saved.round, gold: tGold(saved.money) })}</span></button>` : ""}
+      ${
+        open
+          ? `<button type="button" class="btn btn-primary btn-lg" data-focus-key="hub-sail" onclick="launchSelectedRun()"><span>${t("solo_set_sail")}</span>${uiIcon("arrowRight")}</button>`
+          : `<button type="button" class="btn btn-primary btn-lg" disabled>${uiIcon("lock")}<span>${t("solo_reach_rank", { rank: cap.unlockRank })}</span></button>`
+      }
+    </div>
+  </div>`;
+}
+
+function setTray(html, danger = false) {
+  const tray = document.getElementById("control-panel");
+  const active = document.activeElement;
+  const focusKey = tray.contains(active) ? active.dataset.focusKey : null;
+  tray.innerHTML = html;
+  tray.hidden = !html;
+  tray.classList.toggle("is-danger", danger);
+  if (focusKey)
+    tray
+      .querySelector(`[data-focus-key="${focusKey}"]:not([disabled])`)
+      ?.focus({ preventScroll: true });
+}
+
+function getStageAction() {
+  const next = (labelKey, params, danger = false) => ({
+    label: t(labelKey, params),
+    action: "nextPhase()",
+    danger,
+  });
+  const draft = (kind, labelKey, translate) => ({
+    label: t(labelKey, { name: translate(draftPick(kind)).name }),
+    action: `confirmDraft('${kind}')`,
+  });
+  switch (game.phase) {
+    case "sea_lane":
+      return draft("sea_lane", "dock_chart_lane", tLane);
+    case "boon":
+      return draft("boon", "dock_take_boon", tBoon);
+    case "cargo":
+      return next("task_artisans");
+    case "artisans":
+      return next("task_orders");
+    case "event":
+      return game.eventOutcome
+        ? next("dock_ev_continue")
+        : { hint: t("dock_ev_pick") };
+    case "orders":
+      if (dockProjection().shortage) return next("dock_review_short", {}, true);
+      return next(isMpActive() ? "dock_ready_dock" : "dock_sail_dock");
+    case "maintenance":
+      if (dockProjection().shortage) return next("dock_review_short", {}, true);
+      return game.maintenancePaid
+        ? next("dock_enter_yard")
+        : next("dock_pay_maint", { gold: tGold(getEffectiveMaintCost()) });
+    case "shipyard":
+      return next(
+        isFinalRound() ? "dock_close_ledger" : "dock_set_sail_next",
+        { n: game.currentRound + 1 },
+        !!finalLoanShortage(),
+      );
+    case "module_draft":
+      return draft(
+        "module",
+        isModuleSwap() ? "dock_swap_in" : "dock_install",
+        tModule,
+      );
+    case "module_swap":
+      return { hint: t("dock_pick_replace") };
+    case "bankruptcy":
+      return { hint: t("dock_mp_bankrupt_wait") };
   }
-  const pills = visible
-    .map((pl) => {
-      const isSelf = pl.user_id === PM.user?.id;
-      const dotCls =
-        pl.status !== "active"
-          ? "is-out"
-          : !pl.connected
-            ? "is-disc"
-            : pl.ready
-              ? "is-ready"
-              : "";
-      const goldVal = Number.isFinite(pl.gold) ? pl.gold : 0;
-      const repVal = Number.isFinite(pl.score) ? pl.score : 0;
-      const tip = isZh()
-        ? `${pl.username}：${tGold(goldVal)}、${tRep(repVal)}（点击查看完整排行）`
-        : `${pl.username}: ${tGold(goldVal)}, ${repVal} Renown (click for full standings)`;
-      return `<button type="button" class="mp-pip${isSelf ? " is-self" : ""}${pl.ready && pl.status === "active" ? " is-ready" : ""}${pl.status !== "active" ? " is-out" : ""}" onclick="showMpStandingsModal()" title="${escapeHtml(tip)}"><span class="mp-dot ${dotCls}"></span><span class="mp-pip-name">${escapeHtml(pl.username.slice(0, 8))}</span><span class="mp-pip-gold">${tGold(goldVal)}</span><span class="mp-pip-rep">${tRep(repVal)}</span></button>`;
-    })
-    .join("");
-  const moreBtn =
-    hiddenCount > 0
-      ? `<button type="button" class="mp-pip" onclick="showMpStandingsModal()" title="${t("mp_fleet_standings")}">${t("mp_plus_more", { n: hiddenCount })}</button>`
-      : "";
-  return `<div class="dock-mp-pips" aria-label="${t("mp_fleet_standings")}">${pills}${moreBtn}</div>`;
+}
+
+function isModuleSwap() {
+  return game.equippedModules.length >= getMaxModuleSlots();
 }
 
 function renderControls() {
-  const c = document.getElementById("control-panel");
-  if (!c) return;
   const main = document.getElementById("phase-panel");
-  if (isSoloMode()) {
-    if (main) main.inert = false;
-    c.innerHTML = "";
-    c.classList.remove("is-danger");
+  if (isSoloMode() || !PM.authed) {
+    main.inert = false;
+    setTray(buildHubTrayHTML());
     return;
   }
-  const locked = isMpActive() && PM.mpWaiting && !game.gameOver;
-  if (main) main.inert = locked;
-  c.setAttribute("aria-live", "polite");
-  const cap = tCaptain(CAPTAINS.find((x) => x.id === game.captainId));
-  const ship = tShip(
-    SHIP_TYPES.find((x) => x.id === game.shipTypeId) || SHIP_TYPES[0],
+  const locked = PM.mpWaiting && !game.gameOver;
+  main.inert = locked;
+  const act = getStageAction();
+  let action;
+  if (locked)
+    action = `<span class="waiting" role="status"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${t("dock_waiting_pill", { ready: PM.match.ready_count, total: PM.match.active_count })}</span></span>`;
+  else if (act.hint) action = `<p class="tray-hint">${act.hint}</p>`;
+  else
+    action = `<button type="button" data-focus-key="stage-continue" class="btn ${act.danger ? "btn-danger" : "btn-primary"} btn-lg tray-main" onclick="${act.action}">${act.danger ? uiIcon("alert") : ""}<span>${act.label}</span>${uiIcon("arrowRight")}</button>`;
+  const money = game.gameOver ? "" : `${buildHoldHTML()}${buildSafeHTML()}`;
+  setTray(
+    `<div class="tray-in${game.gameOver ? " is-hub" : ""}">${money}<div class="tray-act">${buildDockAidHTML()}${action}</div></div>`,
+    !!act.danger && !locked,
   );
-  const crestBtn = `<button type="button" class="dock-crest" onclick="openShipDrawer()" title="${t("rail_ship_drawer_title")}">
-    ${gameIcon(cap.id || ship.id, "art-sm")}
-    <span class="dock-crest-copy"><strong>${escapeHtml(cap.name || ship.name)}</strong><span>${escapeHtml(ship.name)} · ${tLevel(game.shipLevel)}</span></span>
-  </button>`;
-
-  let cfg = null;
-  if (game.phase === "sea_lane") {
-    const lanes = game._laneChoices || SEA_LANES.slice(0, 3);
-    const sel = tLane(
-      lanes.find((l) => l.id === _draftSelection.sea_lane) || lanes[0],
-    );
-    cfg = {
-      hint: t("dock_sel_lane", { name: sel.name }),
-      label: t("dock_chart_lane", { name: sel.name }),
-      action: "confirmDraft('sea_lane')",
-      tone: "primary",
-    };
-  } else if (game.phase === 5) {
-    const picks = game.currentBoonChoices || [];
-    const selRaw = picks.find((b) => b.id === _draftSelection.boon) || picks[0];
-    if (selRaw) {
-      const sel = tBoon(selRaw);
-      cfg = {
-        hint: t("dock_sel_boon", { name: sel.name }),
-        label: t("dock_take_boon", { name: sel.name }),
-        action: "confirmDraft('boon')",
-        tone: "primary",
-      };
-    }
-  } else if (game.phase === 1) {
-    cfg = {
-      hint: t("dock_after_upkeep", {
-        left: remainingGold(game.money - getPendingObligations().total),
-      }),
-      label: t("task_artisans"),
-      action: "nextPhase()",
-      tone: "primary",
-    };
-  } else if (game.phase === "worker_mgmt") {
-    const working = game.weavers
-      .concat(game.masterWeavers, game.sachetMakers)
-      .filter((w) => w.task).length;
-    cfg = {
-      hint:
-        working === 1
-          ? t("dock_artisans_one")
-          : t("dock_artisans_many", { n: working }),
-      label: t("task_orders"),
-      action: "nextPhase()",
-      tone: "primary",
-    };
-  } else if (game.phase === 2) {
-    const { shortage, after } = dockProjection();
-    const ready = game.customerCards.some(orderCanFulfill);
-    cfg = {
-      hint: shortage
-        ? t("dock_short_upkeep", { gold: tGold(shortage) })
-        : t("dock_left_upkeep", { gold: tGold(after) }),
-      label: shortage
-        ? t("dock_review_short")
-        : isMpActive()
-          ? t("dock_ready_dock")
-          : t("dock_sail_dock"),
-      action: "nextPhase()",
-      tone: shortage ? "danger" : ready ? "secondary" : "primary",
-    };
-  } else if (game.phase === 3) {
-    const cost = getPendingObligations().maint;
-    const afford = !dockProjection().shortage;
-    cfg = {
-      hint: game.maintenancePaid
-        ? t("dock_upkeep_settled")
-        : afford
-          ? t("dock_left_maint", { gold: tGold(game.money - cost) })
-          : t("dock_short_maint", { gold: tGold(dockProjection().shortage) }),
-      label: afford
-        ? game.maintenancePaid
-          ? t("dock_enter_yard")
-          : t("dock_pay_maint", { gold: tGold(cost) })
-        : t("dock_review_short"),
-      action: "nextPhase()",
-      tone: afford ? "primary" : "danger",
-    };
-  } else if (game.phase === 4) {
-    const last = game.currentRound >= game.maxRounds;
-    const tax = getPendingObligations().tax;
-    const debt = isFinalYard() ? getMyDebt() : 0;
-    cfg = {
-      hint: debt
-        ? t("dock_loans_due", { debt: tGold(debt), tax: tGold(tax) })
-        : t("dock_est_tax", {
-            tax: tGold(tax),
-            carry: tGold(Math.max(0, game.money - tax)),
-          }),
-      label: last
-        ? t("dock_close_ledger")
-        : t("dock_set_sail_next", { n: game.currentRound + 1 }),
-      action: "nextPhase()",
-      tone: finalLoanShortage() ? "danger" : "primary",
-    };
-  } else if (game.phase === "module_draft") {
-    const choices = game._draftChoices || [];
-    const selRaw = choices[_draftSelection.module] || choices[0];
-    const isSwap = getMaxModuleSlots() - game.equippedModules.length <= 0;
-    if (selRaw) {
-      const sel = tModule(selRaw);
-      cfg = {
-        hint: t("dock_sel_mod", { name: sel.name }),
-        label: t(isSwap ? "dock_swap_in" : "dock_install", { name: sel.name }),
-        action: "confirmDraft('module')",
-        tone: "upgrade",
-      };
-    }
-  } else if (game.phase === "module_swap") {
-    cfg = {
-      hint: t("dock_pick_replace"),
-      label: "",
-      action: "",
-      tone: "wait",
-    };
-  } else if (game.phase === "event") {
-    if (game.eventOutcome) {
-      cfg = {
-        hint: t("dock_ev_resolved"),
-        label: t("dock_ev_continue"),
-        action: "finishEventOutcome()",
-        tone: "primary",
-      };
-    } else {
-      cfg = {
-        hint: t("dock_ev_pick"),
-        label: "",
-        action: "",
-        tone: "wait",
-      };
-    }
-  } else if (game.phase === "bankruptcy") {
-    cfg = {
-      hint: t("dock_mp_bankrupt_wait"),
-      label: "",
-      action: "",
-      tone: "wait",
-    };
-  }
-
-  c.classList.toggle("is-danger", !!cfg && cfg.tone === "danger");
-  if (!cfg) {
-    c.innerHTML = `<div class="dock-left-cluster">${crestBtn}</div>`;
-    return;
-  }
-  const hintHtml = `<div class="action-hint">${uiIcon(cfg.tone === "danger" ? "alert" : "info")}<span>${cfg.hint}</span></div>`;
-  if (locked) {
-    c.classList.remove("is-danger");
-    const m = PM.match;
-    c.innerHTML = `<div class="dock-left-cluster">${crestBtn}${hintHtml}</div>
-      <div class="dock-right-cluster">${buildDockMpPipsHTML()}${buildDockAidHTML()}<span class="waiting-pill" role="status">${uiIcon("check")}<span>${t("dock_waiting_pill", { ready: m.ready_count, total: m.active_count })}</span></span></div>`;
-    return;
-  }
-  if (cfg.tone === "wait") {
-    c.innerHTML = `<div class="dock-left-cluster">${crestBtn}${hintHtml}</div>
-      <div class="dock-right-cluster">${game.gameOver ? "" : buildDockMpPipsHTML()}${buildDockAidHTML()}</div>`;
-    return;
-  }
-  const btnCls =
-    cfg.tone === "danger"
-      ? "btn-danger"
-      : cfg.tone === "upgrade"
-        ? "btn-upgrade"
-        : cfg.tone === "secondary"
-          ? "btn-defer"
-          : "btn-primary";
-  const showReadyPrefix =
-    isMpActive() && [1, "worker_mgmt", 4].includes(game.phase);
-  const ctaText = showReadyPrefix
-    ? t("dock_ready_prefix", { label: cfg.label })
-    : cfg.label;
-  c.innerHTML = `<div class="dock-left-cluster">${crestBtn}${hintHtml}</div>
-    <div class="dock-right-cluster">
-      ${buildDockMpPipsHTML()}
-      ${buildDockAidHTML()}
-      <button type="button" data-focus-key="stage-continue" class="btn ${btnCls} btn-lg" onclick="${cfg.action}"><span>${ctaText}</span>${uiIcon("arrowRight")}</button>
-    </div>`;
 }
