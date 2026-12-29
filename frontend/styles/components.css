@@ -100,6 +100,69 @@
 [data-art="Scented Sachet"] {
   background-image: url("../art/scented_sachet.svg");
 }
+[data-art="tradewind"] {
+  background-image: url("../art/tradewind.svg");
+}
+[data-art="monsoon"] {
+  background-image: url("../art/monsoon.svg");
+}
+[data-art="imperial"] {
+  background-image: url("../art/imperial.svg");
+}
+[data-art="black_tide"] {
+  background-image: url("../art/black_tide.svg");
+}
+[data-art="silk_wind"] {
+  background-image: url("../art/silk_wind.svg");
+}
+[data-art="favorable_tides"] {
+  background-image: url("../art/favorable_tides.svg");
+}
+[data-art="merchant_charm"] {
+  background-image: url("../art/merchant_charm.svg");
+}
+[data-art="artisan_inspiration"] {
+  background-image: url("../art/artisan_inspiration.svg");
+}
+[data-art="emergency_loan"] {
+  background-image: url("../art/emergency_loan.svg");
+}
+[data-art="tax_shelter"] {
+  background-image: url("../art/tax_shelter.svg");
+}
+[data-art="hemp_monopoly"] {
+  background-image: url("../art/hemp_monopoly.svg");
+}
+[data-art="master_apprentice"] {
+  background-image: url("../art/master_apprentice.svg");
+}
+[data-art="golden_manifest"] {
+  background-image: url("../art/golden_manifest.svg");
+}
+[data-art="smugglers_hold"] {
+  background-image: url("../art/smugglers_hold.svg");
+}
+[data-art="bulk_hauler"] {
+  background-image: url("../art/bulk_hauler.svg");
+}
+[data-art="artisans_workshop"] {
+  background-image: url("../art/artisans_workshop.svg");
+}
+[data-art="tax_evasion"] {
+  background-image: url("../art/tax_evasion.svg");
+}
+[data-art="silk_monopoly"] {
+  background-image: url("../art/silk_monopoly.svg");
+}
+[data-art="brokers_network"] {
+  background-image: url("../art/brokers_network.svg");
+}
+[data-art="salvage_crane"] {
+  background-image: url("../art/salvage_crane.svg");
+}
+[data-art="overdrive_engine"] {
+  background-image: url("../art/overdrive_engine.svg");
+}
 
 .ui-ico {
   flex: none;

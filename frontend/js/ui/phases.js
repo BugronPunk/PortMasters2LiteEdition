@@ -708,8 +708,8 @@ function renderModuleSwap(p) {
       <div class="swap-in tile">
         ${gameIcon(incoming.id, "art-lg")}
         <div class="row-copy"><span>${t("swap_incoming")}</span><strong>${incoming.name}</strong><span>${incoming.desc}</span></div>
+        <p class="swap-note">${t("swap_alert")}</p>
       </div>
-      <p class="swap-note">${t("swap_alert")}</p>
       <div class="picks is-swap">
         ${game.equippedModules
           .map(tModule)

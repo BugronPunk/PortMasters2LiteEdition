@@ -52,6 +52,7 @@ const UI_ICONS = {
   users:
     '<circle cx="9" cy="7.8" r="4" fill="currentColor"/><path d="M1.8 20C1.8 15.7 4.9 13.4 9 13.400S16.2 15.7 16.2 20Z" fill="currentColor"/><path d="M15.4 4.600A3.5 3.5 0 1 1 15.2 11.200M17.2 13.700C20.4 14.2 22.3 16.4 22.3 20H18.5" fill="currentColor"/>',
   mail: '<path d="M5.4 4.900H18.600A2.2 2.2 0 0 1 20.8 7.100V16.900A2.2 2.2 0 0 1 18.6 19.100H5.400A2.2 2.2 0 0 1 3.2 16.900V7.100A2.2 2.2 0 0 1 5.4 4.900ZM3.8 6.600L12 12.900L20.2 6.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>',
+  flag: '<path d="M5 3.400V21" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="M6.4 4.600C10 2.6 12.6 6.800 19.8 4.200C20.4 4 20.8 4.400 20.6 5L18.6 9.600L20.6 14.200C20.8 14.8 20.6 15.2 20 15.400C13 17.6 10 13.400 6.4 15.400Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>',
   anchor:
     '<circle cx="12" cy="5" r="2.4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7.600V20.600M8 11H16M3.8 13.200C4.2 17.8 7.4 20.6 12 20.600S19.8 17.8 20.2 13.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
   crown:
@@ -76,18 +77,19 @@ const ART_TILES = {
   spruce: "#237a5f",
   cinnabar: "#d63824",
   plum: "#6f56b5",
-  dusk: "#6a52b8",
   storm: "#2a78b0",
-  lagoon: "#137f89",
-  ink: "#2c5560",
 };
 
 function gameIcon(key, cls = "art-md") {
-  if (CAPTAINS.some((c) => c.id === key))
-    return `<span class="art-box is-captain ${cls}" data-art="${key}" aria-hidden="true"></span>`;
-  if (RESOURCES.includes(key) || PRODUCTS.includes(key))
-    return `<span class="art-box is-good ${cls}" data-art="${key}" aria-hidden="true"></span>`;
   const art = AVATARS[key];
+  if (!art) {
+    const kind = CAPTAINS.some((c) => c.id === key)
+      ? "is-captain "
+      : GOODS.includes(key)
+        ? "is-good "
+        : "";
+    return `<span class="art-box ${kind}${cls}" data-art="${key}" aria-hidden="true"></span>`;
+  }
   const box = key === "player_avatar" ? "0 0 64 64" : "7 7 50 50";
   return `<span class="art-box ${cls}" aria-hidden="true"><svg viewBox="${box}"><rect width="64" height="64" fill="${ART_TILES[art.tile]}"/>${art.svg}</svg></span>`;
 }

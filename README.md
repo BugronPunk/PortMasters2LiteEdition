@@ -2,7 +2,7 @@
 
 PortMasters 2 Lite Edition is a maritime trade and fleet management game set across five Silk Road ports: Quanzhou, Guangzhou, Ningbo, Yangzhou, and Hangzhou. Over eight rounds, you chart Sea Lanes, draft Fortunes, stock Raw and Crafted goods, hire Artisans, fill Port Orders, pay Upkeep at Dock, and upgrade your Flagship while building Renown.
 
-The project is organized into a modular Python WebSocket and HTTP backend (`server.py` and `backend/`) backed by SQLite, paired with a modular browser frontend (`frontend/`) with embedded fonts, live switching between English and Chinese, and 63 original hand coded flat illustrations.
+The project is organized into a modular Python WebSocket and HTTP backend (`server.py` and `backend/`) backed by SQLite, paired with a modular browser frontend (`frontend/`) with embedded fonts, live switching between English and Chinese, and 63 original hand coded illustrations.
 
 ## Running the Game
 
@@ -139,8 +139,8 @@ Keyboard shortcuts:
 - `frontend/`: Modular browser client served directly with no build step:
   - `index.html`: Application shell and shared SVG definitions.
   - `styles/`: Modular stylesheets (`fonts.css`, `tokens.css`, `layout.css`, `components.css`, `screens.css`, `responsive.css`).
-  - `js/data/`: Game catalogs and glossary (`catalogs.js`), English and Chinese text (`i18n.js`), interface icons (`icons.js`), and 50 inline SVG illustrations (`avatars.js`).
-  - `art/`: 13 standalone SVG files for the six captains and seven trade goods.
+  - `js/data/`: Game catalogs and glossary (`catalogs.js`), English and Chinese text (`i18n.js`), interface icons (`icons.js`), and 29 inline SVG illustrations (`avatars.js`).
+  - `art/`: 34 standalone SVG files for the six captains, seven trade goods, four Sea Lanes, nine Fortunes, and eight Ship Modules.
   - `js/engine/`: Core state (`state.js`), economy and generators (`economy.js`), round loop (`voyage.js`), dock and shipyard (`dock.js`), and local saves (`storage.js`).
   - `js/ui/`: First Mate Guide, Tips, and Game Manual (`coaching.js`), shell, action dock, and sound (`shell.js`), stage views (`phases.js`), and harbor lobby plus live co-op standings (`lobby.js`).
   - `js/net/`: WebSocket client (`client.js`), co-op matches and chat (`co-op.js`), Captain's Aid and quick messages (`aid.js`), and keyboard plus startup wiring (`boot.js`).

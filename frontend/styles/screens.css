@@ -604,7 +604,7 @@ button.seat.is-open:hover {
 .lane {
   display: grid;
   flex: 1 1 0;
-  grid-template-columns: 5rem 4rem minmax(14rem, 22rem) minmax(0, 1fr) 7.4rem;
+  grid-template-columns: 5rem 5rem minmax(14rem, 22rem) minmax(0, 1fr) 7.4rem;
   gap: 1.5rem;
   align-items: center;
   width: 100%;
@@ -658,8 +658,8 @@ button.seat.is-open:hover {
 }
 
 .lane .lane-ico {
-  width: 4rem;
-  height: 4rem;
+  width: 5rem;
+  height: 5rem;
 }
 
 .lane-copy {
@@ -755,8 +755,11 @@ button.pick:hover {
 }
 
 .pick .pick-art {
-  width: clamp(5.6rem, 17dvh, 11rem);
-  height: clamp(5.6rem, 17dvh, 11rem);
+  width: auto;
+  height: 100%;
+  min-height: 5.6rem;
+  max-height: min(15rem, 21vw);
+  aspect-ratio: 1;
 }
 
 .pick-copy {
@@ -1792,7 +1795,7 @@ button.pick:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.7rem 1.2rem;
-  padding: 0.9rem 1.4rem 1.1rem;
+  padding: 0.6rem 1.4rem 0.8rem;
   border-radius: 1.6rem;
   background: #ffe1db;
   color: #8a2113;
@@ -1809,10 +1812,16 @@ button.pick:hover {
 }
 
 .sockets {
+  --fit-art: 6.4rem;
+
   display: grid;
   flex: none;
   grid-template-columns: repeat(var(--bays), minmax(0, 1fr));
   gap: 1.25rem;
+}
+
+.sockets[style*="4"] {
+  --fit-art: 4.8rem;
 }
 
 .socket {
@@ -1828,6 +1837,21 @@ button.pick:hover {
   border-radius: 2.1rem;
   background: rgba(255, 255, 255, 0.22);
   text-align: center;
+}
+
+.is-fitted {
+  display: grid;
+  grid-template-columns: var(--fit-art) minmax(0, 1fr);
+  gap: 0.3rem 1.2rem;
+  align-content: center;
+  justify-items: start;
+  text-align: left;
+}
+
+.socket .art-box {
+  grid-row: 1 / span 2;
+  width: var(--fit-art);
+  height: var(--fit-art);
 }
 
 .socket strong {
@@ -1873,7 +1897,6 @@ button.pick:hover {
 }
 
 .socket.is-fitted {
-  gap: 0.45rem;
   border: 0;
   background: #fff;
   box-shadow: 0 0.45rem 0 var(--edge);
@@ -1908,6 +1931,20 @@ button.pick:hover {
   margin-top: auto;
 }
 
+.stage-folio > .stage-body:has(.banes) {
+  gap: 1rem;
+  padding-top: 1rem;
+}
+
+.banes ~ .yard .yard-card {
+  gap: 0.55rem;
+  padding: 1.1rem 1.6rem 1.4rem;
+}
+
+.banes ~ .yard .yard-card h2 {
+  font-size: 1.75rem;
+}
+
 .level-pips {
   display: flex;
   gap: 0.5rem;
@@ -1937,7 +1974,14 @@ button.pick:hover {
   line-height: 1.15;
 }
 
+.swap-in .row-copy {
+  flex: 1 1 18rem;
+}
+
 .swap-note {
+  flex: 0 1 24rem;
+  padding-left: 1.6rem;
+  border-left: 2px solid var(--line);
   font-weight: 700;
 }
 
@@ -1951,8 +1995,8 @@ button.pick:hover {
 }
 
 .is-swap .pick-art {
-  width: clamp(3.8rem, 10dvh, 7rem);
-  height: clamp(3.8rem, 10dvh, 7rem);
+  min-height: 3.8rem;
+  max-height: 9rem;
 }
 
 .watch {

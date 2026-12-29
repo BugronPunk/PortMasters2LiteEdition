@@ -184,6 +184,7 @@ function placeSay() {
   if (!say.querySelector("p, .say-link")?.offsetParent) return;
   const pawn = document.querySelector("#header-stepper .pawn");
   if (!pawn?.offsetParent) return;
+  const gap = parseFloat(getComputedStyle(say.parentElement).columnGap);
   const head = say.parentElement.getBoundingClientRect();
   const box = say.getBoundingClientRect();
   const title = say.parentElement
@@ -197,10 +198,10 @@ function placeSay() {
   ]
     .map((el) => el.getBoundingClientRect())
     .filter((r) => r.width && r.top < box.bottom && r.left >= box.right)
-    .reduce((edge, r) => Math.min(edge, r.left - 16), head.right);
+    .reduce((edge, r) => Math.min(edge, r.left - gap), head.right);
   const shift = Math.max(
     0,
-    Math.min(x - box.width / 2 - box.left, limit - box.right),
+    Math.floor(Math.min(x - box.width / 2 - box.left, limit - box.right)),
   );
   if (shift > 0) say.style.marginLeft = `${shift}px`;
   const left = box.left + shift;
