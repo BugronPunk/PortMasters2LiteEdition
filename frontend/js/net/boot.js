@@ -10,7 +10,8 @@ const MODAL_OPENERS = {
   host_room: openHostRoomModal,
   invite_room: openInviteRoomModal,
   mp_standings: showMpStandingsModal,
-  restart: confirmRestart,
+  leave: confirmLeave,
+  new_voyage: confirmNewVoyage,
   tip: showTipModal,
   upgrades: showUpgradesModal,
   log: showLogModal,
@@ -30,10 +31,11 @@ function canReopenModal(kind) {
   if (kind in MODAL_PHASES)
     return MODAL_PHASES[kind].includes(game.phase) && !PM.mpWaiting;
   if (kind === "tip") return getStageIndex() >= 0;
-  if (["restart", "upgrades", "log"].includes(kind)) return !isSoloMode();
+  if (["leave", "upgrades", "log"].includes(kind)) return !isSoloMode();
   if (kind === "mp_standings") return isMpActive();
   if (kind === "invite_room") return !!PM.myRoom;
   if (kind === "host_room") return isHubShown() && !PM.myRoom;
+  if (kind === "new_voyage") return isHubShown() && !!getSaveSummary();
   return kind in MODAL_OPENERS;
 }
 
@@ -102,7 +104,7 @@ function runShortcut(key) {
   if (isModalOpen() || isChatOpen() || isDrawerOpen() || isSoloMode())
     return false;
   if (key === "n") nextPhase();
-  else confirmRestart();
+  else confirmLeave();
   return true;
 }
 

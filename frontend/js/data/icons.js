@@ -19,8 +19,6 @@ const UI_ICONS = {
   chat: '<path fill-rule="evenodd" d="M6.5 3.5H17.5A4 4 0 0 1 21.5 7.5V12.5A4 4 0 0 1 17.5 16.5H12.5L8 20.6C7.2 21.3 6.2 20.8 6.2 19.8V16.49A4 4 0 0 1 2.5 12.5V7.5A4 4 0 0 1 6.5 3.5ZM7.7 8.7A1.35 1.35 0 1 0 7.7 11.4A1.35 1.35 0 1 0 7.7 8.7ZM12 8.7A1.35 1.35 0 1 0 12 11.4A1.35 1.35 0 1 0 12 8.7ZM16.3 8.7A1.35 1.35 0 1 0 16.3 11.4A1.35 1.35 0 1 0 16.3 8.7Z" fill="currentColor"/>',
   refresh:
     '<path d="M20.5 4.5V9.5H15.5M3.5 19.5V14.5H8.5M19.8 9.3A8.3 8.3 0 0 0 5 7.8M4.2 14.7A8.3 8.3 0 0 0 19 16.2" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
-  reset:
-    '<path d="M4.2 4.5V10H9.7M4.9 9.6A8.2 8.2 0 1 1 4.6 15" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
   book: '<path d="M11 6.6C8.9 4.8 6 4.2 3.6 4.4C2.9 4.5 2.5 4.9 2.5 5.6V17.2C2.5 17.9 2.9 18.3 3.6 18.3C6.2 18.2 8.9 18.8 11 20.5ZM13 6.6C15.1 4.8 18 4.2 20.4 4.4C21.1 4.5 21.5 4.9 21.5 5.6V17.2C21.5 17.9 21.1 18.3 20.4 18.3C17.8 18.2 15.1 18.8 13 20.5Z" fill="currentColor"/>',
   bookmark:
     '<path d="M7 3.5H17A1.5 1.5 0 0 1 18.5 5V20L12 15.5L5.5 20V5A1.5 1.5 0 0 1 7 3.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',

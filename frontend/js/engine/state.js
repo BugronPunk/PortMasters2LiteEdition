@@ -105,11 +105,9 @@ function getRankInfo(totalXp = PM.user?.xp || 0) {
 }
 
 function syncProgress() {
-  wsSend({
-    type: "sync_meta",
-    xp: PM.user.xp,
-    unlocked: PM.user.unlocked,
-  });
+  const { xp, unlocked } = PM.user;
+  writeStored(accountKey("progress"), { xp, unlocked });
+  wsSend({ type: "sync_meta", xp, unlocked });
 }
 
 function awardXP(amount, reason, round = null) {
@@ -160,8 +158,12 @@ function drawWeighted(pool) {
   return picked;
 }
 
-function drawThree(pool) {
-  return Array.from({ length: 3 }, () => drawWeighted(pool));
+function drawThree(pool, shown = []) {
+  const fresh = pool.filter(([item]) => !shown.includes(item));
+  const repeats = pool.filter(([item]) => shown.includes(item));
+  return Array.from({ length: 3 }, () =>
+    drawWeighted(fresh.length ? fresh : repeats),
+  );
 }
 
 function shuffle(items) {

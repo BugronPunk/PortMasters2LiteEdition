@@ -28,6 +28,7 @@ function freshSession() {
     mpResult: null,
     watching: false,
     aidModes: {},
+    goldSending: null,
     chatMessages: [],
     chatChannelKey: null,
     chatUnread: 0,
@@ -157,9 +158,11 @@ function setAuthError(error) {
 }
 
 function applyServerUser(user) {
-  const local = PM.user;
+  const current = PM.user;
   PM.user = user;
-  if (local?.id !== user.id) return;
+  const local =
+    current?.id === user.id ? current : readStored(accountKey("progress"));
+  if (!local) return;
   user.xp = Math.max(user.xp, local.xp);
   user.unlocked = [...new Set([...user.unlocked, ...local.unlocked])];
 }
@@ -187,8 +190,14 @@ const SERVER_HANDLERS = {
     showToast(t("toast_session_replaced"), "amber");
   },
   error(msg) {
-    if (PM.authed) showToast(tServerError(msg), "rose");
-    else setAuthError(msg);
+    if (!PM.authed) {
+      setAuthError(msg);
+      return;
+    }
+    showToast(tServerError(msg), "rose");
+    if (!PM.goldSending) return;
+    PM.goldSending = null;
+    renderControls();
   },
   lobby_state: onLobbyState,
   invite_received(msg) {
@@ -227,7 +236,10 @@ const SERVER_HANDLERS = {
     showToast(t("toast_duel_cancelled"), "amber");
   },
   meta_updated(msg) {
+    const { xp, unlocked } = msg.user;
     applyServerUser(msg.user);
+    if (PM.user.xp === xp && PM.user.unlocked.length === unlocked.length)
+      clearStored("progress");
     if (msg.history) PM.history = msg.history;
     if (game.phase === "hub") render();
   },
@@ -276,8 +288,8 @@ function onSignedIn(msg) {
   storeSessionToken(msg.token);
   applyServerUser(msg.user);
   PM.history = msg.history;
-  if (wasAuthed) syncProgress();
-  else {
+  if (wasAuthed || readStored(accountKey("progress"))) syncProgress();
+  if (!wasAuthed) {
     PM.pendingUi = readStored(accountKey("ui"));
     if (PM.pendingUi) applyUiPrefs(PM.pendingUi);
   }
@@ -294,7 +306,18 @@ function onSignedIn(msg) {
   restoreUiOverlays();
 }
 
+function showRoomLobby() {
+  const parked = isSavableVoyage();
+  autoSaveSolo(false);
+  closeModal();
+  closeShipDrawer();
+  game.phase = "hub";
+  setHubTab("multi");
+  if (parked) showToast(t("toast_voyage_parked"), "teal");
+}
+
 function onLobbyState(msg) {
+  const seated = !PM.myRoom && !!msg.my_room;
   PM.online = msg.online;
   PM.rooms = msg.rooms;
   PM.myRoom = msg.my_room;
@@ -317,10 +340,8 @@ function onLobbyState(msg) {
     if (!isMpActive()) {
       if (PM.myRoom) syncChat(`room:${PM.myRoom.id}`, PM.myRoom.chat);
       else resetChatState();
-      if (PM.myRoom && PM.hubTab !== "multi" && isHubShown()) {
-        PM.hubTab = "multi";
-        render();
-      } else refreshHubRight();
+      if (seated && !(isHubShown() && PM.hubTab === "multi")) showRoomLobby();
+      else refreshHubRight();
     }
   }
   restoreUiOverlays();
@@ -333,6 +354,7 @@ function onMatchResume({ match, snapshot }) {
   PM.myRoom = null;
   PM.match = match;
   PM.mpResult = null;
+  PM.goldSending = null;
   syncChat(`match:${match.id}`, match.chat);
   if (!keepLocalRun && !applyState(snapshot)) initializeMpPlayerState();
   showToast(t("toast_reconnected"), "emerald");
@@ -355,14 +377,10 @@ function onMatchEnded(msg) {
   PM.mpWaiting = false;
   PM.mpResult = msg;
   resetChatState();
+  for (const id of msg.user.unlocked) unlockAchievement(id);
   applyServerUser(msg.user);
   PM.history = msg.history;
   resetGameState();
-  const me = msg.standings.find((st) => st.user_id === PM.user.id);
-  if (me.outcome !== "bankrupt" && me.rounds_cleared === MAX_ROUNDS) {
-    unlockAchievement("first_win");
-    if (me.score >= 300) unlockAchievement("tycoon_300");
-  }
   playSound();
   render();
 }

@@ -5,6 +5,7 @@ from typing import Any
 
 from .config import (
     CAPTAIN_START_LOADOUTS,
+    GOLDEN_FLEET_GOLD,
     MAX_RELICS,
     MAX_ROUNDS,
     MAX_SCORE,
@@ -250,6 +251,7 @@ class MatchMixin:
                 score=row["score"],
                 cleared=row["rounds_cleared"] == MAX_ROUNDS
                 and row["outcome"] in ("won", "draw", "lost"),
+                unlocked=["rich_250"] if row["gold"] >= GOLDEN_FLEET_GOLD else [],
             )
             if uid not in self.clients:
                 continue

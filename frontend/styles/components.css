@@ -269,7 +269,7 @@ button.btn:active:not(:disabled) {
 }
 
 .btn s {
-  font-size: 0.85em;
+  font-size: max(11px, 0.85em);
   font-weight: 600;
   opacity: 0.7;
 }
@@ -853,14 +853,19 @@ button.slot:hover:not(:disabled) {
 }
 
 .invite p {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   font-weight: 600;
 }
 
 .invite-actions {
   display: flex;
+  flex: none;
   gap: 0.7rem;
+}
+
+.invite-actions .btn {
+  white-space: nowrap;
 }
 
 .invite-fuse {

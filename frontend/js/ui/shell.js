@@ -181,6 +181,7 @@ function placeSay() {
   if (!say) return;
   say.classList.remove("has-tail");
   say.style.marginLeft = "";
+  if (!say.querySelector("p, .say-link")?.offsetParent) return;
   const pawn = document.querySelector("#header-stepper .pawn");
   if (!pawn?.offsetParent) return;
   const head = say.parentElement.getBoundingClientRect();
@@ -234,8 +235,8 @@ function render() {
   body.toggle("is-mp", authed && isMpActive());
   body.toggle("in-port", authed && game.phase === "hub");
   document.getElementById("app").dataset.mode = solo ? "solo" : "run";
-  document.getElementById("menu-restart-label").textContent = t(
-    isMpActive() ? "menu_leave_match" : "menu_restart",
+  document.getElementById("menu-leave-label").textContent = t(
+    isMpActive() ? "menu_leave_match" : "menu_abandon",
   );
   document.getElementById("menu-guided-label").textContent = t(
     game.guidedMode ? "menu_guided_hide" : "menu_guided_show",
@@ -552,7 +553,7 @@ function buildHubTrayHTML() {
       ${saved ? `<button type="button" class="btn btn-soft btn-lg" data-focus-key="hub-resume" onclick="loadGame()"><span>${t("solo_resume", { round: saved.round, gold: tGold(saved.money) })}</span></button>` : ""}
       ${
         open
-          ? `<button type="button" class="btn btn-primary btn-lg" data-focus-key="hub-sail" onclick="launchSelectedRun()"><span>${t("solo_set_sail")}</span>${uiIcon("arrowRight")}</button>`
+          ? `<button type="button" class="btn btn-primary btn-lg" data-focus-key="hub-sail" onclick="${saved ? "confirmNewVoyage" : "launchSelectedRun"}()"><span>${t("solo_set_sail")}</span>${uiIcon("arrowRight")}</button>`
           : `<button type="button" class="btn btn-primary btn-lg" disabled>${uiIcon("lock")}<span>${t("solo_reach_rank", { rank: cap.unlockRank })}</span></button>`
       }
     </div>
@@ -634,7 +635,7 @@ function renderControls() {
     return;
   }
   const locked = PM.mpWaiting && !game.gameOver;
-  main.inert = locked;
+  main.inert = locked || isGoldSending();
   const act = getStageAction();
   let action;
   if (locked)

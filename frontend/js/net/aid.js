@@ -77,12 +77,25 @@ function setAidMode(id, mode) {
     note.textContent = t(mode === "lend" ? "aid_lend_note" : "aid_pay_note");
 }
 
+function sendGold(payload) {
+  if (sendOrWarn(payload)) PM.goldSending = payload.id;
+  renderControls();
+}
+
+function isGoldSending() {
+  const isSent = ({ id }) => id === PM.goldSending;
+  return (
+    isMpActive() &&
+    (openAidRequests().some(isSent) || PM.match.loans.some(isSent))
+  );
+}
+
 function fundAid(id) {
-  sendOrWarn({ type: "aid_fund", id, mode: PM.aidModes[id] || "pay" });
+  sendGold({ type: "aid_fund", id, mode: PM.aidModes[id] || "pay" });
 }
 
 function repayLoan(id) {
-  sendOrWarn({ type: "loan_repay", id });
+  sendGold({ type: "loan_repay", id });
 }
 
 function applyMatchTransfers() {
@@ -101,7 +114,10 @@ function applyMatchTransfers() {
     showToast(tLogEntry(entry), received ? "emerald" : "teal");
     changed = true;
   }
-  if (changed) settleOwedWages();
+  if (changed) {
+    checkAchievements();
+    settleOwedWages();
+  }
   return changed;
 }
 

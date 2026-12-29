@@ -337,12 +337,15 @@ const GUILD_ICONS = {
 
 function renderWorkerMgmt(p) {
   const reserve = getPendingObligations().total;
-  const tools = pendingCrafts()
-    .map(
-      ([good, n]) =>
-        `<span class="chip">${gameIcon(good, "art-xs")}${t("at_dock_chip", { good: tGood(good), n })}</span>`,
-    )
+  const chips = pendingCrafts()
+    .map(([good, n]) => {
+      const label = t("at_dock_chip", { good: tGood(good), n });
+      return `<span class="chip" role="img" aria-label="${label}" title="${label}">${gameIcon(good, "art-xs")}<span class="wide-only">${label}</span><span class="slim-only">×${n}</span></span>`;
+    })
     .join("");
+  const tools =
+    chips &&
+    `<strong class="slim-only" aria-hidden="true">${t("at_dock_slim")}</strong>${chips}`;
   const cols = Object.keys(CREW_LISTS)
     .map((type) => {
       const crew = crewOf(type);
@@ -562,7 +565,9 @@ function renderOrders(p) {
 function renderMaintenance(p) {
   const { wages, maint, after, shortage } = dockProjection();
   const upkeepShown = game.maintenancePaid ? getEffectiveMaintCost() : maint;
-  const tax = calcIncomeTax(game.roundRevenue - game.roundCosts - maint);
+  const tax = calcIncomeTax(
+    game.roundRevenue - game.roundCosts - wages - maint,
+  );
   const delivered = Object.entries(game.dockDelivery);
   p.innerHTML = `
     ${stageHeader(t("h_maint"), {
@@ -614,6 +619,7 @@ function renderShipyard(p) {
   const postUpgTax = affordable
     ? calcIncomeTax(game.roundRevenue - game.roundCosts - upgCost)
     : 0;
+  const tax = { rate: getShownTaxRate() };
   const extraSlots = maxSlots - game.shipLevel;
   const totalBays = MAX_SHIP_LEVEL + extraSlots;
   const bays = Array.from({ length: totalBays }, (_, i) => {
@@ -638,7 +644,7 @@ function renderShipyard(p) {
 
   p.innerHTML = `
     ${stageHeader(t("h_shipyard"), {
-      say: `<button type="button" class="say-link" onclick="showGlossaryModal('tax')" title="${t("tax_tip")}"><span>${t("say_tax")}</span></button>`,
+      say: `<button type="button" class="say-link" onclick="showGlossaryModal('tax')" title="${t("tax_tip", tax)}"><span>${t("say_tax", tax)}</span></button>`,
     })}
     <div class="stage-body">
       ${banes}
@@ -797,7 +803,7 @@ function renderBankruptcy(p) {
     actions: mp
       ? `<button type="button" class="btn btn-primary btn-lg" onclick="watchMatch()"><span>${t("btn_watch_match")}</span>${uiIcon("arrowRight")}</button>
          <button type="button" class="btn btn-soft btn-lg" onclick="pmLeaveMatch()">${t("menu_leave_match")}</button>`
-      : `<button type="button" class="btn btn-primary btn-lg" onclick="restartGameNow()"><span>${t("btn_start_new_run")}</span>${uiIcon("arrowRight")}</button>
+      : `<button type="button" class="btn btn-primary btn-lg" onclick="returnToHarbor()"><span>${t("btn_start_new_run")}</span>${uiIcon("arrowRight")}</button>
          <button type="button" class="btn btn-soft btn-lg" onclick="showTips()">${t("menu_tips")}</button>`,
   });
 }
@@ -819,7 +825,7 @@ function renderEndgame(p) {
       [t("stat_relics"), game.relics.length],
     ],
     extra: `${voyageReceipt()}${buildRankProgressHTML()}`,
-    actions: `<button type="button" class="btn btn-primary btn-lg" onclick="restartGameNow()"><span>${t("endgame_sail_again")}</span>${uiIcon("arrowRight")}</button>
+    actions: `<button type="button" class="btn btn-primary btn-lg" onclick="returnToHarbor()"><span>${t("endgame_sail_again")}</span>${uiIcon("arrowRight")}</button>
       <button type="button" class="btn btn-soft btn-lg" onclick="showAchievementsModal()">${t("hub_trophies")}</button>`,
   });
 }

@@ -2,7 +2,7 @@
 
 PortMasters 2 Lite Edition is a maritime trade and fleet management game set across five Silk Road ports: Quanzhou, Guangzhou, Ningbo, Yangzhou, and Hangzhou. Over eight rounds, you chart Sea Lanes, draft Fortunes, stock Raw and Crafted goods, hire Artisans, fill Port Orders, pay Upkeep at Dock, and upgrade your Flagship while building Renown.
 
-The project is organized into a modular Python WebSocket and HTTP backend (`server.py` and `backend/`) backed by SQLite, paired with a modular browser frontend (`frontend/`) with embedded fonts, live switching between English and Chinese, and 64 original hand coded flat illustrations.
+The project is organized into a modular Python WebSocket and HTTP backend (`server.py` and `backend/`) backed by SQLite, paired with a modular browser frontend (`frontend/`) with embedded fonts, live switching between English and Chinese, and 63 original hand coded flat illustrations.
 
 ## Running the Game
 
@@ -25,7 +25,7 @@ HOST=127.0.0.1 PORT=9000 PM_DB_PATH=my_harbor.db python3 server.py
 
 Every player signs up and signs in with a captain name (3 to 20 letters, numbers, underscores, or dashes) and a password (6 to 128 characters). Passwords are stored as salted scrypt hashes in SQLite, and session tokens keep you signed in across reloads for 30 days. Each account plays in one place at a time: signing in from another tab or device signs out the earlier one. While you are signed in, the game quietly syncs with the server every 5 seconds and reconnects by itself if the connection drops, without reloading the page or interrupting what you are doing.
 
-Your account stores Captain Rank, total XP, best Renown, unlocked Trophies, and a complete match record covering both solo voyages and co-op matches. Solo voyages finished while offline are recorded as soon as the connection returns. From the Record tab, you can filter by Solo or Co-op, delete a single record, or delete all records at once.
+Your account stores Captain Rank, total XP, best Renown, unlocked Trophies, and a complete match record covering both solo voyages and co-op matches. Solo voyages finished while offline, along with any XP and Trophies earned, are recorded as soon as the connection returns. From the Record tab, you can filter by Solo or Co-op, delete a single record, or delete all records at once.
 
 ## Bilingual English and Chinese Support
 
@@ -35,7 +35,7 @@ Switch seamlessly between English and Chinese at any time from the sign in scree
 
 ### Solo Voyages and First Mate Guide
 
-Choose any unlocked Captain and Flagship, then sail through eight rounds at your own pace. New accounts start with the **First Mate Guide** turned on, which highlights each of the eight steps through one guided round (switch it on or off beside the Set sail button or in the game menu). Solo progress saves in your browser automatically, or on demand with Save voyage in the game menu or `Ctrl+S`, and resumes from the Solo tab.
+Choose any unlocked Captain and Flagship, then sail through eight rounds at your own pace. New accounts start with the **First Mate Guide** turned on, which highlights each of the eight steps through one guided round (switch it on or off beside the Set sail button or in the game menu). Solo progress saves in your browser automatically, or on demand with Save voyage in the game menu or `Ctrl+S`, and resumes from the Solo tab. To end a voyage early, choose Abandon voyage in the game menu, which clears it and returns you to the harbor. To pause instead, close the page or sign out, and the voyage continues where you left it when you return. Setting sail again while a voyage is saved asks before replacing it.
 
 ### Co-op
 
@@ -67,8 +67,8 @@ Each voyage spans eight rounds, and every round follows four stages:
 
 1. **Route (Sea Lane and Fortune):** Pick a Sea Lane to set Shipping rates, order bonuses, Imperial Tariffs, and Maritime Encounter frequency for one round, then draft a free Fortune with no downside (each reroll costs 5 Gold, and the first each round is free with Ivory Dice).
 2. **Cargo (Cargo Market and Artisan Workshop):** Visit the Cargo Market to buy up to five lots, **Keep** one unbought offer for the next round, **Reroll** the market for 6 Gold (free once per round with Ivory Dice), or buy **Broker's Whispers** (5 Gold, or 2 Gold with Harbor Oracle or Broker's Network) that reveal upcoming Port Orders. Afterward, you can optionally hire Weavers, Master Weavers, or Sachet Makers to turn Raw goods into Crafted goods delivered at Dock Settlement for the next round. Materials leave your hold as soon as you assign a task, and hired Artisans collect wages at Dock even if left idle.
-3. **Orders (Maritime Encounter and Port Orders):** Depending on your Sea Lane, a Maritime Encounter may interrupt the crossing with colored Cost, Gain, Risk, and Safe tags followed by an Outcome summary. Once in port, fill ready Port Orders for Net Gold and Renown. Surge orders pay 25% more Gold, and Elite Orders appear on Rounds 3, 5, 7, and 8 requiring 2 to 3 units of one Raw good and 1 Crafted good for 25 bonus Renown and a Relic (or 35 bonus Renown if all Relics are owned). Standard crafted orders carry 5% VAT on estimated profit, while raw orders and Elite Orders do not.
-4. **Dock (Dock Settlement and Shipyard):** Artisan deliveries enter your hold and Artisan wages are settled automatically. Confirm Ship upkeep to enter the Shipyard, where you can upgrade your Flagship up to Flagship Level 3 (each level cuts Shipping by 5 Gold down to a 4 Gold floor and opens one module slot), draft or swap permanent Ship Modules for free (0 Gold), or cleanse Maritime Banes for 20 Gold each. Leaving the Shipyard settles 10% Income tax on net positive round profit and begins the next round. Clearing Round 4 awards a free Milestone Relic (or 35 bonus Renown if all Relics are owned).
+3. **Orders (Maritime Encounter and Port Orders):** Depending on your Sea Lane, a Maritime Encounter may interrupt the crossing with colored Cost, Gain, Risk, and Safe tags followed by an Outcome summary. Once in port, fill ready Port Orders for Net Gold and Renown. Surge orders pay 25% more Gold, and Elite Orders appear on Rounds 3, 5, 7, and 8 requiring 2 to 3 units of one Raw good and 1 Crafted good for 25 bonus Renown and a Relic (or 35 bonus Renown if all Relics are owned). Standard crafted orders carry 5% VAT on estimated profit, while raw orders and Elite Orders do not. An order's base Renown equals its Reward minus Shipping and VAT, with a minimum of 5.
+4. **Dock (Dock Settlement and Shipyard):** Artisan deliveries enter your hold and Artisan wages are settled automatically. Confirm Ship upkeep to enter the Shipyard, where you can upgrade your Flagship up to Flagship Level 3 (each level cuts Shipping by up to 5 Gold per order, 4 Gold minimum, and opens one module slot), draft or swap permanent Ship Modules for free (0 Gold), or cleanse Maritime Banes for 20 Gold each. Leaving the Shipyard settles 10% Income tax on net positive round profit and begins the next round. Clearing Round 4 awards a free Milestone Relic (or 35 bonus Renown if all Relics are owned).
 
 Running short of Gold for Upkeep (Artisan wages plus Ship upkeep) ends your fleet in bankruptcy, but you keep the XP and Captain Rank you earned. Income tax never causes bankruptcy.
 
@@ -118,7 +118,7 @@ Keyboard shortcuts:
 
 - `Ctrl+S`: Save the current solo voyage.
 - `Ctrl+N`: Continue to the next step from the Cargo Market, Artisan Workshop, Encounter Outcome, Port Orders, Dock Settlement, and Shipyard. Some browsers reserve this shortcut for a new window.
-- `Ctrl+R`: Restart a solo voyage or leave a co-op match, after a confirmation.
+- `Ctrl+R`: Abandon a solo voyage or leave a co-op match, after a confirmation.
 - `F1`: Open the Game Manual.
 - `Esc`: Close any open dialog, drawer, or menu.
 - Arrow keys: Move between cards, menu items, and guide pages.
@@ -139,10 +139,10 @@ Keyboard shortcuts:
 - `frontend/`: Modular browser client served directly with no build step:
   - `index.html`: Application shell and shared SVG definitions.
   - `styles/`: Modular stylesheets (`fonts.css`, `tokens.css`, `layout.css`, `components.css`, `screens.css`, `responsive.css`).
-  - `js/data/`: Game catalogs and glossary (`catalogs.js`), English and Chinese text (`i18n.js`), interface icons (`icons.js`), and 51 inline SVG illustrations (`avatars.js`).
+  - `js/data/`: Game catalogs and glossary (`catalogs.js`), English and Chinese text (`i18n.js`), interface icons (`icons.js`), and 50 inline SVG illustrations (`avatars.js`).
   - `art/`: 13 standalone SVG files for the six captains and seven trade goods.
-  - `js/engine/`: Core state (`state.js`), economy and generators (`economy.js`), round loop (`voyage.js`), dock and shipyard (`dock.js`), and local saves plus sound (`storage.js`).
-  - `js/ui/`: First Mate Guide, Tips, and Game Manual (`coaching.js`), shell and action dock (`shell.js`), stage views (`phases.js`), and harbor lobby plus live co-op standings (`lobby.js`).
+  - `js/engine/`: Core state (`state.js`), economy and generators (`economy.js`), round loop (`voyage.js`), dock and shipyard (`dock.js`), and local saves (`storage.js`).
+  - `js/ui/`: First Mate Guide, Tips, and Game Manual (`coaching.js`), shell, action dock, and sound (`shell.js`), stage views (`phases.js`), and harbor lobby plus live co-op standings (`lobby.js`).
   - `js/net/`: WebSocket client (`client.js`), co-op matches and chat (`co-op.js`), Captain's Aid and quick messages (`aid.js`), and keyboard plus startup wiring (`boot.js`).
 - `requirements.txt`: Python dependency pin (`websockets==16.0.0`).
 - `portmasters.db`: Local SQLite database created on first launch (ignored by git).

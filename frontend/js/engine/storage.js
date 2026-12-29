@@ -115,9 +115,9 @@ function readSavedVoyage() {
   return isUsableSave(saved) ? saved : null;
 }
 
-function clearSavedVoyage() {
+function clearStored(kind) {
   try {
-    localStorage.removeItem(accountKey("save"));
+    localStorage.removeItem(accountKey(kind));
   } catch {}
 }
 

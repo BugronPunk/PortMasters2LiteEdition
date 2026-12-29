@@ -284,8 +284,8 @@ function getGuidedBrief() {
       if (canUpgrade) {
         return brief(
           8,
-          "Upgrading cuts Shipping by 5 and opens another slot. Do it if you can spare the Gold.",
-          "升级可让运费减5金并开启新槽位，资金充裕时值得一试。",
+          "Upgrading cuts Shipping by up to 5 Gold and opens another slot. Do it if you can spare the Gold.",
+          "升级可让运费最多减5金并开启新槽位，资金充裕时值得一试。",
           "ship-upgrade",
           "modifiers",
         );
@@ -333,6 +333,7 @@ function getCoaching() {
   const reserve = getPendingObligations();
   const safe = game.money >= reserve.total;
   const spendable = game.money - reserve.total;
+  const taxRate = getShownTaxRate();
   switch (game.phase) {
     case "sea_lane":
       return zh
@@ -564,20 +565,19 @@ function getCoaching() {
             body: "工坊成品入舱并自动结清工匠工资，确认缴纳船只维护费即可进入船坞。",
             steps: [
               "查看“工坊进港成品”，确认新入舱的成品货物。",
-              game.money >= getEffectiveMaintCost()
+              !dockProjection().shortage
                 ? "点击底栏确认缴纳船只维护费，进入船坞。"
                 : "点击底栏“核查缺口”查看最终账目。",
             ],
             terms: [
               "维护开支：工匠工资加上船只维护费。",
-              "所得税：按回合净盈利征收10%，仅在离开船坞时结算。",
+              `所得税：按回合净盈利征收${taxRate}%，仅在离开船坞时结算。`,
             ],
-            tip:
-              game.money >= getEffectiveMaintCost()
-                ? "缴费后剩余的金币可用于船坞升级，或结转至下一回合。"
-                : isMpActive()
-                  ? "维护开支不足将宣告破产并退出本局角逐。"
-                  : "维护开支不足将结束本局，但船长阶位与经验会完整保留。",
+            tip: !dockProjection().shortage
+              ? "缴费后剩余的金币可用于船坞升级，或结转至下一回合。"
+              : isMpActive()
+                ? "维护开支不足将宣告破产并退出本局角逐。"
+                : "维护开支不足将结束本局，但船长阶位与经验会完整保留。",
           }
         : {
             title: "Dock Settlement",
@@ -585,20 +585,19 @@ function getCoaching() {
             body: "Crafted goods arrive in your hold and Artisan wages are paid. Confirm Ship upkeep to enter the Shipyard.",
             steps: [
               "Check Workshop deliveries to see the crafted goods added for the next round.",
-              game.money >= getEffectiveMaintCost()
+              !dockProjection().shortage
                 ? "Confirm Ship upkeep in the bottom bar to enter the Shipyard."
                 : "Select Review shortfall in the bottom bar to inspect your final Gold balance.",
             ],
             terms: [
               "Upkeep: Artisan wages plus Ship upkeep.",
-              "Income tax: 10% on net round profit, paid only when leaving the Shipyard.",
+              `Income tax: ${taxRate}% on net round profit, paid only when leaving the Shipyard.`,
             ],
-            tip:
-              game.money >= getEffectiveMaintCost()
-                ? "Remaining Gold carries into the Shipyard for upgrades or into the next round."
-                : isMpActive()
-                  ? "Falling short of Upkeep marks your fleet bankrupt for this match."
-                  : "Falling short of Upkeep ends the voyage, but you keep your Captain Rank and XP.",
+            tip: !dockProjection().shortage
+              ? "Remaining Gold carries into the Shipyard for upgrades or into the next round."
+              : isMpActive()
+                ? "Falling short of Upkeep marks your fleet bankrupt for this match."
+                : "Falling short of Upkeep ends the voyage, but you keep your Captain Rank and XP.",
           };
     case "shipyard":
       return zh
@@ -607,7 +606,7 @@ function getCoaching() {
             codexTab: "modifiers",
             body: "旗舰等级与船舶模块整局永久生效。抽取或替换船舶模块始终免费（0金）。",
             steps: [
-              "升级旗舰可永久减免5金运费（最低4金）并解锁1个新模块槽位。",
+              "升级旗舰后，每笔订单运费最多减5金（最低4金），并解锁1个新模块槽位。",
               "只要有空闲模块槽位，点击“免费抽取模块”即可免费安装永久模块。",
               "若身负海上厄运，可每项花费20金在此清除。",
               isFinalRound()
@@ -616,7 +615,7 @@ function getCoaching() {
             ],
             terms: [
               "船舶模块：占用1个模块槽位的永久强化，抽取与替换均为0金。",
-              "所得税：按本回合净盈利征收10%，离港时自动扣缴，不会导致破产。",
+              `所得税：按本回合净盈利征收${taxRate}%，离港时自动扣缴，不会导致破产。`,
             ],
             tip:
               getMaxModuleSlots() > game.equippedModules.length
@@ -628,7 +627,7 @@ function getCoaching() {
             codexTab: "modifiers",
             body: "Flagship Levels and Ship Modules last for the entire voyage. Drafting or swapping a Ship Module is always free (0g).",
             steps: [
-              "Upgrade your Flagship to raise Flagship Level, cutting Shipping by 5g (minimum 4g) and opening a module slot.",
+              "Upgrade your Flagship to raise Flagship Level, cutting Shipping by up to 5g per order (4g minimum) and opening a module slot.",
               "Click Draft for free whenever a module slot is open.",
               "Cleanse any active Maritime Banes for 20g each.",
               isFinalRound()
@@ -637,7 +636,7 @@ function getCoaching() {
             ],
             terms: [
               "Ship Module: permanent upgrade filling 1 module slot, free to draft or swap.",
-              "Income tax: 10% on net round profit, settled automatically as you leave. It never causes bankruptcy.",
+              `Income tax: ${taxRate}% on net round profit, settled automatically as you leave. It never causes bankruptcy.`,
             ],
             tip:
               getMaxModuleSlots() > game.equippedModules.length
@@ -876,7 +875,7 @@ function showOrderDetailModal(id) {
     body: `<div class="summary-card card">
       ${row(t("order_modal_reward"), tGold(reward))}
       ${row(t("order_modal_freight"), tSignedGold(-transport), transport ? "is-neg" : "")}
-      ${totalVat ? row(t("order_modal_vat"), tSignedGold(-totalVat), "is-neg") : ""}
+      ${totalVat ? row(t("order_modal_vat", { rate: shownPercent(getVatRate()) }), tSignedGold(-totalVat), "is-neg") : ""}
       ${bonus ? row(tRelic("jade_abacus").name, tSignedGold(bonus), "is-pos") : ""}
       ${row(t("order_modal_net"), tSignedGold(netProfit), netProfit < 0 ? "is-neg" : "is-pos", " is-total")}
       ${row(t("order_modal_rep"), `+${tRep(repGain)}${grantsRelic ? t("order_relic_suffix") : ""}`, "is-gilt")}
@@ -902,7 +901,7 @@ function dockProjection() {
   const { wages, maint } = getPendingObligations();
   const afterWages = game.money - wages;
   const after = afterWages - maint;
-  const shortage = Math.max(0, 1 - afterWages, -after);
+  const shortage = maint ? Math.max(0, 1 - afterWages, -after) : 0;
   return { wages, maint, after, shortage };
 }
 
@@ -937,16 +936,30 @@ function reviewLoans() {
   });
 }
 
-function confirmRestart() {
+function confirmLeave() {
   const mode = isMpActive() ? "mp" : "sp";
   showModal({
-    kind: "restart",
-    eyebrow: t(`restart_${mode}_eyebrow`),
-    title: t(`restart_${mode}_title`),
-    body: `<p class="modal-body-text">${t(`restart_${mode}_body`)}</p>`,
+    kind: "leave",
+    eyebrow: t(`leave_${mode}_eyebrow`),
+    title: t(`leave_${mode}_title`),
+    body: `<p class="modal-body-text">${t(`leave_${mode}_body`)}</p>`,
     foot: `<div class="modal-footer-end">
-      <button type="button" class="btn btn-flat" onclick="closeModal()">${t(`restart_${mode}_stay`)}</button>
-      <button type="button" class="btn btn-danger" onclick="closeModal();${isMpActive() ? "pmLeaveMatch" : "restartGameNow"}()">${t(isMpActive() ? "menu_leave_match" : "menu_restart")}</button>
+      <button type="button" class="btn btn-flat" onclick="closeModal()">${t(`leave_${mode}_stay`)}</button>
+      <button type="button" class="btn btn-danger" onclick="closeModal();${isMpActive() ? "pmLeaveMatch" : "returnToHarbor"}()">${t(isMpActive() ? "menu_leave_match" : "menu_abandon")}</button>
+    </div>`,
+  });
+}
+
+function confirmNewVoyage() {
+  const { round, money } = getSaveSummary();
+  showModal({
+    kind: "new_voyage",
+    eyebrow: t("menu_voyage"),
+    title: t("new_voyage_title"),
+    body: `<p class="modal-body-text">${t("new_voyage_body", { round, gold: tGoldWord(money) })}</p>`,
+    foot: `<div class="modal-footer-end">
+      <button type="button" class="btn btn-flat" onclick="closeModal()">${t("new_voyage_stay")}</button>
+      <button type="button" class="btn btn-danger" onclick="closeModal();launchSelectedRun()">${t("solo_set_sail")}</button>
     </div>`,
   });
 }
@@ -1057,7 +1070,7 @@ function buildCodexFlowHTML() {
           <h4>进港结算与船坞</h4>
           <ul>
             <li><strong>进港结算：</strong>工坊成品入舱并自动扣除工资，确认缴纳船只维护费后进入船坞。</li>
-            <li><strong>船坞：</strong>升级旗舰等级（运费减5金，最低4金，并开1模块槽位）、<strong>免费（0金）</strong>抽取或替换船舶模块，或20金清除厄运，离港时结算所得税。</li>
+            <li><strong>船坞：</strong>升级旗舰等级（每笔订单运费最多减5金，最低4金，并开启1个模块槽位）、<strong>免费（0金）</strong>抽取或替换船舶模块，或20金清除厄运，离港时结算所得税。</li>
           </ul>
         </article>
       </div>
@@ -1066,6 +1079,7 @@ function buildCodexFlowHTML() {
         <ul>
           <li><strong>运费：</strong>每件货物基础2金，先减去保底前减免：每级旗舰5金、疾风快船3金，顺风顺水生效时再加4金，最低4金；随后散货索具按件数每件再减1金、超载引擎再减5金（最低0金），再乘航道与丝路顺风倍率（向下取整）。之后藤壶覆底加3金；若订单含丝绸类货物，丝绸专营将运费降为0金。</li>
           <li><strong>增值税（5%）：</strong>仅对普通成品订单的预估利润征收（售价减平均原料成本与标准工匠基础工资），原料订单与精英订单免征。</li>
+          <li><strong>声望：</strong>每笔订单的基础声望等于报酬减去运费与增值税，最低为5。先计算各项百分比加成，再加上精英订单的${ELITE_RENOWN}声望与金印货单的10声望。所有百分比效果均向下取整。</li>
           <li><strong>维护开支：</strong>工匠工资加上船只维护费（基础${SHIP_UPKEEP}金），进港不足即告破产。</li>
           <li><strong>所得税（10%）：</strong>离港时按本回合正净盈利征收，绝不会导致破产。</li>
           <li><strong>第4回合里程碑：</strong>通过第4回合免费获赠1件遗物（遗物集齐则改赠35声望）。</li>
@@ -1073,7 +1087,7 @@ function buildCodexFlowHTML() {
           <li><strong>船长互助：</strong>多人联机中金币不足时，可在底栏向其他船长求助，由对方代付（无需偿还）或借出（不计利息，可随时在船队排行中还款，未还余款会在对局结束时于所得税之后自动扣还）。快捷消息可分享库存、工匠或卡片。</li>
         </ul>
       </div>
-      <p class="modal-footnote">快捷键：Ctrl+S 保存单人进度 · Ctrl+N 推进当前阶段 · Ctrl+R 重开单人航行或离开对局 · F1 打开本手册 · Esc 关闭窗口 · 方向键切换选项。</p>
+      <p class="modal-footnote">快捷键：Ctrl+S 保存单人进度 · Ctrl+N 推进当前阶段 · Ctrl+R 放弃单人航行或退出对局 · F1 打开本手册 · Esc 关闭窗口 · 方向键切换选项。</p>
     `;
   }
   return `
@@ -1111,7 +1125,7 @@ function buildCodexFlowHTML() {
         <h4>Settlement &amp; Shipyard</h4>
         <ul>
           <li><strong>Dock Settlement:</strong> crafted goods enter your hold, Artisan wages are paid automatically, then you confirm Ship upkeep.</li>
-          <li><strong>Shipyard:</strong> upgrade Flagship Level (cuts Shipping 5g down to a 4g floor and opens 1 module slot), draft or swap Ship Modules for <strong>free (0g)</strong>, or cleanse Banes (20g). Leaving settles Income tax.</li>
+          <li><strong>Shipyard:</strong> upgrade Flagship Level (cuts Shipping by up to 5g per order, 4g minimum, and opens 1 module slot), draft or swap Ship Modules for <strong>free (0g)</strong>, or cleanse Banes (20g). Leaving settles Income tax.</li>
         </ul>
       </article>
     </div>
@@ -1120,6 +1134,7 @@ function buildCodexFlowHTML() {
       <ul>
         <li><strong>Shipping:</strong> 2g per item, minus a discount before the floor: 5g per Flagship Level, 3g for Swift Clipper, and 4g while Favorable Tides is active, with a 4g floor. Bulk Rigging then subtracts 1g per item and Overdrive Engine subtracts 5g (both floor at 0g), followed by Sea Lane and Silk Road Tailwind multipliers (rounded down). Barnacle Hull then adds 3g unless Silk Monopoly waives a silk order's Shipping to 0g.</li>
         <li><strong>VAT (5%):</strong> charged on estimated profit (selling price minus average material cost and standard artisan base wage) of standard crafted orders only. Raw orders and Elite Orders never pay VAT.</li>
+        <li><strong>Renown:</strong> each order's base Renown equals its Reward minus Shipping and VAT, and is never below 5. Percentage bonuses apply first, then Elite Orders add ${ELITE_RENOWN} and Golden Manifest adds 10. All percentage effects round down.</li>
         <li><strong>Upkeep:</strong> Artisan wages plus Ship upkeep (${SHIP_UPKEEP}g base). Falling short at Dock ends your fleet in bankruptcy.</li>
         <li><strong>Income tax (10%):</strong> collected on positive net round profit when leaving the Shipyard. Cannot cause bankruptcy.</li>
         <li><strong>Round 4 Milestone:</strong> clearing Round 4 grants 1 free permanent Relic (or +35 Renown if all 8 Relics are owned).</li>
@@ -1127,7 +1142,7 @@ function buildCodexFlowHTML() {
         <li><strong>Captain's Aid:</strong> short of Gold in a co-op match? Ask from the bottom bar, and another captain can Pay (a gift) or Lend (no interest; repay any time from Fleet Standings, or the balance is collected after Income tax when the match ends). Quick messages share your goods, artisans, or a card.</li>
       </ul>
     </div>
-    <p class="modal-footnote">Shortcuts: Ctrl+S saves solo progress · Ctrl+N advances the stage · Ctrl+R restarts a solo voyage or leaves a match · F1 opens this Manual · Esc closes windows · Arrow keys move between options.</p>
+    <p class="modal-footnote">Shortcuts: Ctrl+S saves solo progress · Ctrl+N advances the stage · Ctrl+R abandons a solo voyage or leaves a match · F1 opens this Manual · Esc closes windows · Arrow keys move between options.</p>
   `;
 }
 
@@ -1206,8 +1221,8 @@ function buildCodexModifiersHTML() {
         zh ? `福缘（${BOONS.length}种）` : `Fortunes (${BOONS.length})`,
         zh ? "仅1回合 · 免费 · 纯增益" : "1 round · Free · Pure bonus",
         zh
-          ? "每回合第1步抽取，无任何副作用，下一回合开始时自动失效。"
-          : "Drafted each round in Step 1. No downside; expires when the next round starts.",
+          ? "每回合在航线阶段抽取，无任何副作用，下一回合开始时自动失效。"
+          : "Drafted each round in the Route stage. No downside; expires when the next round starts.",
       )}
       ${legend(
         "azure",
@@ -1387,7 +1402,7 @@ function showTips() {
         "第1与第2回合优先完成原料订单，先攒足稳健的金币储备再雇佣工匠。",
         "在货物市场大额采买前，先看底栏的可放心使用金额，避免进港维护开支告急。",
         "购货前先买一条牙行密语，精准锁定本回合必然出现的港口订单。",
-        "尽早升级至旗舰1级，永久减免5金运费并开启首个免费模块槽位。",
+        "尽早升级至旗舰1级，永久减免最多5金运费并开启首个免费模块槽位。",
         "第3、5、7、8回合刷新精英订单，需2至3份同一种原料与1份成品，完成可获25点额外声望与永久遗物（遗物集齐则改获35声望）。",
         "对任何术语有疑问时，随时点击顶栏的手册按钮翻阅完整术语辞典。",
       ]
@@ -1395,7 +1410,7 @@ function showTips() {
         "Fill raw goods orders in Rounds 1 and 2 to build a safe Gold buffer before hiring artisans.",
         "Check Safe to spend in the bottom bar before buying big market lots so Dock Upkeep never catches you short.",
         "Buy a Broker's Whisper before shopping to target guaranteed Port Orders.",
-        "Upgrade to Flagship Level 1 early to cut Shipping by 5g and open a free module slot.",
+        "Upgrade to Flagship Level 1 early to cut Shipping by up to 5g and open a free module slot.",
         "Elite Orders appear in Rounds 3, 5, 7, and 8, need 2 to 3 units of one raw good plus 1 crafted good, and award +25 Renown plus a permanent Relic (or +35 Renown if all Relics are owned).",
         "Unsure about any term? Open the Manual in the header or press F1 to browse every term.",
       ];

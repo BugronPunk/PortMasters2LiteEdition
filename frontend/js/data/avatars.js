@@ -70,22 +70,6 @@ const AVATARS = {
     </g>`,
   },
 
-  bankrupt: {
-    tile: "storm",
-    svg: `
-    <g>
-      <g transform="translate(-1.35 -1.35)">
-        <path d="M44.02 19.98A17 17 0 1 0 19.98 44.02L27.5 36.5V27.5h9Z" fill="url(#mt_silver)"/>
-        <path d="M41.7 22.3a13.7 13.7 0 1 0-19.4 19.4" fill="none" stroke="#152129" stroke-opacity="0.38" stroke-width="0.7"/>
-      </g>
-      <g transform="translate(1.35 1.35)">
-        <path d="M44.02 19.98L36.5 27.5v9h-9l-7.52 7.52A17 17 0 0 0 44.02 19.98Z" fill="url(#mt_bronze)"/>
-        <path d="M41.7 22.3a13.7 13.7 0 0 1-19.4 19.4" fill="none" stroke="#152129" stroke-opacity="0.38" stroke-width="0.7"/>
-      </g>
-      <path d="M43.4 20.6L20.6 43.4" stroke="#E57B68" stroke-opacity="0.75" stroke-width="0.95" stroke-linecap="round"/>
-    </g>`,
-  },
-
   merchant_junk: {
     tile: "peach",
     svg: `
