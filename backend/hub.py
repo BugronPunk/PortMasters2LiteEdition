@@ -380,7 +380,12 @@ class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
 
     def handle_chat_send(self, sess: ClientSession, msg: dict[str, Any]) -> None:
         quick = clean_quick_message(msg.get("quick"))
-        text = re.sub(r"[\x00-\x1f\x7f\s]+", " ", str(msg.get("text", ""))).strip()
+        raw_text = msg.get("text")
+        text = re.sub(
+            r"[\x00-\x1f\x7f\s]+",
+            " ",
+            raw_text if isinstance(raw_text, str) else "",
+        ).strip()
         if not quick and not text:
             self.send_error(sess, "BAD_REQUEST")
         elif self.user_status(sess.user_id) == "idle":

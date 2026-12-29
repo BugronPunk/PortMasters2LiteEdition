@@ -112,8 +112,9 @@ function handleKey(e) {
   const overlay = document.querySelector(
     ".modal-card, .chat-drawer, .ship-drawer",
   );
-  const inField = e.target.matches("input, textarea, select");
-  const radio = e.target.closest('[role="radio"]');
+  const target = e.target instanceof Element ? e.target : null;
+  const inField = !!target?.matches("input, textarea, select");
+  const radio = target?.closest('[role="radio"]');
   const shortcut = e.key.toLowerCase();
   if (e.ctrlKey && ["s", "n", "r"].includes(shortcut)) {
     return (!inField || shortcut === "s") && runShortcut(shortcut);

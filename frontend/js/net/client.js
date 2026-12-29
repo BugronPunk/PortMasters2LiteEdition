@@ -4,6 +4,8 @@ const BACKGROUND_SYNC_MS = 5000;
 const SYNC_TIMEOUT_MS = 15000;
 const RECONNECT_MS = 2000;
 const SESSION_TOKEN_KEY = "pm_session_token";
+const INVITE_COOLDOWN_SECONDS = 20;
+const INVITE_EXPIRE_SECONDS = 45;
 
 function freshSession() {
   return {

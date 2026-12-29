@@ -765,8 +765,8 @@ const I18N_STRINGS = {
       "Estimated Income tax: <strong>{tax}</strong>. Shipyard upgrades can shift that figure.",
     bays_locked: "Slots locked",
     module_bays: "Module slots",
-    active_bane_one: "Active Maritime Bane · {cost}",
-    active_bane_many: "Active Maritime Banes · {cost} each",
+    active_bane_one: "Active Maritime Bane · Cleanse {cost}",
+    active_bane_many: "Active Maritime Banes · Cleanse {cost} each",
     btn_cleanse: "Cleanse {name}",
     yard_mod_swap_h: "Draft &amp; swap a Ship Module",
     yard_mod_swap_p:

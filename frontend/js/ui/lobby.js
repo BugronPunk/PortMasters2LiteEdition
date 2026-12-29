@@ -154,7 +154,7 @@ function openInviteRoomModal() {
 
 function buildCooldownPill(secs) {
   const circ = 44;
-  const offset = Math.max(0, 1 - secs / 20) * circ;
+  const offset = Math.max(0, 1 - secs / INVITE_COOLDOWN_SECONDS) * circ;
   return `<span class="cd-pill" aria-label="${t("cooldown_aria", { sec: tSeconds(secs) })}"><svg class="cd-ring" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="none" stroke="rgba(20,54,66,0.16)" stroke-width="2"/><circle cx="9" cy="9" r="7" fill="none" stroke="#d63824" stroke-width="2" stroke-dasharray="${circ}" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round"/></svg>${tSecShort(secs)}</span>`;
 }
 
@@ -304,7 +304,7 @@ function openHostRoomModal() {
 function renderInviteBanners() {
   document.getElementById("invite-banner-root").innerHTML = PM.incomingInvites
     .map((inv) => {
-      const pct = Math.round((inv.expires_in / 45) * 100);
+      const pct = Math.round((inv.expires_in / INVITE_EXPIRE_SECONDS) * 100);
       const name = escapeHtml(inv.sender_name);
       const body = inv.room
         ? t("mp_inv_room_body", {

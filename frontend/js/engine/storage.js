@@ -75,9 +75,11 @@ function upgradeSave(d) {
     currentEvent: d.currentEventId,
     demandTags: d.phase2DemandTags || [],
     eventOutcome: d.eventOutcome && upgradeOutcome(d.eventOutcome),
-    customerCards: d.customerCards.map((o) =>
-      o._shadowApplied ? { ...o, reward: Math.ceil(o.reward / 1.1) } : o,
-    ),
+    customerCards: Array.isArray(d.customerCards)
+      ? d.customerCards.map((o) =>
+          o._shadowApplied ? { ...o, reward: Math.ceil(o.reward / 1.1) } : o,
+        )
+      : [],
   };
 }
 
@@ -221,8 +223,9 @@ function restoreUiOverlays() {
     ui.modal = null;
     MODAL_OPENERS[kind](arg);
     if (kind === "host_room") {
-      document.getElementById("host-room-name").value = ui.hostRoomDraft.name;
-      document.getElementById("host-room-max").value = ui.hostRoomDraft.max;
+      const draft = ui.hostRoomDraft || {};
+      document.getElementById("host-room-name").value = draft.name || "";
+      if (draft.max) document.getElementById("host-room-max").value = draft.max;
     }
     const body = document.querySelector("#modal-root .modal-body");
     if (body) body.scrollTop = ui.modalScrollTop;
