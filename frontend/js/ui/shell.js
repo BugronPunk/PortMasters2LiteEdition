@@ -181,6 +181,7 @@ function placeSay() {
   if (!say) return;
   say.classList.remove("has-tail");
   say.style.marginLeft = "";
+  if (!say.querySelector("p, .say-link")?.offsetParent) return;
   const pawn = document.querySelector("#header-stepper .pawn");
   if (!pawn?.offsetParent) return;
   const head = say.parentElement.getBoundingClientRect();

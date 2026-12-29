@@ -38,10 +38,6 @@
   .auth-hello h1 {
     font-size: 4.4rem;
   }
-
-  .stage-head:has(.stage-tools) .say.is-guide {
-    display: none;
-  }
 }
 
 @media (min-width: 700px) and (max-width: 1239px) and (min-height: 501px) {
@@ -183,10 +179,6 @@
   .stall-copy .good-line .art-box {
     width: 2.5rem;
     height: 2.5rem;
-  }
-
-  .stage-head:has(.stage-tools) .say.is-guide {
-    display: none;
   }
 
   .stall-body,
@@ -805,7 +797,7 @@
   }
 }
 
-@media (max-width: 699px) and (min-height: 501px), (max-width: 559px) {
+@media (max-width: 699px) and (min-height: 501px), (max-width: 479px) {
   :root {
     --gutter: 1rem;
     --gap: 0.8rem;
@@ -857,8 +849,7 @@
   .track,
   .round-pips,
   .ship-id .ship-id-art,
-  .ship-id-copy,
-  .say.is-guide {
+  .ship-id-copy {
     display: none;
   }
 
@@ -2474,7 +2465,7 @@
   }
 }
 
-@media (min-width: 560px) and (max-height: 500px) {
+@media (min-width: 480px) and (max-height: 500px) {
   :root {
     --gutter: 1.1rem;
     --gap: 0.8rem;
@@ -2515,7 +2506,6 @@
   .ship-id .ship-id-art,
   .ship-id-copy,
   .round-pips,
-  .say.is-guide,
   .tray .hold-name,
   .tray .safe-bar,
   .tray .safe-note {
@@ -2647,6 +2637,7 @@
 
   .stage-head:has(.stage-tools) .stage-title {
     flex: 0 1 auto;
+    min-width: min-content;
     max-width: none;
   }
 
@@ -2741,9 +2732,30 @@
     display: inline;
   }
 
+  .stage-tools {
+    flex: none;
+    gap: 0.4rem;
+  }
+
+  .stage-tools .wide-only {
+    display: none;
+  }
+
+  .stage-tools .slim-only {
+    display: inline;
+  }
+
+  .stage-tools .btn {
+    white-space: nowrap;
+  }
+
+  .tray-in:has(.aid-dock-btn) .hold {
+    gap: 0.1rem;
+  }
+
   .tray-in:has(.aid-dock-btn) .hold-pad {
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 1.5rem;
+    height: 1.5rem;
     border-radius: 0.6rem;
   }
 
@@ -2910,6 +2922,7 @@
   .poster {
     position: sticky;
     top: 0.5rem;
+    align-self: start;
     height: calc(100dvh - 11.5rem);
     min-height: 9rem;
     max-height: 17rem;
@@ -3875,9 +3888,12 @@
     line-height: 1.4;
   }
 
-  .ship-drawer,
+  .ship-drawer {
+    width: calc(32rem + env(safe-area-inset-left));
+  }
+
   .chat-drawer {
-    width: 32rem;
+    width: calc(32rem + env(safe-area-inset-right));
   }
 
   .drawer-body {
@@ -3934,7 +3950,7 @@
   }
 }
 
-@media (min-width: 560px) and (max-width: 719px) and (max-height: 500px) {
+@media (min-width: 480px) and (max-width: 719px) and (max-height: 500px) {
   body .game-frame:has(.is-hub) ~ #toast-root {
     bottom: calc(var(--tray-h, 0px) + var(--wave) + 0.4rem);
   }
@@ -4053,7 +4069,7 @@
   }
 }
 
-@media (min-width: 560px) and (max-height: 500px) {
+@media (min-width: 480px) and (max-height: 500px) {
   @container (max-width: 28.9rem) {
     .tray .hold-pad {
       width: 1.95rem;
@@ -4142,6 +4158,326 @@
 
   .brand-name {
     font-size: 1.05rem;
+  }
+}
+
+@media (max-width: 319px) {
+  html {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 479px) and (max-height: 560px) {
+  .poster {
+    min-height: 0;
+    height: 11rem;
+  }
+
+  .tray {
+    padding-top: 0.5rem;
+    padding-bottom: max(0.7rem, env(safe-area-inset-bottom));
+  }
+
+  .tray-in,
+  .tray-in.is-room {
+    gap: 0.5rem 0.7rem;
+  }
+
+  .tray .hold-top {
+    flex-direction: row;
+    gap: 0.15rem;
+  }
+
+  .tray .hold {
+    gap: 0.15rem;
+  }
+
+  .tray .hold-pad {
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 0.55rem;
+  }
+
+  .tray .hold-pad .art-box {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+
+  .tray .hold-top b {
+    font-size: 1rem;
+  }
+
+  .tray-act .btn-lg {
+    min-height: max(44px, 3rem);
+    border-radius: 1.1rem;
+  }
+
+  .invite {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0.4rem 0.6rem 0.7rem;
+  }
+
+  .invite-ico {
+    display: none;
+  }
+
+  .invite p {
+    flex: 1 1 0;
+    font-size: var(--fs-sm);
+    line-height: 1.2;
+  }
+
+  .invite-actions {
+    flex: none;
+    gap: 0.4rem;
+  }
+
+  .invite-actions .btn {
+    flex: none;
+    padding-inline: 0.7rem;
+  }
+}
+
+@media (min-width: 480px) and (max-width: 559px) and (max-height: 500px) {
+  html {
+    font-size: 11.2px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .brand-name {
+    font-size: 1.1rem;
+  }
+
+  .auth-card .seg-tab {
+    font-size: 11px;
+  }
+
+  .pill-tab,
+  .pill-tabs.is-lang .pill-tab {
+    min-height: 32px;
+  }
+
+  .ship-id {
+    min-width: 30px;
+  }
+
+  .tray .safe {
+    min-height: 32px;
+  }
+
+  .harbor {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .seats {
+    grid-auto-columns: 12rem;
+  }
+
+  .tray .hold {
+    gap: 0.1rem;
+  }
+
+  .tray .hold-top {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .crew-chip {
+    min-height: 31px;
+  }
+
+  .cap-row {
+    gap: 0.3rem;
+  }
+
+  .cap-pick {
+    padding-inline: 0.2rem;
+  }
+
+  .cap-pick > span:last-child {
+    gap: 0.15rem;
+    font-size: 11px;
+  }
+
+  .lane {
+    flex: none;
+    grid-template-columns: 3rem 2.9rem minmax(0, 1fr) 5.4rem;
+    min-height: 4.9rem;
+  }
+
+  .lane-path {
+    display: none;
+  }
+
+  .row-copy > span {
+    overflow-wrap: anywhere;
+  }
+
+  .event-story {
+    position: static;
+    max-height: none;
+  }
+
+  .worker {
+    padding-inline: 0.3rem;
+  }
+
+  .lobby-head {
+    flex-wrap: nowrap;
+  }
+
+  .tray .safe .wide-only {
+    display: none;
+  }
+
+  .tray .safe .slim-only {
+    display: inline;
+  }
+}
+
+@media (min-width: 480px) and (max-width: 719px) and (max-height: 500px) {
+  .stage-head:has(.stage-tools):has(.is-coach) {
+    flex-wrap: wrap;
+  }
+
+  .stage-head:has(.stage-tools) .say.is-coach {
+    flex: 1 0 100%;
+    order: 3;
+    max-width: none;
+  }
+}
+
+@media (min-width: 480px) and (max-height: 360px) {
+  .topbar {
+    padding-top: max(0.35rem, env(safe-area-inset-top));
+  }
+
+  .stage-folio {
+    padding-top: 0.45rem;
+  }
+
+  .stage-folio > .stage-body {
+    gap: 0.6rem;
+    padding-top: 0.5rem;
+  }
+
+  .tray {
+    padding-top: 0.3rem;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .stall-head {
+    min-height: 0;
+    padding-block: 0.3rem 0.55rem;
+  }
+
+  .stall-body,
+  .needs {
+    padding-block: 0.2rem;
+  }
+
+  .ticket-foot {
+    gap: 0.25rem;
+    padding-top: 0.1rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .ticket-foot .btn {
+    min-height: 36px;
+  }
+
+  .needs:not(.is-many) .need {
+    flex: none;
+    flex-direction: row;
+    gap: 0.5rem;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .needs:not(.is-many) .need-art {
+    flex: none;
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+
+  .say {
+    max-width: none;
+  }
+
+  .event-story {
+    position: static;
+    max-height: none;
+  }
+}
+
+@media (min-width: 640px) and (max-height: 360px) {
+  #invite-banner-root:has(.invite + .invite) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #invite-banner-root:has(.invite + .invite) .invite-ico {
+    display: none;
+  }
+}
+
+@media (max-width: 699px) and (min-height: 501px),
+  (max-width: 479px),
+  (min-width: 480px) and (max-height: 500px) {
+  .stage-head .say.is-guide {
+    flex: none;
+    order: 0;
+    padding: 0;
+    border-radius: 0.9rem;
+  }
+
+  .stage-head .say.is-guide > p {
+    display: none;
+  }
+}
+
+@media (max-width: 699px) and (min-height: 501px), (max-width: 479px) {
+  .stage-head:has(.say.is-guide) .stage-title {
+    flex: 1 1 0;
+  }
+
+  .stage-head:has(.stage-tools) .stage-title {
+    font-size: 2.05rem;
+  }
+
+  .stage-tools {
+    flex: 1 0 100%;
+  }
+
+  .stage-tools:has(.chip) {
+    gap: 0.35rem;
+  }
+
+  .stage-tools .chip {
+    gap: 0.25rem;
+    padding-inline: 0.45rem;
+  }
+
+  .stage-tools .btn {
+    flex: 1 1 0;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 1239px) and (min-height: 501px),
+  (min-width: 1240px) and (max-height: 720px) and (min-height: 501px) {
+  .stage-head:has(.stage-tools) .say.is-guide {
+    flex: none;
+    order: 0;
+    padding: 0;
+    border-radius: 0.9rem;
+  }
+
+  .stage-head:has(.stage-tools) .say.is-guide > p {
+    display: none;
   }
 }
 

@@ -337,12 +337,15 @@ const GUILD_ICONS = {
 
 function renderWorkerMgmt(p) {
   const reserve = getPendingObligations().total;
-  const tools = pendingCrafts()
-    .map(
-      ([good, n]) =>
-        `<span class="chip">${gameIcon(good, "art-xs")}${t("at_dock_chip", { good: tGood(good), n })}</span>`,
-    )
+  const chips = pendingCrafts()
+    .map(([good, n]) => {
+      const label = t("at_dock_chip", { good: tGood(good), n });
+      return `<span class="chip" role="img" aria-label="${label}" title="${label}">${gameIcon(good, "art-xs")}<span class="wide-only">${label}</span><span class="slim-only">×${n}</span></span>`;
+    })
     .join("");
+  const tools =
+    chips &&
+    `<strong class="slim-only" aria-hidden="true">${t("at_dock_slim")}</strong>${chips}`;
   const cols = Object.keys(CREW_LISTS)
     .map((type) => {
       const crew = crewOf(type);
