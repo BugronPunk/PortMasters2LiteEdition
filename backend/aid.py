@@ -7,7 +7,6 @@ from .config import (
     AID_MAX_AMOUNT,
     AID_REASONS,
     ARTISAN_TYPES,
-    CHAT_HISTORY,
     CRAFTED_GOODS,
     MAX_GOLD,
     PORTS,
@@ -15,6 +14,28 @@ from .config import (
 )
 from .models import AidRequest, ClientSession, GoldTransfer, Loan, Match, MatchPlayer
 from .security import safe_int
+
+
+def clean_card(val: Any) -> dict[str, Any] | None:
+    if not isinstance(val, dict):
+        return None
+    port = val.get("port")
+    rows = val.get("items")
+    if port not in PORTS or not isinstance(rows, list):
+        return None
+    items = [
+        {"good": row["good"], "n": safe_int(row.get("n"), 1, 1, 99)}
+        for row in rows[:3]
+        if isinstance(row, dict) and row.get("good") in RAW_GOODS + CRAFTED_GOODS
+    ]
+    if not items:
+        return None
+    return {
+        "port": port,
+        "items": items,
+        "gold": safe_int(val.get("gold"), 0, 0, 9_999),
+        "elite": val.get("elite") is True,
+    }
 
 
 def clean_quick_message(val: Any) -> dict[str, Any] | None:
@@ -41,25 +62,9 @@ def clean_quick_message(val: Any) -> dict[str, Any] | None:
                 "unskilled": safe_int(row.get("unskilled"), 0, 0, 99),
             }
         return {"kind": kind, "crew": clean_crew}
-    if kind in ("cargo", "order"):
-        port = val.get("port")
-        rows = val.get("items")
-        if port not in PORTS or not isinstance(rows, list):
-            return None
-        items = [
-            {"good": row["good"], "n": safe_int(row.get("n"), 1, 1, 99)}
-            for row in rows[:3]
-            if isinstance(row, dict) and row.get("good") in RAW_GOODS + CRAFTED_GOODS
-        ]
-        if not items:
-            return None
-        return {
-            "kind": kind,
-            "port": port,
-            "items": items,
-            "gold": safe_int(val.get("gold"), 0, 0, 9_999),
-            "elite": kind == "order" and val.get("elite") is True,
-        }
+    if kind == "cargo":
+        card = clean_card(val)
+        return card and {"kind": kind, **card}
     return None
 
 
@@ -161,8 +166,7 @@ class AidMixin:
         request = AidRequest(
             secrets.token_hex(6), player.user_id, player.username, amount, reason
         )
-        settled = [a for a in match.aid if a.status != "open"][-CHAT_HISTORY:]
-        match.aid = [a for a in match.aid if a.status == "open" or a in settled]
+        match.aid = [a for a in match.aid if a.status != "closed"]
         match.aid.append(request)
         self.broadcast_match(match)
         self._post_chat(

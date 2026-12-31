@@ -1,9 +1,13 @@
 "use strict";
 
 const BACKGROUND_SYNC_MS = 5000;
-const SYNC_TIMEOUT_MS = 15000;
+const SYNC_TIMEOUT_MS = 10000;
 const RECONNECT_MS = 2000;
+const PRESS_LIMIT_MS = 800;
+const PRESS_SETTLE_MS = 60;
 const SESSION_TOKEN_KEY = "pm_session_token";
+const INVITE_COOLDOWN_SECONDS = 20;
+const INVITE_EXPIRE_SECONDS = 45;
 
 function freshSession() {
   return {
@@ -29,6 +33,9 @@ function freshSession() {
     watching: false,
     aidModes: {},
     goldSending: null,
+    tradeSending: [],
+    tradePick: null,
+    tradeSeen: [],
     chatMessages: [],
     chatChannelKey: null,
     chatUnread: 0,
@@ -71,24 +78,45 @@ function sendOrWarn(payload) {
   return ok;
 }
 
+let _pressTimer = 0;
+const _afterPress = [];
+
+function releasePress() {
+  _pressTimer = 0;
+  for (const run of _afterPress.splice(0)) run();
+}
+
+function holdPress(ms) {
+  clearTimeout(_pressTimer);
+  _pressTimer = setTimeout(releasePress, ms);
+}
+
+function afterPress(run) {
+  if (_pressTimer) _afterPress.push(run);
+  else run();
+}
+
 function connectWS() {
   clearTimeout(PM.reconnectTimer);
   const scheme = location.protocol === "https:" ? "wss:" : "ws:";
   const ws = new WebSocket(`${scheme}//${location.host}/ws`);
   PM.ws = ws;
-  PM.syncPendingAt = 0;
+  PM.syncPendingAt = Date.now();
   ws.addEventListener("open", () => {
     if (PM.ws !== ws) return;
     PM.connected = true;
     const token = readSessionToken();
     if (token && PM.autoResume) wsSend({ type: "auth_resume", token });
+    else PM.syncPendingAt = 0;
     updateConnectionUI();
   });
   ws.addEventListener("message", (ev) => {
     if (PM.ws !== ws) return;
     PM.syncPendingAt = 0;
     const msg = JSON.parse(ev.data);
-    SERVER_HANDLERS[msg.type](msg);
+    afterPress(() => {
+      if (PM.ws === ws) SERVER_HANDLERS[msg.type](msg);
+    });
   });
   ws.addEventListener("close", () => {
     if (PM.ws !== ws) return;
@@ -118,17 +146,19 @@ function storeSessionToken(token) {
   } catch {}
 }
 
+function dropStaleConnection() {
+  if (!PM.syncPendingAt || Date.now() - PM.syncPendingAt <= SYNC_TIMEOUT_MS)
+    return;
+  const stale = PM.ws;
+  PM.ws = null;
+  stale.close();
+  dropConnection();
+  connectWS();
+}
+
 function backgroundSync() {
-  if (!PM.authed) return;
-  if (PM.syncPendingAt && Date.now() - PM.syncPendingAt > SYNC_TIMEOUT_MS) {
-    const stale = PM.ws;
-    PM.ws = null;
-    stale.close();
-    dropConnection();
-    connectWS();
-  } else if (wsSend({ type: "sync" }) && !PM.syncPendingAt) {
+  if (PM.authed && wsSend({ type: "sync" }) && !PM.syncPendingAt)
     PM.syncPendingAt = Date.now();
-  }
 }
 
 function syncSignature(state) {
@@ -147,6 +177,7 @@ function updateConnectionUI() {
       .classList.toggle("is-on", PM.connected);
   }
   if (PM.authed) refreshHubRight();
+  if (isMpActive()) renderControls();
 }
 
 function setAuthError(error) {
@@ -195,6 +226,7 @@ const SERVER_HANDLERS = {
       return;
     }
     showToast(tServerError(msg), "rose");
+    dropTradeSending();
     if (!PM.goldSending) return;
     PM.goldSending = null;
     renderControls();
@@ -299,6 +331,7 @@ function onSignedIn(msg) {
     PM.match = null;
     PM.mpWaiting = false;
     resetGameState();
+    showToast(t("toast_match_lost"), "amber");
   } else if (!wasAuthed && readSavedVoyage()?._autoResume !== false) {
     resumeSavedVoyage();
   }
@@ -351,10 +384,12 @@ function onLobbyState(msg) {
 function onMatchResume({ match, snapshot }) {
   const keepLocalRun =
     PM.match?.id === match.id && !!game._mpPhaseKey && !game.gameOver;
+  const wasWaiting = keepLocalRun && PM.mpWaiting;
   PM.myRoom = null;
   PM.match = match;
   PM.mpResult = null;
   PM.goldSending = null;
+  PM.tradeSending = [];
   syncChat(`match:${match.id}`, match.chat);
   if (!keepLocalRun && !applyState(snapshot)) initializeMpPlayerState();
   showToast(t("toast_reconnected"), "emerald");
@@ -362,10 +397,12 @@ function onMatchResume({ match, snapshot }) {
   if (me.status !== "active") enterMpBankruptView();
   else {
     applyMatchTransfers();
+    syncTrades();
     if (game.currentRound === match.round && getStep() === match.phase) {
       PM.mpWaiting = me.ready;
       game._mpPhaseKey = matchPhaseKey();
-      render();
+      if (wasWaiting && !me.ready) pmSubmitReady(match.phase);
+      else render();
     } else enterMpPhase();
   }
   restoreUiOverlays();
@@ -572,7 +609,11 @@ function sendPendingRecords() {
     writeStored(accountKey("records"), unsent);
 }
 
+document.addEventListener("pointerdown", () => holdPress(PRESS_LIMIT_MS), true);
+for (const type of ["pointerup", "pointercancel"])
+  document.addEventListener(type, () => holdPress(PRESS_SETTLE_MS), true);
 setInterval(backgroundSync, BACKGROUND_SYNC_MS);
+window.addEventListener("online", backgroundSync);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") backgroundSync();
 });

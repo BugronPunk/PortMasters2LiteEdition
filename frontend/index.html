@@ -301,7 +301,7 @@
         <nav
           id="header-stepper"
           class="topbar-mid"
-          data-i18n-label="aria_voyage_progress"
+          data-i18n-label="aria_round_progress"
           aria-label="Round progress"
         ></nav>
 
@@ -379,7 +379,7 @@
                   showAchievementsModal();
                 "
               >
-                <span class="mi-ico" data-ico="trophy"></span>
+                <span data-ico="trophy"></span>
                 <span data-i18n="menu_rank_trophies"
                   >Captain Rank and Trophies</span
                 >
@@ -393,7 +393,7 @@
                   openStageManual();
                 "
               >
-                <span class="mi-ico" data-ico="book"></span>
+                <span data-ico="book"></span>
                 <span data-i18n="menu_manual">Game Manual</span>
               </button>
               <button
@@ -405,7 +405,7 @@
                   showTips();
                 "
               >
-                <span class="mi-ico" data-ico="lightbulb"></span>
+                <span data-ico="lightbulb"></span>
                 <span data-i18n="menu_tips">Strategy tips</span>
               </button>
               <button
@@ -417,7 +417,7 @@
                   showTutorial(0);
                 "
               >
-                <span class="mi-ico" data-ico="map"></span>
+                <span data-ico="map"></span>
                 <span data-i18n="menu_tour">Quick tour</span>
               </button>
               <button
@@ -429,7 +429,7 @@
                   openHistoryFromMenu();
                 "
               >
-                <span class="mi-ico" data-ico="history"></span>
+                <span data-ico="history"></span>
                 <span data-i18n="menu_record">Match record</span>
               </button>
               <div class="menu-sep menu-run-sep" role="separator"></div>
@@ -449,7 +449,7 @@
                   saveGame();
                 "
               >
-                <span class="mi-ico" data-ico="save"></span>
+                <span data-ico="save"></span>
                 <span data-i18n="menu_save">Save voyage</span>
               </button>
               <button
@@ -461,7 +461,7 @@
                   showLogModal();
                 "
               >
-                <span class="mi-ico" data-ico="log"></span>
+                <span data-ico="log"></span>
                 <span data-i18n="menu_log">Captain's log</span>
               </button>
               <button
@@ -473,7 +473,7 @@
                   toggleGuidedDuringRun();
                 "
               >
-                <span class="mi-ico" data-ico="compass"></span>
+                <span data-ico="compass"></span>
                 <span id="menu-guided-label">Show First Mate Guide</span>
               </button>
               <button
@@ -485,11 +485,7 @@
                   toggleSound();
                 "
               >
-                <span
-                  class="mi-ico"
-                  id="menu-sound-icon"
-                  data-ico="volume"
-                ></span>
+                <span id="menu-sound-icon" data-ico="volume"></span>
                 <span id="menu-sound-label">Mute sound</span>
               </button>
               <button
@@ -501,7 +497,7 @@
                   toggleLang();
                 "
               >
-                <span class="mi-ico" data-ico="globe"></span>
+                <span data-ico="globe"></span>
                 <span data-i18n="menu_lang_switch">Switch to Chinese</span>
               </button>
               <div class="menu-sep menu-run-sep" role="separator"></div>
@@ -521,7 +517,7 @@
                   confirmLeave();
                 "
               >
-                <span class="mi-ico" data-ico="anchor"></span>
+                <span data-ico="flag"></span>
                 <span id="menu-leave-label">Abandon voyage</span>
               </button>
               <button
@@ -533,7 +529,7 @@
                   pmLogout();
                 "
               >
-                <span class="mi-ico" data-ico="logout"></span>
+                <span data-ico="logout"></span>
                 <span data-i18n="menu_sign_out">Sign out</span>
               </button>
             </div>
@@ -578,7 +574,10 @@
     <script src="js/engine/storage.js"></script>
     <script src="js/net/client.js"></script>
     <script src="js/net/co-op.js"></script>
+    <script src="js/net/chat.js"></script>
     <script src="js/net/aid.js"></script>
+    <script src="js/net/trade.js"></script>
+    <script src="js/ui/dialogs.js"></script>
     <script src="js/ui/coaching.js"></script>
     <script src="js/ui/shell.js"></script>
     <script src="js/ui/phases.js"></script>

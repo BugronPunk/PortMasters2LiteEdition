@@ -134,26 +134,11 @@ function buildDockAidHTML() {
     ? t("aid_asked", { gold: tGold(mine.amount) })
     : others.length === 1
       ? t("aid_need_one", {
-          name: `<span class="aid-dock-name">${escapeHtml(others[0].username)}</span>`,
+          name: nameFitHTML(others[0].username),
           gold: tGold(others[0].amount),
         })
       : t("aid_need_many", { n: others.length });
   return `<button type="button" class="btn btn-flat aid-dock-btn${mine ? "" : " is-calling"}" data-focus-key="aid-open" onclick="openChatDrawer(true)">${uiIcon("chat")}<span>${label}</span></button>`;
-}
-
-const aidCardMarkup = new Map();
-
-function refreshAidCards() {
-  for (const m of PM.chatMessages) {
-    if (!m.aid) continue;
-    const el = document.querySelector(
-      `[data-aid-id="${CSS.escape(m.aid.id)}"]`,
-    );
-    if (!el) continue;
-    const previous = aidCardMarkup.get(m.aid.id);
-    const next = buildAidCardHTML(m.aid);
-    if (next !== previous) el.outerHTML = next;
-  }
 }
 
 function buildAidCardHTML(aid) {
@@ -180,9 +165,7 @@ function buildAidCardHTML(aid) {
       </div>
       <small class="aid-note" id="aid-note-${aid.id}">${t(!spare ? "aid_cannot_spare" : mode === "lend" ? "aid_lend_note" : "aid_pay_note")}</small>`;
   }
-  const html = `<div class="aid-card" data-aid-id="${aid.id}"><p class="chat-msg-text">${escapeHtml(aidMessageText(aid))}</p>${foot}</div>`;
-  aidCardMarkup.set(aid.id, html);
-  return html;
+  return `<div class="aid-card" data-card-id="${aid.id}"><p class="chat-msg-text">${escapeHtml(aidMessageText(aid))}</p>${foot}</div>`;
 }
 
 function aidMessageText(aid) {
@@ -221,138 +204,6 @@ function buildLoansHTML() {
 function buildDebtChipHTML() {
   const debt = getMyDebt();
   return debt
-    ? `<button type="button" class="loan-chip" onclick="showMpStandingsModal()">${uiIcon("alert")}<span>${t("loan_chip", { gold: tGold(debt) })}</span></button>`
+    ? `<button type="button" class="loan-chip" onclick="showMpStandingsModal()">${uiIcon("alert")}<span class="wide-only">${t("loan_chip", { gold: tGold(debt) })}</span><span class="slim-only">${t("loan_chip_slim", { gold: tGold(debt) })}</span></button>`
     : "";
-}
-
-function quickItemsText(rows) {
-  const shown = rows.filter((r) => r.n > 0);
-  return shown.length
-    ? tJoin(shown.map((r) => `${tGood(r.good)} ×${r.n}`))
-    : t("quick_none");
-}
-
-function quickMessageText(q) {
-  if (q.kind === "raw" || q.kind === "crafted") {
-    const order = q.kind === "raw" ? RESOURCES : PRODUCTS;
-    return t(`quick_${q.kind}_text`, {
-      items: quickItemsText(order.map((good) => ({ good, n: q.goods[good] }))),
-    });
-  }
-  if (q.kind === "artisans") {
-    const rows = [];
-    for (const type of Object.keys(CREW_LISTS)) {
-      const crew = q.crew[type];
-      const name = tArtisanType(type);
-      if (crew.skilled)
-        rows.push(t("quick_skilled", { name, n: crew.skilled }));
-      if (crew.unskilled)
-        rows.push(t("quick_unskilled", { name, n: crew.unskilled }));
-    }
-    return t("quick_artisans_text", {
-      items: rows.length ? tJoin(rows) : t("quick_none"),
-    });
-  }
-  return t(q.elite ? "quick_elite_text" : `quick_${q.kind}_text`, {
-    port: tPort(q.port),
-    items: quickItemsText(q.items),
-    gold: tGoldWord(q.gold),
-  });
-}
-
-function chatMessageText(m) {
-  if (m.aid) return aidMessageText(m.aid);
-  if (m.quick) return quickMessageText(m.quick);
-  return m.text;
-}
-
-function getShareableCards() {
-  if (game.phase === "cargo")
-    return game.resourceCards
-      .filter((c) => !game.purchasedCards.has(c.id))
-      .map((c) => ({
-        kind: "cargo",
-        port: c.port,
-        items: c.resources.map((r) => ({ good: r.type, n: r.quantity })),
-        gold: getCardFinalCost(c),
-      }));
-  if (game.phase === "orders")
-    return game.customerCards
-      .filter((o) => !game.completedOrders.has(o.id))
-      .map((o) => ({
-        kind: "order",
-        port: o.demandPort,
-        items: o.resources.map((r) => ({ good: r.type, n: r.required })),
-        gold: getOrderPreview(o).reward,
-        elite: !!o.isElite,
-      }));
-  return [];
-}
-
-function buildChatQuickHTML() {
-  if (!isMpActive() || game.gameOver) return "";
-  const cards = getShareableCards();
-  if (PM.chatPicking && cards.length) {
-    return `<div class="chat-quick-bar is-picking" aria-label="${t("chat_quick_aria")}">
-      <button type="button" class="chat-quick-chip" onclick="toggleCardPicker(false)">${t("btn_back")}</button>
-      ${cards.map((c, i) => `<button type="button" class="chat-card-option" onclick="sendQuickCard(${i})">${escapeHtml(quickMessageText(c))}</button>`).join("")}
-    </div>`;
-  }
-  const chips = ["raw", "crafted", "artisans"]
-    .map(
-      (kind) =>
-        `<button type="button" class="chat-quick-chip" onclick="sendQuickHoldings('${kind}')">${t(`quick_${kind}`)}</button>`,
-    )
-    .join("");
-  const cardLabel = t(
-    game.phase === "cargo"
-      ? "quick_cargo"
-      : game.phase === "orders"
-        ? "quick_order"
-        : "quick_card",
-  );
-  return `<div class="chat-quick-bar" aria-label="${t("chat_quick_aria")}">${chips}<button type="button" class="chat-quick-chip" onclick="toggleCardPicker(true)" title="${t("quick_card_tip")}" ${cards.length ? "" : "disabled"}>${cardLabel}</button></div>`;
-}
-
-function refreshChatQuickBar() {
-  const slot = document.getElementById("chat-quick-slot");
-  if (!slot) return;
-  const html = buildChatQuickHTML();
-  if (slot.quickMarkup === html) return;
-  slot.innerHTML = html;
-  slot.quickMarkup = html;
-}
-
-function toggleCardPicker(open) {
-  PM.chatPicking = open;
-  refreshChatQuickBar();
-  document
-    .querySelector("#chat-quick-slot button")
-    ?.focus({ preventScroll: true });
-}
-
-function sendQuickMessage(quick) {
-  sendOrWarn({ type: "chat_send", quick });
-}
-
-function sendQuickHoldings(kind) {
-  if (kind === "artisans") {
-    const crew = {};
-    for (const type of Object.keys(CREW_LISTS)) {
-      const skilled = crewOf(type).filter((w) => w.isSkilled).length;
-      crew[type] = { skilled, unskilled: crewOf(type).length - skilled };
-    }
-    sendQuickMessage({ kind, crew });
-    return;
-  }
-  const goods = {};
-  for (const good of kind === "raw" ? RESOURCES : PRODUCTS)
-    goods[good] = game.inventory[good];
-  sendQuickMessage({ kind, goods });
-}
-
-function sendQuickCard(index) {
-  const card = getShareableCards()[index];
-  if (card) sendQuickMessage(card);
-  toggleCardPicker(false);
 }

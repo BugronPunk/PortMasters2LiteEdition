@@ -11,14 +11,6 @@ const CATALOG_FIELDS = {
   _draftChoices: MODULES,
   _newModule: MODULES,
 };
-const NUMBERED_PHASES = {
-  1: "cargo",
-  2: "orders",
-  3: "maintenance",
-  4: "shipyard",
-  5: "boon",
-  worker_mgmt: "artisans",
-};
 
 function accountKey(kind) {
   return `portmasters_${kind}_${PM.user.username.toLowerCase()}`;
@@ -57,48 +49,23 @@ function serializeState() {
   return data;
 }
 
-function upgradeOutcome({ choiceIdx, deltas, outcomeMeta }) {
-  const { relicId, loss, ...params } = outcomeMeta.params || {};
-  if (relicId) params.relic = relicId;
-  if (loss) params.gold = loss;
-  return { choiceIdx, deltas, key: outcomeMeta.key, params };
-}
-
-function upgradeSave(d) {
-  if (d.saveVersion === SAVE_VERSION) return d;
-  return {
-    ...d,
-    phase: NUMBERED_PHASES[d.phase] || d.phase,
-    logEntries: [],
-    draftSelection: { ...d._draftSel, module: null },
-    selectedLane: d.selectedLaneId,
-    currentEvent: d.currentEventId,
-    demandTags: d.phase2DemandTags || [],
-    eventOutcome: d.eventOutcome && upgradeOutcome(d.eventOutcome),
-    customerCards: d.customerCards.map((o) =>
-      o._shadowApplied ? { ...o, reward: Math.ceil(o.reward / 1.1) } : o,
-    ),
-  };
-}
-
 function isUsableSave(d) {
   return !!(
-    d?.captainId &&
+    d?.saveVersion === SAVE_VERSION &&
     !d.gameOver &&
     d.inventory &&
     GOODS.every((good) => Number.isFinite(d.inventory[good]))
   );
 }
 
-function applyState(saved) {
-  if (!isUsableSave(saved)) return false;
-  const data = upgradeSave(saved);
+function applyState(data) {
+  if (!isUsableSave(data)) return false;
   resetGameState();
   logEntries.push(...data.logEntries);
   Object.assign(_draftSelection, data.draftSelection);
   for (const key of VOYAGE_KEYS) if (key in data) game[key] = data[key];
   for (const [key, catalog] of Object.entries(CATALOG_FIELDS)) {
-    const find = (ref) => catalog.find((x) => x.id === (ref?.id || ref));
+    const find = (id) => catalog.find((x) => x.id === id);
     const value = data[key];
     game[key] = Array.isArray(value)
       ? value.map(find).filter(Boolean)
@@ -113,6 +80,11 @@ function applyState(saved) {
 function readSavedVoyage() {
   const saved = readStored(accountKey("save"));
   return isUsableSave(saved) ? saved : null;
+}
+
+function getSaveSummary() {
+  const saved = readSavedVoyage();
+  return saved && { round: saved.currentRound, money: saved.money };
 }
 
 function clearStored(kind) {
@@ -221,8 +193,9 @@ function restoreUiOverlays() {
     ui.modal = null;
     MODAL_OPENERS[kind](arg);
     if (kind === "host_room") {
-      document.getElementById("host-room-name").value = ui.hostRoomDraft.name;
-      document.getElementById("host-room-max").value = ui.hostRoomDraft.max;
+      const draft = ui.hostRoomDraft || {};
+      document.getElementById("host-room-name").value = draft.name || "";
+      if (draft.max) document.getElementById("host-room-max").value = draft.max;
     }
     const body = document.querySelector("#modal-root .modal-body");
     if (body) body.scrollTop = ui.modalScrollTop;

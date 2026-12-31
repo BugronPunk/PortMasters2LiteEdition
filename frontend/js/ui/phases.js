@@ -16,7 +16,7 @@ function stageHeader(title, { say = "", guide = "", tools = "" }) {
     <h1 class="stage-title">${title}</h1>
     <div class="say${cls}" role="note"><svg class="say-tail" viewBox="0 0 30 16" aria-hidden="true"><path d="M0 16.5V16L12 2Q15-1 18 2L30 16V16.5Z" fill="#fff"/></svg>${coach || say || `<p>${guide}</p>`}<button type="button" class="say-tip" onclick="showTipModal()" title="${t("btn_tips_tip")}" aria-label="${t("tips_eyebrow")}">${uiIcon("lightbulb")}</button></div>
     ${tools && `<div class="stage-tools">${tools}</div>`}
-    ${crew && `<div class="crew-strip">${crew}</div>`}
+    ${crew && `<div class="crew-strip" style="--crew:${crewStripWidth()}">${crew}</div>`}
   </header>`;
 }
 
@@ -228,7 +228,7 @@ function renderBoonDraft(p) {
       tools: `<button type="button" class="btn btn-flat" data-focus-key="boon-reroll" onclick="rerollBoons()">${uiIcon("refresh")}<span>${rerollLabel("boonRerollUsed", FORTUNE_REROLL_COST)}</span></button>`,
     })}
     <div class="stage-body">
-      <div class="picks" role="radiogroup" aria-label="${t("aria_voyage_boons")}">
+      <div class="picks" role="radiogroup" aria-label="${t("aria_fortunes")}">
         ${game.currentBoonChoices
           .map((raw) => {
             const item = tBoon(raw);
@@ -313,7 +313,7 @@ function renderPurchase(p) {
   const desk = `<aside class="desk" aria-label="${t("aria_harbor_desk")}">
     <span class="desk-ico" aria-hidden="true">${uiIcon("chat")}</span>
     <h2>${t("harbor_desk")}</h2>
-    <div class="desk-copy">${clues}${keptElsewhere ? `<p>${t("kept_next_voyage", { port: `<strong>${tPortShort(game.lockedCard.port)}</strong>` })}</p>` : ""}</div>
+    <div class="desk-copy">${clues}${keptElsewhere ? `<p>${t("kept_next_round", { port: `<strong>${tPortShort(game.lockedCard.port)}</strong>` })}</p>` : ""}</div>
     <div class="desk-actions">
       <button type="button" class="btn btn-flat" data-focus-key="market-rumors" onclick="showRumorBoard()" ${game.demandTags.length ? "" : "disabled"}><span>${game.demandTags.length ? t("btn_whisper_for", { n: getEffectiveIntelCost() }) : t("btn_all_known")}</span></button>
       <button type="button" class="btn btn-flat" data-focus-key="market-reroll" onclick="refreshMarket()">${uiIcon("refresh")}<span>${rerollLabel("marketRerollUsed", MARKET_REROLL_COST)}</span></button>
@@ -548,7 +548,9 @@ function renderOrders(p) {
         ${
           completed
             ? `<span class="btn btn-done btn-block">${uiIcon("check")}<span>${t("btn_shipped")}</span></span>`
-            : `<button type="button" class="btn ${best ? "btn-gold" : "btn-tint"} btn-block" data-focus-key="order-complete-${o.id}" onclick="completeOrder(game.customerCards[${o.id}])" ${!canComplete ? "disabled" : ""}>${cta}</button>`
+            : isOrderPromised(o)
+              ? `<button type="button" class="btn btn-soft btn-block" data-focus-key="order-swap-${o.id}" onclick="openChatDrawer()">${t("btn_in_swap")}</button>`
+              : `<button type="button" class="btn ${best ? "btn-gold" : "btn-tint"} btn-block" data-focus-key="order-complete-${o.id}" onclick="completeOrder(game.customerCards[${o.id}])" ${!canComplete ? "disabled" : ""}>${cta}</button>`
         }
       </div>
     </article></div>`;
@@ -708,8 +710,8 @@ function renderModuleSwap(p) {
       <div class="swap-in tile">
         ${gameIcon(incoming.id, "art-lg")}
         <div class="row-copy"><span>${t("swap_incoming")}</span><strong>${incoming.name}</strong><span>${incoming.desc}</span></div>
+        <p class="swap-note">${t("swap_alert")}</p>
       </div>
-      <p class="swap-note">${t("swap_alert")}</p>
       <div class="picks is-swap">
         ${game.equippedModules
           .map(tModule)
@@ -795,7 +797,7 @@ function renderBankruptcy(p) {
     title: t("res_title_bankrupt"),
     text: t(mp ? "bankrupt_mp_p" : "bankrupt_sp_p"),
     stats: [
-      [t("stat_voyages"), `${game.currentRound - 1}/${MAX_ROUNDS}`],
+      [t("stat_rounds"), `${game.currentRound - 1}/${MAX_ROUNDS}`],
       [t("hud_rep"), game.score],
       [t("stat_relics"), game.relics.length],
     ],
@@ -824,7 +826,7 @@ function renderEndgame(p) {
       [t("hud_gold"), game.money],
       [t("stat_relics"), game.relics.length],
     ],
-    extra: `${voyageReceipt()}${buildRankProgressHTML()}`,
+    extra: `${roundReceipt()}${buildRankProgressHTML()}`,
     actions: `<button type="button" class="btn btn-primary btn-lg" onclick="returnToHarbor()"><span>${t("endgame_sail_again")}</span>${uiIcon("arrowRight")}</button>
       <button type="button" class="btn btn-soft btn-lg" onclick="showAchievementsModal()">${t("hub_trophies")}</button>`,
   });

@@ -10,6 +10,7 @@ DB_PATH = Path(os.environ.get("PM_DB_PATH", str(BASE_DIR / "portmasters.db")))
 
 HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8765"))
+MAX_MESSAGE_BYTES = 262_144
 
 USERNAME_RE = re.compile(r"[A-Za-z0-9_-]{3,20}")
 SESSION_TTL_DAYS = 30
@@ -31,6 +32,7 @@ MAX_GOLD = 100_000
 MAX_RELICS = 20
 MAX_SHIP_LEVEL = 3
 MAX_XP = 10_000_000
+MAX_RECORD_ID = 2**31 - 1
 
 DEFAULT_CAPTAIN = "fleet_commander"
 DEFAULT_SHIP = "merchant_junk"
@@ -62,6 +64,8 @@ RAW_GOODS = ("Hemp Cloth", "Silk", "Tea Leaves")
 CRAFTED_GOODS = ("Hemp Garb", "Cloth Tunic", "Fine Brocade", "Scented Sachet")
 PORTS = ("Quanzhou", "Guangzhou", "Ningbo", "Yangzhou", "Hangzhou")
 ARTISAN_TYPES = ("weaver", "master", "sachet_maker")
+PORT_ORDERS = 5
+MAX_SWAP_CARDS = 2
 AID_MAX_AMOUNT = 500
 AID_REASONS = (
     "upkeep",

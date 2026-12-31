@@ -1,0 +1,17 @@
+{
+  "name": "portmasters2-lite",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "cloudflare:dev": "wrangler dev",
+    "cloudflare:check": "wrangler deploy --dry-run",
+    "cloudflare:deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "railway": "3.26.0",
+    "wrangler": "4.177.0"
+  }
+}

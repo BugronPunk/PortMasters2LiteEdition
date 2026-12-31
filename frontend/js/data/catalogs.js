@@ -134,7 +134,7 @@ const CAPTAINS = [
     name: "Grand Navigator",
     title: "Horizon Master",
     unlockRank: 7,
-    desc: "Begins with a Level 1 Flagship, 120 Gold, Ivory Dice for a free market reroll and Fortune reroll each round, plus the Storm Lantern.",
+    desc: "Begins with a Level 1 Flagship, 120 Gold, Ivory Dice for a free Cargo Market reroll and Fortune reroll each round, plus the Storm Lantern.",
     perk: "Free Cargo Market and Fortune rerolls every round.",
     startGold: 120,
     startShip: 1,
@@ -170,8 +170,8 @@ const SHIP_TYPES = [
     id: "dragon_warship",
     name: "Dragon Warship",
     unlockRank: 6,
-    effectLabel: "Storm Shield, 15% Renown, +3 Upkeep",
-    desc: "Armored imperial hull blocks storm cargo loss and adds 12 Renown when riding out a Tempest, grants 15% extra base order Renown, always runs pirate blockades safely, and adds 3 Gold to Ship upkeep.",
+    effectLabel: "Storm Shield, 15% Renown, +3g Ship upkeep",
+    desc: "Armored imperial hull blocks storm cargo loss and adds 12 Renown when riding out a Tempest, grants 15% extra base order Renown, always runs a Corsair Blockade safely, and adds 3 Gold to Ship upkeep.",
   },
 ];
 
@@ -186,8 +186,6 @@ const SEA_LANES = [
     riskLabel: "45% encounter",
     desc: "Steady seas with normal prices and rewards, and fewer encounters than other lanes.",
     modifiers: {
-      lane_freight_mult: 1,
-      lane_reward_mult: 1,
       event_chance: 0.45,
     },
   },
@@ -196,7 +194,7 @@ const SEA_LANES = [
     brief: ["Shipping cut in half", "5% extra order Gold"],
     name: "Monsoon Shortcut",
     riskLabel: "85% encounter",
-    desc: "Shipping fees are halved and order Gold rises by 5% this round, while encounters become much more likely.",
+    desc: "Shipping is halved and order Gold rises by 5% this round, while encounters become much more likely.",
     modifiers: {
       lane_freight_mult: 0.5,
       lane_reward_mult: 1.05,
@@ -205,10 +203,10 @@ const SEA_LANES = [
   },
   {
     id: "imperial",
-    brief: ["20% extra base Renown", "3 Gold tariff on every purchase"],
+    brief: ["20% extra base Renown", "3 Gold Imperial Tariff per purchase"],
     name: "Imperial Escort",
     riskLabel: "55% encounter",
-    desc: "Orders grant 20% extra base Renown and port tariffs add 3 Gold per cargo purchase, with slightly more encounters than calm waters.",
+    desc: "Orders grant 20% extra base Renown and the Imperial Tariff adds 3 Gold to every cargo purchase, with slightly more encounters than Calm Tradewinds.",
     modifiers: {
       lane_rep_mult: 1.2,
       lane_purchase_fee: 3,
@@ -261,7 +259,7 @@ const BOONS = [
   {
     id: "emergency_loan",
     name: "Emergency Loan",
-    gain: "+40 Gold added to your treasury right away",
+    gain: "Gain 40 Gold right away, with nothing to repay",
     desc: "Gain 40 Gold immediately.",
     modifiers: { instant_gold: 40 },
   },
@@ -453,7 +451,7 @@ const EVENTS = [
         },
       },
       {
-        label: "Search the captain cabin",
+        label: "Search the captain's cabin",
         detail: "Gain 24 Gold",
         tags: [
           { tone: "gain", text: "+24g" },
@@ -476,7 +474,7 @@ const EVENTS = [
         detail: "Gain a random unowned Relic, or 35 Renown if all are owned",
         tags: [
           { tone: "cost", text: "-28g" },
-          { tone: "gain", text: "+1 Permanent Relic" },
+          { tone: "gain", text: "+1 permanent Relic" },
         ],
         condition: () => game.money >= 28,
         action: () => {
@@ -493,7 +491,7 @@ const EVENTS = [
           "Spend 3 Silk to claim a random unowned Relic, or 35 Renown if all are owned",
         tags: [
           { tone: "cost", text: "-3 Silk" },
-          { tone: "gain", text: "+1 Permanent Relic" },
+          { tone: "gain", text: "+1 permanent Relic" },
         ],
         condition: () => game.inventory.Silk >= 3,
         action: () => {
@@ -557,7 +555,7 @@ const EVENTS = [
         detail:
           "Dragon Warship always succeeds; otherwise 60% chance for 20 Renown, 40% chance to lose up to 25 Gold",
         tags: [
-          { tone: "gain", text: "60% +20 Renown" },
+          { tone: "gain", text: "60% gain 20 Renown" },
           { tone: "risk", text: "40% lose up to 25g" },
         ],
         action: () => {
@@ -633,7 +631,7 @@ const EVENTS = [
           "Receive 1 random crafted good, with a 30% risk of Customs Scrutiny",
         tags: [
           { tone: "cost", text: "-20g" },
-          { tone: "gain", text: "+1 Crafted good" },
+          { tone: "gain", text: "+1 crafted good" },
           {
             tone: "risk",
             text: "30% Customs Scrutiny (+5 percentage points)",
@@ -658,7 +656,7 @@ const EVENTS = [
         label: "Share market charts",
         detail: "Reveal 1 guaranteed Port Order",
         tags: [
-          { tone: "gain", text: "+1 Guaranteed order" },
+          { tone: "gain", text: "+1 guaranteed order" },
           { tone: "safe", text: "Free" },
         ],
         condition: () => game.demandTags.length > 0,
@@ -683,12 +681,12 @@ const GLOSSARY = {
   artisans: {
     term: "Artisans (Wages, Skilled, Severance)",
     short: "Optional workshop hands who craft goods for the next round.",
-    body: "Three classes exist: Weavers (8g wage), Master Weavers (12g), and Sachet Makers (20g). Raw materials leave your hold when assigned, and crafted goods arrive at Dock Settlement after Port Orders. Every hired artisan collects wages at Dock even if idle. Dismissing an idle artisan pays 1 round of wages as severance. After crafting 2 goods (or 1 with Loom of Suzhou), an artisan promotes to Skilled and doubles base output.",
+    body: "Three classes exist: Weavers (8g wage), Master Weavers (12g), and Sachet Makers (20g). Raw goods leave your hold when assigned, and crafted goods arrive at Dock Settlement after Port Orders. Every hired artisan collects wages at Dock even if idle. Dismissing an idle artisan pays 1 round of wages as severance. After crafting 2 goods (or 1 with Loom of Suzhou), an artisan promotes to Skilled and doubles base output.",
   },
   bankruptcy: {
     term: "Bankruptcy",
     short: "Running short of Gold for Upkeep at Dock.",
-    body: "Occurs if your Gold cannot cover Artisan wages (with at least 1g left) or Ship upkeep at Dock Settlement. A solo voyage ends immediately, while XP and Captain Rank are kept. Co-op captains can first ask others to pay or lend the missing Gold, and after bankruptcy may stay to watch or leave the match.",
+    body: "Occurs if your Gold cannot cover Artisan wages or Ship upkeep at Dock Settlement. A solo voyage ends immediately, while XP and Captain Rank are kept. Co-op captains can first ask others to pay or lend the missing Gold, and after bankruptcy may stay to watch or leave the match.",
   },
   loan: {
     term: "Captain's Aid (Pay, Lend)",
@@ -708,16 +706,16 @@ const GLOSSARY = {
   crafted: {
     term: "Crafted Goods",
     short: "Hemp Garb, Cloth Tunic, Fine Brocade, and Scented Sachet.",
-    body: "Higher value goods either bought directly in the Cargo Market or crafted by artisans from raw goods. Standard crafted orders pay 5% VAT on estimated profit; Elite orders do not.",
+    body: "Higher value goods either bought directly in the Cargo Market or crafted by artisans from raw goods. Standard crafted orders pay 5% VAT on estimated profit; Elite Orders do not.",
   },
   elite: {
     term: "Elite Order",
     short: "High reward order on Rounds 3, 5, 7, and 8.",
-    body: "Requires 2 to 3 units of one Raw good and 1 Crafted good. Pays +25 bonus Renown and a permanent Relic (or +35 bonus Renown if you already own all 8 Relics), with zero VAT.",
+    body: "Requires 2 to 3 units of one raw good and 1 crafted good. Pays +25 bonus Renown and a permanent Relic (or +35 bonus Renown if you already own all 8 Relics), with zero VAT.",
   },
   freight: {
     term: "Shipping",
-    short: "Shipping fee deducted from every Port Order.",
+    short: "Fee deducted from the reward of every Port Order.",
     body: "Base Shipping is 2g per unit shipped. Subtract a discount before the floor: 5g per Flagship Level, plus 3g for Swift Clipper, plus 4g while Favorable Tides is active, with a 4g floor. Bulk Rigging then subtracts 1g per unit and Overdrive Engine subtracts 5g (both floor at 0g), followed by Sea Lane and Silk Road Tailwind multipliers (rounded down). Barnacle Hull then adds 3g unless Silk Monopoly waives a silk order's Shipping to 0g.",
   },
   gold: {
@@ -733,7 +731,7 @@ const GLOSSARY = {
   tax: {
     term: "Income tax",
     short: "10% tax on net round profit paid leaving the Shipyard.",
-    body: "Calculated as 10% of (round revenue minus round costs) when departing the Shipyard. Revenue includes order rewards, Jade Abacus bonuses, Emergency Loan Gold, and event gains; costs include VAT, Shipping, cargo lots, market and Fortune rerolls, Broker's Whispers, wages, severance, upkeep, upgrades, Bane cleanses, event losses, and audit fines. Salvage Crane refunds reduce costs. If costs exceed revenue, Income tax is 0g. Income tax takes at most your remaining Gold and never causes bankruptcy.",
+    body: "Calculated as 10% of (round revenue minus round costs) when departing the Shipyard. Revenue includes order rewards, Jade Abacus bonuses, Emergency Loan Gold, and encounter gains; costs include VAT, Shipping, cargo lots, Cargo Market and Fortune rerolls, Broker's Whispers, Artisan wages, severance, Ship upkeep, Flagship upgrades, Bane cleanses, encounter losses, and audit fines. Salvage Crane refunds reduce costs. If costs exceed revenue, Income tax is 0g. Income tax takes at most your remaining Gold and never causes bankruptcy.",
   },
   keep: {
     term: "Keep (Cargo Lot)",
@@ -778,7 +776,7 @@ const GLOSSARY = {
   reroll: {
     term: "Reroll",
     short: "Replaces the current batch of choices.",
-    body: "Fortune reroll costs 5g, Cargo Market reroll costs 6g (first of each is free per round with Ivory Dice), and Shipyard Module reroll is free once per Dock visit.",
+    body: "Fortune reroll costs 5g, Cargo Market reroll costs 6g (first of each is free per round with Ivory Dice), and the Ship Module reroll is free once per Shipyard visit.",
   },
   safe: {
     term: "Safe to Spend & Short",

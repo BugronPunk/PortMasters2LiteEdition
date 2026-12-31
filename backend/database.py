@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import secrets
 import sqlite3
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -17,14 +17,18 @@ def utc_iso(days_ahead: int = 0) -> str:
     return at.isoformat(timespec="seconds")
 
 
+def open_sqlite(path: Path) -> sqlite3.Connection:
+    conn = sqlite3.connect(path)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA foreign_keys=ON;")
+    return conn
+
+
 class Database:
-    def __init__(self, path: Path) -> None:
-        self.conn = sqlite3.connect(path)
-        self.conn.row_factory = sqlite3.Row
-        self.conn.execute("PRAGMA journal_mode=WAL;")
-        self.conn.execute("PRAGMA foreign_keys=ON;")
-        self.conn.executescript(
-            """
+    def __init__(self, conn: Any) -> None:
+        self.conn = conn
+        self.conn.executescript("""
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 username TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -64,30 +68,25 @@ class Database:
             );
 
             CREATE INDEX IF NOT EXISTS idx_records_user ON match_records(user_id, id DESC);
-            """
-        )
+            """)
 
-    def close(self) -> None:
-        self.conn.close()
-
-    def create_user(self, username: str, password: str) -> sqlite3.Row | None:
-        salt = secrets.token_hex(16)
-        try:
-            with self.conn:
-                self.conn.execute(
-                    "INSERT INTO users (username, pw_salt, pw_hash, created_at) VALUES (?, ?, ?, ?)",
-                    (username, salt, hash_password(password, salt), utc_iso()),
-                )
-        except sqlite3.IntegrityError:
+    def create_user(self, username: str, password: str) -> Mapping[str, Any] | None:
+        if self.get_user_by_username(username):
             return None
+        salt = secrets.token_hex(16)
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO users (username, pw_salt, pw_hash, created_at) VALUES (?, ?, ?, ?)",
+                (username, salt, hash_password(password, salt), utc_iso()),
+            )
         return self.get_user_by_username(username)
 
-    def get_user_by_username(self, username: str) -> sqlite3.Row | None:
+    def get_user_by_username(self, username: str) -> Mapping[str, Any] | None:
         return self.conn.execute(
             "SELECT * FROM users WHERE username = ?", (username,)
         ).fetchone()
 
-    def _get_user(self, user_id: int) -> sqlite3.Row:
+    def _get_user(self, user_id: int) -> Mapping[str, Any]:
         return self.conn.execute(
             "SELECT * FROM users WHERE id = ?", (user_id,)
         ).fetchone()
@@ -104,7 +103,7 @@ class Database:
             )
         return token
 
-    def get_user_by_session(self, token: str) -> sqlite3.Row | None:
+    def get_user_by_session(self, token: str) -> Mapping[str, Any] | None:
         return self.conn.execute(
             """
             SELECT users.* FROM sessions JOIN users ON users.id = sessions.user_id
@@ -144,21 +143,17 @@ class Database:
         return xp
 
     def add_match_record(self, *, players: list[dict[str, Any]], **record: Any) -> None:
+        row = {
+            **record,
+            "max_rounds": MAX_ROUNDS,
+            "players_json": json.dumps(players),
+            "played_at": utc_iso(),
+        }
+        marks = ", ".join("?" * len(row))
         with self.conn:
             self.conn.execute(
-                """
-                INSERT INTO match_records
-                (user_id, match_uid, mode, outcome, score, gold, rounds_cleared, max_rounds,
-                 captain_id, ship_id, relics_count, players_json, played_at)
-                VALUES (:user_id, :match_uid, :mode, :outcome, :score, :gold, :rounds_cleared,
-                 :max_rounds, :captain_id, :ship_id, :relics_count, :players_json, :played_at)
-                """,
-                {
-                    **record,
-                    "max_rounds": MAX_ROUNDS,
-                    "players_json": json.dumps(players),
-                    "played_at": utc_iso(),
-                },
+                f"INSERT INTO match_records ({', '.join(row)}) VALUES ({marks})",
+                tuple(row.values()),
             )
 
     def list_match_records(self, user_id: int) -> list[dict[str, Any]]:

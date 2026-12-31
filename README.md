@@ -1,8 +1,8 @@
 # PortMasters 2 Lite Edition
 
-PortMasters 2 Lite Edition is a maritime trade and fleet management game set across five Silk Road ports: Quanzhou, Guangzhou, Ningbo, Yangzhou, and Hangzhou. Over eight rounds, you chart Sea Lanes, draft Fortunes, stock Raw and Crafted goods, hire Artisans, fill Port Orders, pay Upkeep at Dock, and upgrade your Flagship while building Renown.
+PortMasters 2 Lite Edition is a maritime trade and fleet management game set across five Silk Road ports: Quanzhou, Guangzhou, Ningbo, Yangzhou, and Hangzhou. Over eight rounds, you chart Sea Lanes, draft Fortunes, stock raw and crafted goods, hire artisans, fill Port Orders, pay Upkeep at Dock, and upgrade your Flagship while building Renown.
 
-The project is organized into a modular Python WebSocket and HTTP backend (`server.py` and `backend/`) backed by SQLite, paired with a modular browser frontend (`frontend/`) with embedded fonts, live switching between English and Chinese, and 63 original hand coded flat illustrations.
+The project is organized into a modular Python WebSocket and HTTP backend (`server.py` and `backend/`) backed by SQLite, paired with a modular browser frontend (`frontend/`) with embedded fonts, live switching between English and Chinese, and 63 original hand coded illustrations.
 
 ## Running the Game
 
@@ -13,7 +13,7 @@ pip install -r requirements.txt
 python3 server.py
 ```
 
-Open `http://localhost:8765` in your browser. The server serves the `frontend/` application over HTTP on `/`, `/index.html`, and `/main.html`, handles live WebSocket traffic on `/ws`, and creates `portmasters.db` automatically on first launch.
+Open `http://localhost:8765` in your browser. The server serves the `frontend/` application over HTTP, handles live WebSocket traffic on `/ws`, and creates `portmasters.db` automatically on first launch.
 
 Optional environment variables let you change where the server binds or stores its database:
 
@@ -21,15 +21,66 @@ Optional environment variables let you change where the server binds or stores i
 HOST=127.0.0.1 PORT=9000 PM_DB_PATH=my_harbor.db python3 server.py
 ```
 
+## Deploying
+
+The game runs on the free plans of Railway, Fly.io, and Cloudflare. Each host provides HTTPS, and the game switches to secure WebSockets by itself. No secrets or environment variables need to be set by hand. Free allowances can change, so check the host's pricing page first.
+
+Always run exactly one copy of the server. Lobbies and co-op matches live in memory, so a second copy would split players into separate harbors, and any restart or new deployment ends matches in progress. Accounts, XP, Trophies, and match records are kept.
+
+Railway and Cloudflare also use the Node.js packages in `package.json`. Install them once with Node.js 22.19 or newer:
+
+```bash
+npm install
+```
+
+### Railway
+
+`.railway/railway.ts` defines the service, its health check, and a volume at `/data` for the database. If you deploy from your own copy of the repository, change the repository name in that file first, and give the Railway GitHub app access to it. The service sleeps when nobody is connected, which saves the free monthly credit. Install the [Railway CLI](https://docs.railway.com/cli), then run:
+
+```bash
+railway login
+railway init --name portmasters2-lite
+railway config apply
+railway domain --service portmasters
+```
+
+Later pushes to `main` deploy automatically. To use the dashboard instead, create a project from the GitHub repository, attach a volume at `/data`, set the health check path to `/health`, and generate a domain. Without the volume, every deployment starts with an empty database.
+
+### Fly.io
+
+`fly.toml` defines the service, its health check, and a 1 GB volume at `/data`. The machine stops when nobody is connected and starts again on the next visit. Install [flyctl](https://fly.io/docs/flyctl/install/), then choose a unique app name and run:
+
+```bash
+fly auth login
+fly launch --copy-config --ha=false --name your-app-name
+```
+
+The launch command adds your app name and region to `fly.toml`. Use `fly deploy --ha=false` for later updates, and do not raise the machine count above one.
+
+Without a credit card, Fly.io stops each machine after 5 minutes and its trial credit lasts 7 days. With a card, the free plan covers $5 of usage a month. Going past $5 moves the account to paid billing for that whole month, so watch the Billing page.
+
+### Cloudflare
+
+`wrangler.json` and `backend/worker.py` run the same Python backend inside one Durable Object, which also stores the database. `frontend/` is served from the Cloudflare network. This works on the Workers Free plan and needs no Docker, containers, or paid storage.
+
+To deploy from GitHub, import the repository as a Worker (not a Pages project), leave the build command empty, and keep `npx wrangler deploy` as the deploy command. The Worker name must match `name` in `wrangler.json`. To deploy from your computer instead:
+
+```bash
+npx wrangler login
+npm run cloudflare:deploy
+```
+
+If the free daily limits are used up, the game stops until they reset at 00:00 UTC. Nothing is charged. Use `npm run cloudflare:dev` to try the Cloudflare setup locally, and `npm run cloudflare:check` to build it without deploying.
+
 ## Accounts and Match Record
 
-Every player signs up and signs in with a captain name (3 to 20 letters, numbers, underscores, or dashes) and a password (6 to 128 characters). Passwords are stored as salted scrypt hashes in SQLite, and session tokens keep you signed in across reloads for 30 days. Each account plays in one place at a time: signing in from another tab or device signs out the earlier one. While you are signed in, the game quietly syncs with the server every 5 seconds and reconnects by itself if the connection drops, without reloading the page or interrupting what you are doing.
+Every player signs up and signs in with a captain name (3 to 20 letters, numbers, underscores, or hyphens) and a password (6 to 128 characters). Passwords are stored as salted scrypt hashes in SQLite, and session tokens keep you signed in across reloads for 30 days. Each account plays in one place at a time: signing in from another tab or device signs out the earlier one. While you are signed in, the game quietly syncs with the server every 5 seconds and reconnects by itself if the connection drops, without reloading the page or interrupting what you are doing.
 
 Your account stores Captain Rank, total XP, best Renown, unlocked Trophies, and a complete match record covering both solo voyages and co-op matches. Solo voyages finished while offline, along with any XP and Trophies earned, are recorded as soon as the connection returns. From the Record tab, you can filter by Solo or Co-op, delete a single record, or delete all records at once.
 
 ## Bilingual English and Chinese Support
 
-Switch seamlessly between English and Chinese at any time from the sign in screen or the game menu. Every term, port, good, Captain, Flagship, Sea Lane, Fortune, Ship Module, Relic, Maritime Bane, Maritime Encounter, Game Manual section, glossary entry, dialog, server notice, and Captain's Log entry translates back and forth on the spot using native English punctuation in English mode and full width Chinese punctuation in Chinese mode. Co-op matches sync canonical internal state so captains can play together in different languages without conflict.
+Switch seamlessly between English and Chinese at any time from the sign in screen or the game menu. Every term, port, good, Captain, Flagship, Sea Lane, Fortune, Ship Module, Relic, Maritime Bane, Maritime Encounter, Game Manual section, glossary entry, dialog, server notice, and Captain's log entry translates back and forth on the spot using native English punctuation in English mode and full width Chinese punctuation in Chinese mode. Co-op matches sync canonical internal state so captains can play together in different languages without conflict.
 
 ## Game Modes
 
@@ -59,16 +110,26 @@ Any loan still open when the match ends is collected automatically after Income 
 
 #### Fleet Chat and Quick Messages
 
-Four quick messages share live details with the other captains: Raw goods in hold, Crafted goods in hold, Artisans (including whether each is Skilled), and one card from your Cargo Market or Port Orders. Each captain reads them in their own language.
+Quick messages share live details with the other captains: raw goods in hold, crafted goods in hold, artisans (including whether each is Skilled), and one card from your Cargo Market. Each captain reads them in their own language.
+
+#### Order Swaps
+
+During Port Orders, the last quick message becomes **Swap orders**, a proposal to trade Port Orders with another captain:
+
+1. Pick one or two orders you have not shipped and offer them. Every captain sees the offer in the chat.
+2. Any captain can answer with the same number of their own unshipped orders.
+3. You see each answer and accept the one you like. Both sets of orders change hands at once.
+
+Orders in an open offer or answer cannot be shipped until they are taken back. An offer closes when its owner is ready to dock. A swapped order keeps the reward it was issued with, including any Surge, Sea Lane, Fortune, or Treasure Carrack bonus of its first owner. The Relics, Ship Modules, and Shipping discount of the captain who ships it still apply.
 
 ## How a Round Works
 
 Each voyage spans eight rounds, and every round follows four stages:
 
 1. **Route (Sea Lane and Fortune):** Pick a Sea Lane to set Shipping rates, order bonuses, Imperial Tariffs, and Maritime Encounter frequency for one round, then draft a free Fortune with no downside (each reroll costs 5 Gold, and the first each round is free with Ivory Dice).
-2. **Cargo (Cargo Market and Artisan Workshop):** Visit the Cargo Market to buy up to five lots, **Keep** one unbought offer for the next round, **Reroll** the market for 6 Gold (free once per round with Ivory Dice), or buy **Broker's Whispers** (5 Gold, or 2 Gold with Harbor Oracle or Broker's Network) that reveal upcoming Port Orders. Afterward, you can optionally hire Weavers, Master Weavers, or Sachet Makers to turn Raw goods into Crafted goods delivered at Dock Settlement for the next round. Materials leave your hold as soon as you assign a task, and hired Artisans collect wages at Dock even if left idle.
-3. **Orders (Maritime Encounter and Port Orders):** Depending on your Sea Lane, a Maritime Encounter may interrupt the crossing with colored Cost, Gain, Risk, and Safe tags followed by an Outcome summary. Once in port, fill ready Port Orders for Net Gold and Renown. Surge orders pay 25% more Gold, and Elite Orders appear on Rounds 3, 5, 7, and 8 requiring 2 to 3 units of one Raw good and 1 Crafted good for 25 bonus Renown and a Relic (or 35 bonus Renown if all Relics are owned). Standard crafted orders carry 5% VAT on estimated profit, while raw orders and Elite Orders do not. An order's base Renown equals its Reward minus Shipping and VAT, with a minimum of 5.
-4. **Dock (Dock Settlement and Shipyard):** Artisan deliveries enter your hold and Artisan wages are settled automatically. Confirm Ship upkeep to enter the Shipyard, where you can upgrade your Flagship up to Flagship Level 3 (each level cuts Shipping by up to 5 Gold per order, 4 Gold minimum, and opens one module slot), draft or swap permanent Ship Modules for free (0 Gold), or cleanse Maritime Banes for 20 Gold each. Leaving the Shipyard settles 10% Income tax on net positive round profit and begins the next round. Clearing Round 4 awards a free Milestone Relic (or 35 bonus Renown if all Relics are owned).
+2. **Cargo (Cargo Market and Artisan Workshop):** Visit the Cargo Market to buy up to five lots, **Keep** one unbought lot for the next round, **Reroll** the market for 6 Gold (free once per round with Ivory Dice), or buy **Broker's Whispers** (5 Gold, or 2 Gold with Harbor Oracle or Broker's Network) that reveal upcoming Port Orders. Afterward, you can optionally hire Weavers, Master Weavers, or Sachet Makers to turn raw goods into crafted goods delivered at Dock Settlement for the next round. Raw goods leave your hold as soon as you assign a task, and hired artisans collect wages at Dock even if left idle.
+3. **Orders (Maritime Encounter and Port Orders):** Depending on your Sea Lane, a Maritime Encounter may interrupt the crossing with colored Cost, Gain, Risk, and Safe badges followed by an Outcome summary. Once in port, fill ready Port Orders for Net Gold and Renown. Surge orders pay 25% more Gold, and Elite Orders appear on Rounds 3, 5, 7, and 8 requiring 2 to 3 units of one raw good and 1 crafted good for 25 bonus Renown and a Relic (or 35 bonus Renown if all Relics are owned). Standard crafted orders carry 5% VAT on estimated profit, while raw orders and Elite Orders do not. An order's base Renown equals its Reward minus Shipping and VAT, with a minimum of 5.
+4. **Dock (Dock Settlement and Shipyard):** Crafted goods enter your hold and Artisan wages are settled automatically. Confirm Ship upkeep to enter the Shipyard, where you can upgrade your Flagship up to Flagship Level 3 (each level cuts Shipping by up to 5 Gold per order, 4 Gold minimum, and opens one module slot), draft or swap permanent Ship Modules for free (0 Gold), or cleanse Maritime Banes for 20 Gold each. Leaving the Shipyard settles 10% Income tax on net positive round profit and begins the next round. Clearing Round 4 awards a free Milestone Relic (or 35 bonus Renown if all Relics are owned).
 
 Running short of Gold for Upkeep (Artisan wages plus Ship upkeep) ends your fleet in bankruptcy, but you keep the XP and Captain Rank you earned. Income tax never causes bankruptcy.
 
@@ -80,7 +141,7 @@ Running short of Gold for Upkeep (Artisan wages plus Ship upkeep) ends your flee
 - **Fine Brocade (Master Weaver):** 3 Silk.
 - **Scented Sachet (Sachet Maker):** 1 Silk and 2 Tea Leaves.
 
-Artisans promote to **Skilled** (double base output) after crafting 2 goods, or 1 good with Loom of Suzhou. Dismissing an idle Artisan costs 1 round of wages as severance.
+Artisans promote to **Skilled** (double base output) after crafting 2 goods, or 1 good with Loom of Suzhou. Dismissing an idle artisan costs 1 round of wages as severance.
 
 ## Captains
 
@@ -98,17 +159,17 @@ Captains unlock permanently as your Captain Rank grows:
 - **Merchant Junk (Rank 1):** Dependable wooden ship with standard 15 Gold Ship upkeep and balanced cargo handling.
 - **Swift Clipper (Rank 2):** Adds 3 Gold to your Shipping discount on every order (4 Gold minimum before modules and lanes).
 - **Treasure Carrack (Rank 4):** Grants 1 extra module slot at every Flagship Level and 10% bonus Gold on all orders.
-- **Dragon Warship (Rank 6):** Blocks storm cargo loss and adds 12 Renown when riding out a Tempest, grants 15% extra base order Renown, always runs pirate blockades safely, and adds 3 Gold to Ship upkeep.
+- **Dragon Warship (Rank 6):** Blocks storm cargo loss and adds 12 Renown when riding out a Tempest, grants 15% extra base order Renown, always runs a Corsair Blockade safely, and adds 3 Gold to Ship upkeep.
 
 ## Sea Lanes, Fortunes, Modules, Relics, Banes, and Encounters
 
-- **Sea Lanes (4):** Calm Tradewinds (balanced, 45% encounter chance), Monsoon Shortcut (halved Shipping, 5% extra order Gold, 85% encounter chance), Imperial Escort (20% extra base Renown, 3 Gold Imperial Tariff per cargo purchase, 55% encounter chance), and Smuggler Cove (20% higher order Gold, more Crafted lots, 80% encounter chance).
+- **Sea Lanes (4):** Calm Tradewinds (balanced, 45% encounter chance), Monsoon Shortcut (halved Shipping, 5% extra order Gold, 85% encounter chance), Imperial Escort (20% extra base Renown, 3 Gold Imperial Tariff per cargo purchase, 55% encounter chance), and Smuggler Cove (20% higher order Gold, more crafted lots, 80% encounter chance).
 - **Fortunes (9):** Free temporary one round bonuses: Silk Road Tailwind, Favorable Tides, Merchant's Charm, Artisan's Inspiration, Emergency Loan, Tax Relief, Hemp Monopoly, Apprentice Legacy, and Golden Manifest.
 - **Ship Modules (8):** Free permanent Shipyard refits occupying 1 module slot: Smuggler's Hold, Bulk Rigging, Artisan's Workshop, Hidden Ledger, Silk Monopoly, Broker's Network, Salvage Crane, and Overdrive Engine.
 - **Relics (8):** Permanent passive treasures with no downside: Brass Sextant, Loom of Suzhou, Shadow Ledger, Jade Abacus, Golden Anchor, Porcelain Teapot, Ivory Dice, and Storm Lantern.
 - **Maritime Banes (2):** Barnacle Hull (adds 3 Gold Shipping per order, though Silk Monopoly still waives Shipping on silk orders) and Customs Scrutiny (adds 5 percentage points to your Income tax rate), risked in encounters and cleansed at the Shipyard for 20 Gold.
 - **Maritime Encounters (5):** Drifting Merchant Wreck, Wandering Antiquarian, Corsair Blockade, Tempest on the Horizon, and Secret Guild Auction.
-- **Trophies (6):** Sea Master (complete all 8 rounds), Silk Road Legend (complete all 8 rounds with 300 or more Renown), Golden Fleet (hold 250 Gold at once), Relic Hunter (own 3 Relics in one voyage), Master Shipwright (reach Flagship Level 3), and Guild Magnate (employ 3 Artisans at once).
+- **Trophies (6):** Sea Master (complete all 8 rounds), Silk Road Legend (complete all 8 rounds with 300 or more Renown), Golden Fleet (hold 250 Gold at once), Relic Hunter (own 3 Relics in one voyage), Master Shipwright (reach Flagship Level 3), and Guild Magnate (employ 3 artisans at once).
 
 ## Interface, Manual, and Controls
 
@@ -131,18 +192,25 @@ Keyboard shortcuts:
   - `security.py`: Password hashing, Captain Rank calculation, and input validation helpers.
   - `models.py`: Dataclasses for sessions, seats, invites, rooms, and matches.
   - `database.py`: SQLite schema and persistence for accounts, sessions, and match records.
+  - `worker.py`: Cloudflare entrypoint that connects the same backend to a Durable Object.
   - `http_static.py`: Serves `frontend/` over HTTP and answers `/health` checks.
   - `lobby.py`: Lobby presence, rooms, duels, invites, and invite cooldowns.
   - `aid.py`: Captain's Aid requests, gifts, loans, final loan collection, and quick message validation.
+  - `trade.py`: Order swap offers, answers, and the final exchange.
   - `match_engine.py`: Co-op phase synchronization, live standings, reconnecting, and final placements.
   - `hub.py`: WebSocket routing, accounts, chat, and match records.
 - `frontend/`: Modular browser client served directly with no build step:
   - `index.html`: Application shell and shared SVG definitions.
   - `styles/`: Modular stylesheets (`fonts.css`, `tokens.css`, `layout.css`, `components.css`, `screens.css`, `responsive.css`).
-  - `js/data/`: Game catalogs and glossary (`catalogs.js`), English and Chinese text (`i18n.js`), interface icons (`icons.js`), and 50 inline SVG illustrations (`avatars.js`).
-  - `art/`: 13 standalone SVG files for the six captains and seven trade goods.
+  - `js/data/`: Game catalogs and glossary (`catalogs.js`), English and Chinese text (`i18n.js`), interface icons (`icons.js`), and 29 inline SVG illustrations (`avatars.js`).
+  - `art/`: 34 standalone SVG files for the six captains, seven trade goods, four Sea Lanes, nine Fortunes, and eight Ship Modules.
   - `js/engine/`: Core state (`state.js`), economy and generators (`economy.js`), round loop (`voyage.js`), dock and shipyard (`dock.js`), and local saves (`storage.js`).
-  - `js/ui/`: First Mate Guide, Tips, and Game Manual (`coaching.js`), shell, action dock, and sound (`shell.js`), stage views (`phases.js`), and harbor lobby plus live co-op standings (`lobby.js`).
-  - `js/net/`: WebSocket client (`client.js`), co-op matches and chat (`co-op.js`), Captain's Aid and quick messages (`aid.js`), and keyboard plus startup wiring (`boot.js`).
+  - `js/ui/`: Dialogs and notices (`dialogs.js`), First Mate Guide, Tips, and Game Manual (`coaching.js`), shell, bottom bar, and sound (`shell.js`), stage views (`phases.js`), and harbor lobby plus live co-op standings (`lobby.js`).
+  - `js/net/`: WebSocket client (`client.js`), co-op matches (`co-op.js`), chat and quick messages (`chat.js`), Captain's Aid (`aid.js`), order swaps (`trade.js`), and keyboard plus startup wiring (`boot.js`).
 - `requirements.txt`: Python dependency pin (`websockets==16.0.0`).
+- `Dockerfile` and `.dockerignore`: Container image for Railway and Fly.io.
+- `.railway/railway.ts`: Railway service and volume.
+- `fly.toml`: Fly.io service, health check, and volume.
+- `wrangler.json`: Cloudflare Worker, Durable Object, and frontend files.
+- `package.json` and `package-lock.json`: Deployment tools for Railway and Cloudflare. The game itself does not need them.
 - `portmasters.db`: Local SQLite database created on first launch (ignored by git).

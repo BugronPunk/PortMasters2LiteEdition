@@ -3,13 +3,9 @@ from __future__ import annotations
 import json
 import re
 import secrets
-import sqlite3
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any
-
-from websockets.asyncio.server import ServerConnection, broadcast
-from websockets.exceptions import ConnectionClosed
 
 from .aid import AidMixin, clean_quick_message
 from .config import (
@@ -23,6 +19,7 @@ from .config import (
     DEFAULT_SHIP,
     LEGEND_RENOWN,
     MAX_GOLD,
+    MAX_RECORD_ID,
     MAX_RELICS,
     MAX_ROUNDS,
     MAX_SCORE,
@@ -43,6 +40,7 @@ from .security import (
     safe_str,
     verify_password,
 )
+from .trade import TradeMixin
 
 
 def read_credentials(msg: dict[str, Any]) -> tuple[str, str]:
@@ -62,9 +60,12 @@ def read_progress(msg: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
-    def __init__(self, db: Database) -> None:
+class PortMastersServer(LobbyMixin, MatchMixin, AidMixin, TradeMixin):
+    def __init__(
+        self, db: Database, broadcast: Callable[[Iterable[Any], str], None]
+    ) -> None:
         self.db = db
+        self.broadcast = broadcast
         self.clients: dict[int, ClientSession] = {}
         self.invites: dict[str, Invite] = {}
         self.cooldowns: dict[tuple[int, int], float] = {}
@@ -104,19 +105,13 @@ class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
             "aid_cancel": self.handle_aid_cancel,
             "aid_fund": self.handle_aid_fund,
             "loan_repay": self.handle_loan_repay,
+            "trade_offer": self.handle_trade_offer,
+            "trade_answer": self.handle_trade_answer,
+            "trade_accept": self.handle_trade_accept,
+            "trade_cancel": self.handle_trade_cancel,
         }
 
-    async def handle_connection(self, ws: ServerConnection) -> None:
-        sess = ClientSession(ws)
-        try:
-            async for raw in ws:
-                self._dispatch(sess, raw)
-        except ConnectionClosed:
-            pass
-        finally:
-            self._drop_connection(sess)
-
-    def _dispatch(self, sess: ClientSession, raw: str | bytes) -> None:
+    def receive(self, sess: ClientSession, raw: str | bytes) -> None:
         try:
             msg = json.loads(raw)
         except ValueError:
@@ -136,11 +131,11 @@ class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
             self.send_error(sess, "BAD_REQUEST")
 
     def send(self, sess: ClientSession, payload: dict[str, Any]) -> None:
-        broadcast([sess.ws], json.dumps(payload))
+        self.broadcast([sess.ws], json.dumps(payload))
 
     def send_users(self, user_ids: Iterable[int], payload: dict[str, Any]) -> None:
         sockets = [self.clients[uid].ws for uid in user_ids if uid in self.clients]
-        broadcast(sockets, json.dumps(payload))
+        self.broadcast(sockets, json.dumps(payload))
 
     def send_error(self, sess: ClientSession, code: str, **extra: Any) -> None:
         self.send(sess, {"type": "error", "code": code, **extra})
@@ -189,7 +184,9 @@ class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
         else:
             self.send(sess, {"type": "auth_required"})
 
-    def _sign_in(self, sess: ClientSession, user: sqlite3.Row, token: str) -> None:
+    def _sign_in(
+        self, sess: ClientSession, user: Mapping[str, Any], token: str
+    ) -> None:
         uid = user["id"]
         replaced = self.clients.get(uid)
         if replaced:
@@ -228,7 +225,7 @@ class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
             self.broadcast_match(match)
         self.broadcast_lobby()
 
-    def _drop_connection(self, sess: ClientSession) -> None:
+    def disconnect(self, sess: ClientSession) -> None:
         uid = sess.user_id
         if uid is None:
             return
@@ -334,7 +331,8 @@ class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
         self._send_history(sess)
 
     def handle_history_delete(self, sess: ClientSession, msg: dict[str, Any]) -> None:
-        self.db.delete_match_record(sess.user_id, safe_int(msg.get("id"), 0, 0, 2**62))
+        record_id = safe_int(msg.get("id"), 0, 0, MAX_RECORD_ID)
+        self.db.delete_match_record(sess.user_id, record_id)
         self._send_history(sess, "one")
 
     def handle_history_clear(self, sess: ClientSession, _msg: dict[str, Any]) -> None:
@@ -380,7 +378,12 @@ class PortMastersServer(LobbyMixin, MatchMixin, AidMixin):
 
     def handle_chat_send(self, sess: ClientSession, msg: dict[str, Any]) -> None:
         quick = clean_quick_message(msg.get("quick"))
-        text = re.sub(r"[\x00-\x1f\x7f\s]+", " ", str(msg.get("text", ""))).strip()
+        raw_text = msg.get("text")
+        text = re.sub(
+            r"[\x00-\x1f\x7f\s]+",
+            " ",
+            raw_text if isinstance(raw_text, str) else "",
+        ).strip()
         if not quick and not text:
             self.send_error(sess, "BAD_REQUEST")
         elif self.user_status(sess.user_id) == "idle":

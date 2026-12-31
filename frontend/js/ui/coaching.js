@@ -23,9 +23,6 @@ const STAGES = [
   },
 ];
 
-let _activeModal = null;
-let _modalTrigger = null;
-
 function isSoloMode() {
   return !isMpActive() && ["hub", "endgame", "bankruptcy"].includes(game.phase);
 }
@@ -114,7 +111,7 @@ function getModuleFit(mod) {
         ? fit("jade", "fit_lv3_free")
         : fit("gilt", "fit_upg_early");
     case "artisans_workshop":
-      if (!crew) return fit("warn", "fit_crew_zero_yet");
+      if (!crew) return fit("warn", "fit_crew_zero");
       return fit("jade", crew === 1 ? "fit_boost_one" : "fit_boost_many");
     case "tax_evasion":
       return fit("gilt", "fit_risky_save");
@@ -323,11 +320,6 @@ function renderCoachStripHTML() {
   return `<div class="coach"><p><b>${brief.stepLabel}</b> ${brief.text}</p><span class="coach-links"><button type="button" class="text-link" onclick="showCodex('${brief.codexTab}')">${t("btn_manual")}</button><button type="button" class="text-link" onclick="toggleGuidedDuringRun()">${t("coach_hide")}</button></span></div>`;
 }
 
-function getSaveSummary() {
-  const saved = readSavedVoyage();
-  return saved && { round: saved.currentRound, money: saved.money };
-}
-
 function getCoaching() {
   const zh = isZh();
   const reserve = getPendingObligations();
@@ -352,7 +344,7 @@ function getCoaching() {
             ],
             tip:
               game.currentRound === 1
-                ? "首次航行最稳妥的路线是顺风商道。"
+                ? "首回合最稳妥的路线是顺风商道。"
                 : "当金币结余充裕时，凶险航道能带来更丰厚的回报。",
           }
         : {
@@ -370,7 +362,7 @@ function getCoaching() {
             ],
             tip:
               game.currentRound === 1
-                ? "Calm Tradewinds is the safest route for your first voyage."
+                ? "Calm Tradewinds is the safest route for Round 1."
                 : "Higher risk lanes pay more when your Gold reserve is healthy.",
           };
     case "boon":
@@ -535,7 +527,7 @@ function getCoaching() {
               "净收益：报酬减去运费与增值税，再加固定加成。",
               "声望：决定单人评级与多人胜负的核心得分。",
               "热销订单：额外支付25%金币。",
-              "精英订单：需2至3份同一种原料与1份成品，奖25声望与1件遗物（遗物集齐则改奖35声望），免增值税。",
+              "精英订单：需2至3份同一种原料与1件成品，奖25声望与1件遗物（遗物集齐则改奖35声望），免增值税。",
             ],
             tip: "金色的交付按钮标出当前货舱能交付的最高收益组合。",
           }
@@ -698,58 +690,6 @@ function getCoaching() {
   }
 }
 
-function getFocusable(container) {
-  return [
-    ...container.querySelectorAll(
-      "button:not([disabled]), input, select, summary",
-    ),
-  ].filter((el) => el.offsetParent !== null);
-}
-
-function isModalOpen() {
-  return !!document.querySelector("#modal-root .modal-card");
-}
-
-function showModal({
-  kind,
-  arg,
-  size = "",
-  eyebrow,
-  title,
-  body,
-  foot,
-  onSubmit,
-}) {
-  const root = document.getElementById("modal-root");
-  if (!isModalOpen()) _modalTrigger = document.activeElement;
-  _activeModal = { kind, arg };
-  const content = `<div class="modal-body">${body}</div><div class="modal-footer">${foot}</div>`;
-  root.innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal-card${size && ` modal-${size}`}" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-head">
-      <div><p class="stage-eyebrow">${eyebrow}</p><h2 class="modal-title" id="modal-title">${title}</h2></div>
-      <button type="button" class="icon-btn" onclick="closeModal()" aria-label="${t("btn_close")}">${uiIcon("close")}</button>
-    </div>
-    ${onSubmit ? `<form class="form-stack" onsubmit="${onSubmit}">${content}</form>` : content}
-  </div></div>`;
-  const focus =
-    root.querySelector("[data-autofocus]") || root.querySelector(".icon-btn");
-  focus.focus({ preventScroll: true });
-  saveUiState();
-}
-
-function closeModal() {
-  if (!isModalOpen()) return;
-  _activeModal = null;
-  document.getElementById("modal-root").innerHTML = "";
-  saveUiState();
-  _modalTrigger?.focus();
-  _modalTrigger = null;
-}
-
-function modalCloseHTML(labelKey = "btn_close", cls = "btn-primary") {
-  return `<div class="modal-footer-end"><button type="button" class="btn ${cls}" onclick="closeModal()">${t(labelKey)}</button></div>`;
-}
-
 function showGlossaryModal(key) {
   const entry = tGlossaryEntry(key);
   showModal({
@@ -793,246 +733,6 @@ function showTipModal() {
   });
 }
 
-function showUpgradesModal() {
-  const section = (title, items, cls = "") =>
-    items.length
-      ? `<div class="modal-section"><h3>${title}</h3>${items
-          .map(
-            (x) =>
-              `<div class="line-row"><span class="line-left">${gameIcon(x.id, "art-md")}<div><strong${cls}>${x.name}</strong><div class="item-desc">${x.desc}</div></div></span></div>`,
-          )
-          .join("")}</div>`
-      : "";
-  const { equippedModules, relics, banes } = game;
-  const body = [
-    section(
-      t("loadout_mod_head", {
-        used: equippedModules.length,
-        max: getMaxModuleSlots(),
-      }),
-      equippedModules.map(tModule),
-    ),
-    section(t("loadout_relic_head", { n: relics.length }), relics.map(tRelic)),
-    section(
-      t("loadout_bane_head", { n: banes.length }),
-      banes.map(tBane),
-      ' class="is-neg"',
-    ),
-  ].join("");
-  showModal({
-    kind: "upgrades",
-    eyebrow: t("loadout_eyebrow"),
-    title: t("loadout_title"),
-    body: body || `<p class="modal-body-text">${t("loadout_empty")}</p>`,
-    foot: `<button type="button" class="btn btn-flat" onclick="showCodex('modifiers')">${t("loadout_mod_manual")}</button>${modalCloseHTML()}`,
-  });
-}
-
-function voyageReceipt() {
-  const s = game.lastSettlement;
-  if (!s) return "";
-  return `<details class="voyage-receipt">
-    <summary>${t("receipt_summary", { round: s.round, shipped: s.shipped, bal: tGold(s.balance) })}</summary>
-    <div><span>${t("receipt_rev")} <strong>${tGold(s.revenue)}</strong></span>
-      <span>${t("receipt_cost")} <strong>${tGold(s.costs)}</strong></span>
-      <span>${t("receipt_tax")} <strong>${tGold(s.tax)}</strong></span>
-      <span>${t("receipt_net")} <strong>${tSignedGold(s.revenue - s.costs - s.tax)}</strong></span></div>
-  </details>`;
-}
-
-function showLogModal() {
-  const lines = logEntries
-    .slice(-80)
-    .map((e) => `<div class="log-line">${escapeHtml(tLogEntry(e))}</div>`)
-    .join("");
-  showModal({
-    kind: "log",
-    eyebrow: t("log_eyebrow", { cur: game.currentRound, max: MAX_ROUNDS }),
-    title: t("log_title"),
-    body: `<div class="log-list">${voyageReceipt()}${lines}</div>`,
-    foot: modalCloseHTML(),
-  });
-}
-
-function showOrderDetailModal(id) {
-  const order = game.customerCards[id];
-  const {
-    reward,
-    transport,
-    totalVat,
-    bonus,
-    netProfit,
-    repGain,
-    grantsRelic,
-  } = getOrderPreview(order);
-  const row = (label, value, tone = "", cls = "") =>
-    `<div class="summary-row${cls}"><span>${label}</span><span class="val ${tone}">${value}</span></div>`;
-  showModal({
-    kind: "order_detail",
-    arg: id,
-    eyebrow: tPort(order.demandPort),
-    title: t("order_modal_title"),
-    body: `<div class="summary-card card">
-      ${row(t("order_modal_reward"), tGold(reward))}
-      ${row(t("order_modal_freight"), tSignedGold(-transport), transport ? "is-neg" : "")}
-      ${totalVat ? row(t("order_modal_vat", { rate: shownPercent(getVatRate()) }), tSignedGold(-totalVat), "is-neg") : ""}
-      ${bonus ? row(tRelic("jade_abacus").name, tSignedGold(bonus), "is-pos") : ""}
-      ${row(t("order_modal_net"), tSignedGold(netProfit), netProfit < 0 ? "is-neg" : "is-pos", " is-total")}
-      ${row(t("order_modal_rep"), `+${tRep(repGain)}${grantsRelic ? t("order_relic_suffix") : ""}`, "is-gilt")}
-    </div>
-    <p class="modal-footnote">${t("order_modal_note")}</p>`,
-    foot: modalCloseHTML(),
-  });
-}
-
-function getPendingObligations() {
-  const inYard = isShipyardOpen();
-  const docked = inYard || game.phase === "maintenance";
-  const wages = docked && !game.wagesOwed ? 0 : wageBill();
-  const maint = inYard || game.maintenancePaid ? 0 : getEffectiveMaintCost();
-  const tax =
-    inYard && !game._mpFinalSettled
-      ? calcIncomeTax(game.roundRevenue - game.roundCosts)
-      : 0;
-  return { wages, maint, tax, total: wages + maint + tax };
-}
-
-function dockProjection() {
-  const { wages, maint } = getPendingObligations();
-  const afterWages = game.money - wages;
-  const after = afterWages - maint;
-  const shortage = maint ? Math.max(0, 1 - afterWages, -after) : 0;
-  return { wages, maint, after, shortage };
-}
-
-function reviewDock() {
-  const { wages, maint, shortage } = dockProjection();
-  const atOrders = game.phase === "orders";
-  showModal({
-    kind: "review_dock",
-    eyebrow: t("warn_eyebrow", { round: game.currentRound }),
-    title: t(atOrders ? "warn_orders_title" : "warn_bankrupt_title"),
-    body: `<p class="modal-body-text">${t("warn_body", {
-      money: tGoldWord(game.money),
-      wagesPart: wages ? t("warn_wages_part", { wages: tGoldWord(wages) }) : "",
-      maint: tGoldWord(maint),
-      shortage: tGoldWord(shortage),
-      phasePart: t(atOrders ? "warn_phase_orders" : "warn_phase_dock"),
-      modePart: t(isMpActive() ? "warn_mode_mp" : "warn_mode_sp"),
-    })}</p>`,
-    foot: `<button type="button" class="btn btn-flat" onclick="closeModal()">${t(atOrders ? "warn_btn_orders" : "warn_btn_back")}</button>
-      <button type="button" class="btn btn-danger" onclick="closeModal();nextPhase(true)">${t(atOrders ? "warn_btn_dock" : "warn_btn_end")}</button>`,
-  });
-}
-
-function reviewLoans() {
-  showModal({
-    kind: "review_loans",
-    eyebrow: t("loans_title"),
-    title: t("warn_bankrupt_title"),
-    body: `<p class="modal-body-text">${t("loan_warn_body", { debt: tGoldWord(getMyDebt()), short: tGoldWord(finalLoanShortage()) })}</p>`,
-    foot: `<button type="button" class="btn btn-flat" onclick="closeModal()">${t("warn_btn_back")}</button>
-      <button type="button" class="btn btn-danger" onclick="closeModal();nextPhase(true)">${t("loan_warn_close")}</button>`,
-  });
-}
-
-function confirmLeave() {
-  const mode = isMpActive() ? "mp" : "sp";
-  showModal({
-    kind: "leave",
-    eyebrow: t(`leave_${mode}_eyebrow`),
-    title: t(`leave_${mode}_title`),
-    body: `<p class="modal-body-text">${t(`leave_${mode}_body`)}</p>`,
-    foot: `<div class="modal-footer-end">
-      <button type="button" class="btn btn-flat" onclick="closeModal()">${t(`leave_${mode}_stay`)}</button>
-      <button type="button" class="btn btn-danger" onclick="closeModal();${isMpActive() ? "pmLeaveMatch" : "returnToHarbor"}()">${t(isMpActive() ? "menu_leave_match" : "menu_abandon")}</button>
-    </div>`,
-  });
-}
-
-function confirmNewVoyage() {
-  const { round, money } = getSaveSummary();
-  showModal({
-    kind: "new_voyage",
-    eyebrow: t("menu_voyage"),
-    title: t("new_voyage_title"),
-    body: `<p class="modal-body-text">${t("new_voyage_body", { round, gold: tGoldWord(money) })}</p>`,
-    foot: `<div class="modal-footer-end">
-      <button type="button" class="btn btn-flat" onclick="closeModal()">${t("new_voyage_stay")}</button>
-      <button type="button" class="btn btn-danger" onclick="closeModal();launchSelectedRun()">${t("solo_set_sail")}</button>
-    </div>`,
-  });
-}
-
-function showRumorBoard() {
-  const cost = getEffectiveIntelCost();
-  const count = whispersPerPurchase();
-  const canAfford = game.money >= cost;
-  const plural = count === 1 ? "one" : "many";
-  const label = !count
-    ? t("rumor_none_btn")
-    : canAfford
-      ? t(`rumor_buy_${plural}`, { cost: tGold(cost) })
-      : t("need_gold", { gold: tGold(cost) });
-  const known = game.revealedIntel
-    .map(
-      (i) =>
-        `<div class="line-row"><span class="line-left">${gameIcon(i.item, "art-xs")}<span>${tPort(i.port)}</span></span><span class="line-right">${t("rumor_wants", { good: tGood(i.item) })}</span></div>`,
-    )
-    .join("");
-  showModal({
-    kind: "rumor",
-    eyebrow: t("task_cargo"),
-    title: t("rumor_title"),
-    body: `<p class="modal-body-text">${count ? t(`rumor_desc_${plural}`, { n: count, cost: tGold(cost) }) : t("rumor_none_left")}</p>
-    <button type="button" class="btn btn-primary btn-block" onclick="purchaseIntel();${canAfford ? "showRumorBoard()" : "closeModal()"}" ${count && (canAfford || isMpActive()) ? "" : "disabled"}>${label}</button>
-    <div class="modal-section">
-      <h3>${uiIcon("sparkle")} ${t("rumor_known_head", { n: game.revealedIntel.length })}</h3>
-      ${known || `<p>${t("rumor_none_yet")}</p>`}
-    </div>`,
-    foot: modalCloseHTML("btn_close", "btn-flat"),
-  });
-}
-
-function showAchievementsModal() {
-  const info = getRankInfo();
-  const { best_score, runs_cleared, unlocked } = PM.user;
-  const fleet = [...CAPTAINS.map(tCaptain), ...SHIP_TYPES.map(tShip)].sort(
-    (a, b) => a.unlockRank - b.unlockRank || a.name.localeCompare(b.name),
-  );
-  const next = fleet.find((f) => !isUnlocked(f));
-  showModal({
-    kind: "achievements",
-    size: "lg",
-    eyebrow: t("ach_eyebrow"),
-    title: t("ach_title"),
-    body: `<div class="modal-section">
-      <div class="rank-row"><span>${t("ach_cap_rank", { rank: info.rank })}</span><span>${t("xp_of", { cur: info.totalXp, next: info.nextFloor })}</span></div>
-      <div class="progress-track"><div class="progress-fill" style="width:${info.pct}%"></div></div>
-      <p class="rank-sub">${t("ach_sub", { best: best_score, runs: runs_cleared, next: next ? t("ach_next", { rank: next.unlockRank }) : "" })}</p>
-    </div>
-    <span class="section-label">${t("ach_unlocks_lbl")}</span>
-    <div class="fleet-grid">
-      ${fleet
-        .map((f) => {
-          const open = isUnlocked(f);
-          return `<div class="fleet-row${open ? "" : " is-locked"}"><span class="fleet-row-left">${gameIcon(f.id, "art-sm")}<span>${f.name}</span></span><span class="chip${open ? " chip-ok" : ""}">${open ? t("ach_unlocked") : tRank(f.unlockRank)}</span></div>`;
-        })
-        .join("")}
-    </div>
-    <span class="section-label">${t("hub_trophies")}</span>
-    <div class="trophy-grid">
-      ${ACHIEVEMENTS.map(tAchievement)
-        .map(
-          (a) =>
-            `<div class="trophy-card${unlocked.includes(a.id) ? " is-unlocked" : ""}">${gameIcon(a.id, "art-lg")}<div><div class="trophy-name">${a.name}</div><div class="trophy-desc">${a.desc}</div></div></div>`,
-        )
-        .join("")}
-    </div>`,
-    foot: modalCloseHTML(),
-  });
-}
-
 function buildCodexFlowHTML() {
   if (isZh()) {
     return `
@@ -1062,7 +762,7 @@ function buildCodexFlowHTML() {
           <h4>海上奇遇与港口订单</h4>
           <ul>
             <li><strong>海上奇遇：</strong>按航道风险在进港前触发，附清晰花费、收益、风险与稳妥标签及结果摘要。</li>
-            <li><strong>港口订单：</strong>交付货物赚取净收益与声望。<strong>热销</strong>多付25%金币，第3、5、7、8回合的<strong>精英订单</strong>需2至3份同一种原料与1份成品，额外奖25声望与1件遗物（遗物集齐则改奖35声望），且免增值税。</li>
+            <li><strong>港口订单：</strong>交付货物赚取净收益与声望。<strong>热销</strong>多付25%金币，第3、5、7、8回合的<strong>精英订单</strong>需2至3份同一种原料与1件成品，额外奖25声望与1件遗物（遗物集齐则改奖35声望），且免增值税。</li>
           </ul>
         </article>
         <article class="codex-step-card">
@@ -1084,7 +784,8 @@ function buildCodexFlowHTML() {
           <li><strong>所得税（10%）：</strong>离港时按本回合正净盈利征收，绝不会导致破产。</li>
           <li><strong>第4回合里程碑：</strong>通过第4回合免费获赠1件遗物（遗物集齐则改赠35声望）。</li>
           <li><strong>多人联机：</strong>支持双人对决与2至5人公开房间，所有船长的实时金币与声望会同步展示于船队排行与每个阶段顶部。已破产或离场的船长排在仍在航行的船长之后，仅剩一位船长时对局提前结束。拒绝邀请触发20秒冷却，断线泊位保留60秒。</li>
-          <li><strong>船长互助：</strong>多人联机中金币不足时，可在底栏向其他船长求助，由对方代付（无需偿还）或借出（不计利息，可随时在船队排行中还款，未还余款会在对局结束时于所得税之后自动扣还）。快捷消息可分享库存、工匠或卡片。</li>
+          <li><strong>船长互助：</strong>多人联机中金币不足时，可在底栏向其他船长求助，由对方代付（无需偿还）或借出（不计利息，可随时在船队排行中还款，未还余款会在对局结束时于所得税之后自动扣还）。快捷消息可分享库存、工匠或货批。</li>
+          <li><strong>交换订单：</strong>多人联机的港口订单阶段，可在聊天中点击“交换订单”，拿出1至2张未交付的订单。其他船长用相同数量的订单回应，由您决定接受哪一位。提议或回应中的订单须先撤回才能交付。</li>
         </ul>
       </div>
       <p class="modal-footnote">快捷键：Ctrl+S 保存单人进度 · Ctrl+N 推进当前阶段 · Ctrl+R 放弃单人航行或退出对局 · F1 打开本手册 · Esc 关闭窗口 · 方向键切换选项。</p>
@@ -1132,14 +833,15 @@ function buildCodexFlowHTML() {
     <div class="modal-section">
       <h3>${uiIcon("scale")} Core Rules &amp; Economy</h3>
       <ul>
-        <li><strong>Shipping:</strong> 2g per item, minus a discount before the floor: 5g per Flagship Level, 3g for Swift Clipper, and 4g while Favorable Tides is active, with a 4g floor. Bulk Rigging then subtracts 1g per item and Overdrive Engine subtracts 5g (both floor at 0g), followed by Sea Lane and Silk Road Tailwind multipliers (rounded down). Barnacle Hull then adds 3g unless Silk Monopoly waives a silk order's Shipping to 0g.</li>
+        <li><strong>Shipping:</strong> 2g per unit, minus a discount before the floor: 5g per Flagship Level, 3g for Swift Clipper, and 4g while Favorable Tides is active, with a 4g floor. Bulk Rigging then subtracts 1g per unit and Overdrive Engine subtracts 5g (both floor at 0g), followed by Sea Lane and Silk Road Tailwind multipliers (rounded down). Barnacle Hull then adds 3g unless Silk Monopoly waives a silk order's Shipping to 0g.</li>
         <li><strong>VAT (5%):</strong> charged on estimated profit (selling price minus average material cost and standard artisan base wage) of standard crafted orders only. Raw orders and Elite Orders never pay VAT.</li>
         <li><strong>Renown:</strong> each order's base Renown equals its Reward minus Shipping and VAT, and is never below 5. Percentage bonuses apply first, then Elite Orders add ${ELITE_RENOWN} and Golden Manifest adds 10. All percentage effects round down.</li>
         <li><strong>Upkeep:</strong> Artisan wages plus Ship upkeep (${SHIP_UPKEEP}g base). Falling short at Dock ends your fleet in bankruptcy.</li>
         <li><strong>Income tax (10%):</strong> collected on positive net round profit when leaving the Shipyard. Cannot cause bankruptcy.</li>
         <li><strong>Round 4 Milestone:</strong> clearing Round 4 grants 1 free permanent Relic (or +35 Renown if all 8 Relics are owned).</li>
         <li><strong>Co-op:</strong> 2P Duels or 2 to 5 player Public Rooms. Live Gold and Renown appear in Fleet Standings and at the top of every stage. Captains who go bankrupt or leave rank below those still sailing, and the match ends early once one captain remains. Declining an invite sets a 20s cooldown; disconnected seats are held for 60s.</li>
-        <li><strong>Captain's Aid:</strong> short of Gold in a co-op match? Ask from the bottom bar, and another captain can Pay (a gift) or Lend (no interest; repay any time from Fleet Standings, or the balance is collected after Income tax when the match ends). Quick messages share your goods, artisans, or a card.</li>
+        <li><strong>Captain's Aid:</strong> short of Gold in a co-op match? Ask from the bottom bar, and another captain can Pay (a gift) or Lend (no interest; repay any time from Fleet Standings, or the balance is collected after Income tax when the match ends). Quick messages share your goods, artisans, or a cargo card.</li>
+        <li><strong>Order swaps:</strong> during Port Orders in a co-op match, choose Swap orders in the chat to offer one or two unshipped orders. Other captains answer with the same number of their own, and you accept the answer you like. Orders in an open offer or answer cannot be shipped until you take them back.</li>
       </ul>
     </div>
     <p class="modal-footnote">Shortcuts: Ctrl+S saves solo progress · Ctrl+N advances the stage · Ctrl+R abandons a solo voyage or leaves a match · F1 opens this Manual · Esc closes windows · Arrow keys move between options.</p>
@@ -1184,7 +886,7 @@ function buildCodexRecipesHTML() {
         ([good, n]) =>
           `<span class="codex-mat">${gameIcon(good, "art-xs")}<span>${tGood(good)} ×${n}</span></span>`,
       )
-      .join(`<span class="codex-plus">+</span>`);
+      .join("<span>+</span>");
     return `<article class="codex-recipe-card">
       <div class="codex-recipe-top">
         ${gameIcon(product, "art-md")}
@@ -1403,7 +1105,7 @@ function showTips() {
         "在货物市场大额采买前，先看底栏的可放心使用金额，避免进港维护开支告急。",
         "购货前先买一条牙行密语，精准锁定本回合必然出现的港口订单。",
         "尽早升级至旗舰1级，永久减免最多5金运费并开启首个免费模块槽位。",
-        "第3、5、7、8回合刷新精英订单，需2至3份同一种原料与1份成品，完成可获25点额外声望与永久遗物（遗物集齐则改获35声望）。",
+        "第3、5、7、8回合刷新精英订单，需2至3份同一种原料与1件成品，完成可获25点额外声望与永久遗物（遗物集齐则改获35声望）。",
         "对任何术语有疑问时，随时点击顶栏的手册按钮翻阅完整术语辞典。",
       ]
     : [
@@ -1467,7 +1169,7 @@ function getTutorialSteps() {
     {
       icon: "coin",
       title: "Know what you can spend",
-      content: `<p>Upkeep (Artisan wages plus Ship upkeep) is paid at Dock Settlement. The bottom bar always shows how much Gold is <strong>safe to spend</strong>, or how far you are <strong>short of Upkeep</strong>.</p>`,
+      content: `<p>Upkeep (Artisan wages plus Ship upkeep) is paid at Dock Settlement. The bottom bar always shows how much Gold is <strong>safe to spend</strong>, or how much Gold you are <strong>short by</strong>.</p>`,
     },
     {
       icon: "sparkle",

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import math
 import secrets
 import time
@@ -12,7 +11,7 @@ from .config import (
     MAX_PLAYERS,
     REJECT_COOLDOWN_SECONDS,
 )
-from .models import ClientSession, Invite, Room, Seat, seconds_until
+from .models import ClientSession, Countdown, Invite, Room, Seat
 from .security import safe_int, safe_str
 
 
@@ -72,7 +71,7 @@ class LobbyMixin:
             "target_id": inv.target_id,
             "target_name": inv.target_name,
             "room": self._summarize_room(inv.room) if inv.room else None,
-            "expires_in": seconds_until(inv.expire_timer),
+            "expires_in": inv.expire_timer.seconds_left,
         }
 
     def send_lobby(self, user_ids: Iterable[int]) -> None:
@@ -200,9 +199,7 @@ class LobbyMixin:
             self.send_error(sess, "INVITE_PENDING", target_name=name)
         else:
             invite_id = secrets.token_hex(6)
-            timer = asyncio.get_running_loop().call_later(
-                INVITE_EXPIRE_SECONDS, self._expire_invite, invite_id
-            )
+            timer = Countdown(INVITE_EXPIRE_SECONDS, self._expire_invite, invite_id)
             inv = Invite(invite_id, sender, target_id, name, room, timer)
             self.invites[invite_id] = inv
             details = self._serialize_invite(inv)

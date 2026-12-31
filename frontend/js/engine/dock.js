@@ -288,3 +288,22 @@ function returnToHarbor() {
   clearStored("save");
   render();
 }
+
+function getPendingObligations() {
+  const inYard = isShipyardOpen();
+  const docked = inYard || game.phase === "maintenance";
+  const wages = docked && !game.wagesOwed ? 0 : wageBill();
+  const maint = inYard || game.maintenancePaid ? 0 : getEffectiveMaintCost();
+  const tax =
+    inYard && !game._mpFinalSettled
+      ? calcIncomeTax(game.roundRevenue - game.roundCosts)
+      : 0;
+  return { wages, maint, tax, total: wages + maint + tax };
+}
+
+function dockProjection() {
+  const { wages, maint } = getPendingObligations();
+  const after = game.money - wages - maint;
+  const shortage = Math.max(0, -after);
+  return { wages, maint, after, shortage };
+}

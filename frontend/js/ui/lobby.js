@@ -154,7 +154,7 @@ function openInviteRoomModal() {
 
 function buildCooldownPill(secs) {
   const circ = 44;
-  const offset = Math.max(0, 1 - secs / 20) * circ;
+  const offset = Math.max(0, 1 - secs / INVITE_COOLDOWN_SECONDS) * circ;
   return `<span class="cd-pill" aria-label="${t("cooldown_aria", { sec: tSeconds(secs) })}"><svg class="cd-ring" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="none" stroke="rgba(20,54,66,0.16)" stroke-width="2"/><circle cx="9" cy="9" r="7" fill="none" stroke="#d63824" stroke-width="2" stroke-dasharray="${circ}" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round"/></svg>${tSecShort(secs)}</span>`;
 }
 
@@ -218,9 +218,9 @@ function buildRoomTrayHTML(room) {
     : `<p class="tray-hint">${t(status)}</p>`;
   let main;
   if (duel)
-    main = `<button type="button" class="btn ${ready ? "btn-done" : "btn-primary"} btn-lg tray-main" data-focus-key="room-ready" onclick="pmSetReady(${!ready})">${t(ready ? "mp_btn_ready_cancel" : "mp_btn_ready_duel")}</button>`;
+    main = `<button type="button" class="btn ${ready ? "btn-done" : "btn-primary"} btn-lg" data-focus-key="room-ready" onclick="pmSetReady(${!ready})">${t(ready ? "mp_btn_ready_cancel" : "mp_btn_ready_duel")}</button>`;
   else if (amHost)
-    main = `<button type="button" class="btn btn-primary btn-lg tray-main" data-focus-key="room-start" onclick="pmStartRoom()" ${canStart ? "" : "disabled"}><span>${canStart ? t("mp_btn_start_with", { n: room.count }) : t("mp_btn_need_two")}</span>${canStart ? uiIcon("arrowRight") : ""}</button>`;
+    main = `<button type="button" class="btn btn-primary btn-lg" data-focus-key="room-start" onclick="pmStartRoom()" ${canStart ? "" : "disabled"}><span>${canStart ? t("mp_btn_start_with", { n: room.count }) : t("mp_btn_need_two")}</span>${canStart ? uiIcon("arrowRight") : ""}</button>`;
   else
     main = `<span class="waiting" role="status"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${t("mp_wait_host")}</span></span>`;
   return `<div class="tray-in is-room">
@@ -304,7 +304,7 @@ function openHostRoomModal() {
 function renderInviteBanners() {
   document.getElementById("invite-banner-root").innerHTML = PM.incomingInvites
     .map((inv) => {
-      const pct = Math.round((inv.expires_in / 45) * 100);
+      const pct = Math.round((inv.expires_in / INVITE_EXPIRE_SECONDS) * 100);
       const name = escapeHtml(inv.sender_name);
       const body = inv.room
         ? t("mp_inv_room_body", {
@@ -356,7 +356,7 @@ function buildHistoryPaneHTML() {
         ${gameIcon(r.captain_id, "art-md")}
         <div class="row-copy">
           <strong>${escapeHtml(title)}</strong>
-          <span>${t("hist_voyages_of", { done: r.rounds_cleared, max: r.max_rounds })}${sep()}${formatRecordDate(r.played_at)}</span>
+          <span>${t("hist_rounds_of", { done: r.rounds_cleared, max: r.max_rounds })}${sep()}${formatRecordDate(r.played_at)}</span>
         </div>
         <span class="chip chip-${OUTCOME_TONES[r.outcome]}">${t(`out_${r.outcome}`)}</span>
         <div class="record-nums"><span>${uiIcon("star")}${r.score}</span><span>${uiIcon("coin")}${r.gold}</span></div>

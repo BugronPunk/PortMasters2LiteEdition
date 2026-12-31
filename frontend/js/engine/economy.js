@@ -202,12 +202,7 @@ function genCraftedLot() {
   const type = choice(PRODUCTS);
   const quantity = rand(1, 2);
   const port = choice(PORTS);
-  const markup = 1.35 + Math.random() * 0.4;
-  const [min, max] = PRODUCT_PRICES[type];
-  const price = Math.max(
-    min,
-    Math.min(max, Math.floor(materialCost(type) * markup)),
-  );
+  const price = PRODUCT_PRICES[type][0];
   return {
     port,
     resources: [{ type, quantity, price }],

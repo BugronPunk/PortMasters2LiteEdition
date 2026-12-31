@@ -1,0 +1,8 @@
+*
+!requirements.txt
+!server.py
+!backend
+!frontend
+backend/worker.py
+**/__pycache__
+**/.DS_Store

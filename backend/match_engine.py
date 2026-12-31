@@ -14,7 +14,7 @@ from .config import (
     PHASE_ORDER,
     RECONNECT_GRACE_SECONDS,
 )
-from .models import ClientSession, Match, MatchPlayer, Room, seconds_until
+from .models import ClientSession, Match, MatchPlayer, Room
 from .security import safe_int
 
 STATUS_ORDER = {"active": 2, "bankrupt": 1, "left": 0}
@@ -84,6 +84,7 @@ class MatchMixin:
             "aid": [vars(request) for request in match.aid],
             "loans": [vars(loan) for loan in match.loans],
             "transfers": [vars(transfer) for transfer in match.transfers],
+            "trades": [vars(trade) for trade in match.trades],
             "players": [
                 {
                     "user_id": p.user_id,
@@ -97,7 +98,9 @@ class MatchMixin:
                     "ready": p.ready,
                     "status": p.status,
                     "connected": p.grace_timer is None,
-                    "reconnect_left": seconds_until(p.grace_timer),
+                    "reconnect_left": (
+                        p.grace_timer.seconds_left if p.grace_timer else 0
+                    ),
                 }
                 for p in match.players.values()
             ],
@@ -169,6 +172,7 @@ class MatchMixin:
             return
         player.ready = True
         self._close_aid(match, player.user_id)
+        self._drop_trades(match, player.user_id)
         self._check_match_barrier(match)
 
     def handle_mp_bankrupt(self, sess: ClientSession, msg: dict[str, Any]) -> None:
@@ -196,6 +200,7 @@ class MatchMixin:
         player.status = status
         player.rounds_cleared = match.rounds_cleared
         self._drop_captain_aid(match, player.user_id)
+        self._drop_trades(match, player.user_id)
         self._check_match_barrier(match)
 
     def _check_match_barrier(self, match: Match) -> None:

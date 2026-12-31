@@ -28,6 +28,7 @@ function freshRound() {
     maintenancePaid: false,
     dockDelivery: {},
     aidNeed: null,
+    swapsDone: [],
     _draftChoices: null,
     _newModule: null,
     _mpFinalSettled: false,
@@ -193,6 +194,11 @@ function nameHTML(name) {
   return escapeHtml(name).replace(/_/g, "_<wbr>");
 }
 
+function nameFitHTML(name) {
+  const safe = escapeHtml(name);
+  return `<span class="name-fit" title="${safe}">${safe}</span>`;
+}
+
 function hasModule(id) {
   return game.equippedModules.some((m) => m.id === id);
 }
@@ -288,66 +294,4 @@ function checkAchievements() {
   if (game.relics.length >= 3) unlockAchievement("relic_3");
   if (game.shipLevel >= MAX_SHIP_LEVEL) unlockAchievement("full_rig");
   if (allArtisans().length >= 3) unlockAchievement("artisan_guild");
-}
-
-const TOAST_ICONS = {
-  teal: "info",
-  emerald: "check",
-  amber: "sparkle",
-  rose: "alert",
-};
-const _toasts = [];
-let _toastTimer = null;
-let _toastSince = 0;
-
-function showToast(message, tone = "teal", avatarKey = null) {
-  _toasts.push({ message, tone, avatarKey });
-  if (_toasts.length > 4) _toasts.shift();
-  const live = document.querySelector("#toast-root .toast");
-  if (!live) nextToast();
-  else if (!live.classList.contains("is-leaving")) scheduleToastExit();
-}
-
-function clearToasts() {
-  clearTimeout(_toastTimer);
-  _toasts.length = 0;
-  document.getElementById("toast-root").replaceChildren();
-}
-
-function nextToast() {
-  clearTimeout(_toastTimer);
-  const item = _toasts.shift();
-  if (!item) return;
-  const el = document.createElement("div");
-  el.className = `toast toast-${item.tone}`;
-  el.setAttribute("role", "status");
-  el.innerHTML = item.avatarKey
-    ? gameIcon(item.avatarKey, "art-sm")
-    : `<span class="toast-icon">${uiIcon(TOAST_ICONS[item.tone])}</span>`;
-  const text = document.createElement("span");
-  text.className = "toast-text";
-  text.textContent = item.message;
-  el.appendChild(text);
-  document.getElementById("toast-root").replaceChildren(el);
-  _toastSince = Date.now();
-  scheduleToastExit();
-}
-
-function scheduleToastExit() {
-  clearTimeout(_toastTimer);
-  const stay = _toasts.length ? 1500 : 2900;
-  _toastTimer = setTimeout(
-    () => {
-      const el = document.querySelector("#toast-root .toast");
-      if (el) el.classList.add("is-leaving");
-      _toastTimer = setTimeout(
-        () => {
-          if (el) el.remove();
-          nextToast();
-        },
-        el ? 240 : 0,
-      );
-    },
-    Math.max(0, _toastSince + stay - Date.now()),
-  );
 }

@@ -13,7 +13,7 @@
   position: relative;
   z-index: 30;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto 1fr;
   align-items: center;
   gap: 1.25rem;
   min-height: 4rem;
@@ -76,6 +76,13 @@
   display: grid;
   min-width: 0;
   line-height: 1.25;
+}
+
+.ship-id-copy b,
+.ship-id-copy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ship-id-copy b {
@@ -863,9 +870,29 @@ body.is-mp .menu-guided-item {
   min-height: 4.4rem;
   padding: 0 1.6rem;
   border-radius: 1.5rem;
+  min-width: 0;
+  max-width: 23rem;
   background: var(--tint);
   font-size: 1.15rem;
   font-weight: 800;
+  line-height: 1.2;
+}
+
+.waiting > span {
+  min-width: 0;
+}
+
+.waiting .dots {
+  flex: none;
+}
+
+.name-fit {
+  display: inline-block;
+  overflow: hidden;
+  max-width: min(9rem, 100%);
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
 }
 
 .dots {

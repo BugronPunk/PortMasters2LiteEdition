@@ -2,24 +2,32 @@ from __future__ import annotations
 
 import asyncio
 import math
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from websockets.asyncio.server import ServerConnection
-
 from .config import PHASE_ORDER
 
 
-def seconds_until(timer: asyncio.TimerHandle | None) -> int:
-    if not timer:
-        return 0
-    return max(0, math.ceil(timer.when() - asyncio.get_running_loop().time()))
+class Countdown:
+    def __init__(
+        self, seconds: int, on_expire: Callable[[Any], None], target: Any
+    ) -> None:
+        self.ends_at = time.monotonic() + seconds
+        self.handle = asyncio.get_running_loop().call_later(seconds, on_expire, target)
+
+    def cancel(self) -> None:
+        self.handle.cancel()
+
+    @property
+    def seconds_left(self) -> int:
+        return max(0, math.ceil(self.ends_at - time.monotonic()))
 
 
 @dataclass
 class ClientSession:
-    ws: ServerConnection
+    ws: Any
     user_id: int | None = None
     username: str = ""
     token: str = ""
@@ -34,13 +42,11 @@ class Seat:
     captain_id: str
     ship_id: str
     ready: bool = False
-    grace_timer: asyncio.TimerHandle | None = None
+    grace_timer: Countdown | None = None
 
     def start_grace(self, seconds: int, on_expire: Callable[[int], None]) -> None:
         self.stop_grace()
-        self.grace_timer = asyncio.get_running_loop().call_later(
-            seconds, on_expire, self.user_id
-        )
+        self.grace_timer = Countdown(seconds, on_expire, self.user_id)
 
     def stop_grace(self) -> None:
         if self.grace_timer:
@@ -84,7 +90,7 @@ class Invite:
     target_id: int
     target_name: str
     room: Room | None
-    expire_timer: asyncio.TimerHandle
+    expire_timer: Countdown
 
 
 @dataclass
@@ -120,6 +126,18 @@ class GoldTransfer:
 
 
 @dataclass
+class OrderTrade:
+    id: str
+    round: int
+    user_id: int
+    username: str
+    cards: list[dict[str, Any]]
+    status: str = "open"
+    answers: list[dict[str, Any]] = field(default_factory=list)
+    partner: dict[str, Any] | None = None
+
+
+@dataclass
 class Match:
     id: str
     mode: str
@@ -132,6 +150,7 @@ class Match:
     aid: list[AidRequest] = field(default_factory=list)
     loans: list[Loan] = field(default_factory=list)
     transfers: list[GoldTransfer] = field(default_factory=list)
+    trades: list[OrderTrade] = field(default_factory=list)
 
     @property
     def active_players(self) -> list[MatchPlayer]:

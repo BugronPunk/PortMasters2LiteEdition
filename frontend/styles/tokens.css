@@ -49,8 +49,8 @@
 }
 
 html {
-  font-size: clamp(13px, min(1.111vw, 1.85vh), 26px);
-  font-size: clamp(13px, min(1.111vw, 1.85dvh), 26px);
+  font-size: clamp(13px, min(1.111vw, 1.85vh), 44px);
+  font-size: clamp(13px, min(1.111vw, 1.85dvh), 44px);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }

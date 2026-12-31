@@ -55,6 +55,7 @@ function playSound() {
   osc.start();
   osc.stop(now + 0.25);
 }
+
 function renderSoundIcon() {
   document.getElementById("menu-sound-icon").innerHTML = uiIcon(
     game.soundEnabled ? "volume" : "mute",
@@ -184,6 +185,7 @@ function placeSay() {
   if (!say.querySelector("p, .say-link")?.offsetParent) return;
   const pawn = document.querySelector("#header-stepper .pawn");
   if (!pawn?.offsetParent) return;
+  const gap = parseFloat(getComputedStyle(say.parentElement).columnGap);
   const head = say.parentElement.getBoundingClientRect();
   const box = say.getBoundingClientRect();
   const title = say.parentElement
@@ -197,10 +199,10 @@ function placeSay() {
   ]
     .map((el) => el.getBoundingClientRect())
     .filter((r) => r.width && r.top < box.bottom && r.left >= box.right)
-    .reduce((edge, r) => Math.min(edge, r.left - 16), head.right);
+    .reduce((edge, r) => Math.min(edge, r.left - gap), head.right);
   const shift = Math.max(
     0,
-    Math.min(x - box.width / 2 - box.left, limit - box.right),
+    Math.floor(Math.min(x - box.width / 2 - box.left, limit - box.right)),
   );
   if (shift > 0) say.style.marginLeft = `${shift}px`;
   const left = box.left + shift;
@@ -241,7 +243,8 @@ function render() {
   document.getElementById("menu-guided-label").textContent = t(
     game.guidedMode ? "menu_guided_hide" : "menu_guided_show",
   );
-  if (PM.mpWaiting && !game.gameOver) closeModal();
+  if (PM.mpWaiting && !game.gameOver && _activeModal?.kind in MODAL_PHASES)
+    closeModal();
   applyGround();
   renderSoundIcon();
   renderHeaderStepper();
@@ -341,6 +344,10 @@ function buildCrewChipHTML(pl) {
 function buildMpRouteRightHTML() {
   if (!isMpActive()) return "";
   return `<div class="crew-list" role="group" aria-label="${t("mp_fleet_standings")}">${getSortedMpPlayers().map(buildCrewChipHTML).join("")}</div>${buildDebtChipHTML()}`;
+}
+
+function crewStripWidth() {
+  return PM.match.players.length + (getMyDebt() ? 1.6 : 0);
 }
 
 function renderTopbarHUD() {
@@ -627,22 +634,37 @@ function isModuleSwap() {
   return game.equippedModules.length >= getMaxModuleSlots();
 }
 
+function waitingText() {
+  const { players, ready_count: ready, active_count: total } = PM.match;
+  const others = players.filter(
+    (p) => p.status === "active" && !p.ready && p.user_id !== PM.user.id,
+  );
+  if (others.length !== 1) return t("dock_waiting_pill", { ready, total });
+  const [{ username, connected, reconnect_left }] = others;
+  return t(connected ? "dock_waiting_for" : "dock_waiting_rejoin", {
+    name: nameFitHTML(username),
+    sec: tSecShort(reconnect_left),
+  });
+}
+
 function renderControls() {
   const main = document.getElementById("phase-panel");
   if (isSoloMode() || !PM.authed) {
-    main.inert = false;
     setTray(buildHubTrayHTML());
     return;
   }
   const locked = PM.mpWaiting && !game.gameOver;
-  main.inert = locked || isGoldSending();
+  const frozen = locked || isGoldSending();
+  for (const el of main.querySelectorAll(".stage-body, .stage-tools"))
+    el.inert = frozen;
   const act = getStageAction();
   let action;
-  if (locked)
-    action = `<span class="waiting" role="status"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${t("dock_waiting_pill", { ready: PM.match.ready_count, total: PM.match.active_count })}</span></span>`;
+  const offline = isMpActive() && !PM.sessionLive;
+  if (offline || locked)
+    action = `<span class="waiting" role="status"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${offline ? t("dock_reconnecting") : waitingText()}</span></span>`;
   else if (act.hint) action = `<p class="tray-hint">${act.hint}</p>`;
   else
-    action = `<button type="button" data-focus-key="stage-continue" class="btn ${act.danger ? "btn-danger" : "btn-primary"} btn-lg tray-main" onclick="${act.action}">${act.danger ? uiIcon("alert") : ""}<span>${act.label}</span>${uiIcon("arrowRight")}</button>`;
+    action = `<button type="button" data-focus-key="stage-continue" class="btn ${act.danger ? "btn-danger" : "btn-primary"} btn-lg" onclick="${act.action}">${act.danger ? uiIcon("alert") : ""}<span>${act.label}</span>${uiIcon("arrowRight")}</button>`;
   const money = game.gameOver ? "" : `${buildHoldHTML()}${buildSafeHTML()}`;
   setTray(
     `<div class="tray-in${game.gameOver ? " is-hub" : ""}">${money}<div class="tray-act">${buildDockAidHTML()}${action}</div></div>`,

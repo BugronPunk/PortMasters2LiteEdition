@@ -6,3 +6,5 @@ portmasters.db-journal
 portmasters.db-wal
 portmasters.db-shm
 .DS_Store
+node_modules/
+.wrangler/

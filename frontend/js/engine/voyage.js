@@ -208,11 +208,10 @@ function purchaseCard(card) {
 function revealWhisper() {
   const item = choice(game.demandTags);
   game.demandTags.splice(game.demandTags.indexOf(item), 1);
-  const port = choice(PORTS);
   const order = RESOURCES.includes(item)
     ? genRawOrder(item)
     : genProductOrder(item);
-  order.demandPort = port;
+  const port = order.demandPort;
   game.revealedIntel.push({ item, port, order });
   log("rumor_found", { port, good: item });
 }
@@ -224,10 +223,7 @@ function whispersPerPurchase() {
 
 function purchaseIntel() {
   const count = whispersPerPurchase();
-  if (!count) {
-    showToast(t("toast_no_more_rumors"), "amber");
-    return;
-  }
+  if (!count) return;
   const cost = getEffectiveIntelCost();
   if (game.money < cost) {
     showToast(
@@ -361,8 +357,7 @@ function openOrders() {
     ...clue.order,
     isIntel: true,
   }));
-  if (ELITE_ROUNDS.includes(game.currentRound) && orders.length < PORT_ORDERS)
-    orders.push(genEliteOrder());
+  if (ELITE_ROUNDS.includes(game.currentRound)) orders.push(genEliteOrder());
   while (orders.length < PORT_ORDERS)
     orders.push(Math.random() < 0.5 ? genRawOrder() : genProductOrder());
   game.customerCards = shuffle(orders).map((order, id) => {
@@ -381,6 +376,7 @@ function openOrders() {
 function canShipOrder(order) {
   return (
     !game.completedOrders.has(order.id) &&
+    !isOrderPromised(order) &&
     order.resources.every((r) => game.inventory[r.type] >= r.required)
   );
 }

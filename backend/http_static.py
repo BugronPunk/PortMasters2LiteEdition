@@ -15,7 +15,6 @@ MIME_TYPES = {
     ".js": "text/javascript; charset=utf-8",
     ".svg": "image/svg+xml",
 }
-INDEX_PATHS = ("/", "/main.html")
 
 
 def reply(status: HTTPStatus, mime: str, body: bytes) -> Response:
@@ -23,6 +22,7 @@ def reply(status: HTTPStatus, mime: str, body: bytes) -> Response:
         {
             "Content-Type": mime,
             "Content-Length": str(len(body)),
+            "Connection": "close",
             "Cache-Control": "no-store",
             "X-Content-Type-Options": "nosniff",
         }
@@ -36,9 +36,7 @@ def serve_http(_connection: ServerConnection, request: Request) -> Response | No
         return None
     if path == "/health":
         return reply(HTTPStatus.OK, "application/json", b'{"ok":true}')
-    asset = FRONTEND_DIR / (
-        "index.html" if path in INDEX_PATHS else unquote(path).lstrip("/")
-    )
+    asset = FRONTEND_DIR / ("index.html" if path == "/" else unquote(path).lstrip("/"))
     mime = MIME_TYPES.get(asset.suffix)
     if (
         not mime

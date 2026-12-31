@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "portmasters2liteedition",
+  "main": "backend/worker.py",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "python_workers",
+    "disable_python_external_sdk",
+    "nodejs_compat"
+  ],
+  "observability": { "enabled": true },
+  "assets": { "directory": "./frontend" },
+  "durable_objects": {
+    "bindings": [{ "name": "GAME", "class_name": "GameServer" }]
+  },
+  "exports": {
+    "GameServer": { "type": "durable-object", "storage": "sqlite" }
+  }
+}
